@@ -184,16 +184,16 @@ const Login = () => {
 
             <div className="grid grid-cols-1 gap-3 pt-3 sm:grid-cols-2 lg:hidden">
               <Link
-                to="/portal-fornecedor"
-                className="inline-flex h-11 items-center justify-center rounded-full bg-accent px-6 text-sm font-semibold text-login-brand shadow-md transition-colors hover:bg-accent/90"
-              >
-                Portal do fornecedor
-              </Link>
-              <Link
                 to="/portal"
                 className="inline-flex h-11 items-center justify-center rounded-full bg-login-brand px-6 text-sm font-semibold text-login-brand-foreground shadow-md transition-colors hover:bg-login-brand/90"
               >
                 Portal do funcionário
+              </Link>
+              <Link
+                to="/portal-fornecedor"
+                className="inline-flex h-11 items-center justify-center rounded-full bg-accent px-6 text-sm font-semibold text-login-brand shadow-md transition-colors hover:bg-accent/90"
+              >
+                Portal do fornecedor
               </Link>
             </div>
 
@@ -220,7 +220,7 @@ const Login = () => {
 
         {/* Texto sobreposto */}
         <div className="absolute inset-0 flex flex-col justify-center px-[8%] xl:px-[10%]">
-          <div className="ml-[10mm] space-y-1 leading-[1.06] text-login-brand-foreground">
+          <div className="ml-[20mm] -translate-y-[20mm] space-y-1 leading-[1.06] text-login-brand-foreground">
             <div className="text-4xl font-light xl:text-5xl">Gestão</div>
             <div className="pl-[12%] text-2xl font-light xl:text-3xl">de</div>
             <div className="pl-[20%] text-3xl font-light xl:text-4xl">Manutenção</div>
@@ -236,16 +236,16 @@ const Login = () => {
         {/* Atalhos dos portais - lado direito */}
         <div className="absolute inset-x-0 bottom-0 hidden flex-col items-end gap-3 px-[8%] pb-8 lg:flex xl:px-[10%]">
           <Link
-            to="/portal-fornecedor"
-            className="inline-flex h-11 w-56 items-center justify-center rounded-full bg-accent px-6 text-sm font-semibold text-login-brand shadow-md transition-colors hover:bg-accent/90"
-          >
-            Portal do fornecedor
-          </Link>
-          <Link
             to="/portal"
             className="inline-flex h-11 w-56 items-center justify-center rounded-full bg-login-brand px-6 text-sm font-semibold text-login-brand-foreground shadow-md transition-colors hover:bg-login-brand/90"
           >
             Portal do funcionário
+          </Link>
+          <Link
+            to="/portal-fornecedor"
+            className="inline-flex h-11 w-56 items-center justify-center rounded-full bg-accent px-6 text-sm font-semibold text-login-brand shadow-md transition-colors hover:bg-accent/90"
+          >
+            Portal do fornecedor
           </Link>
         </div>
       </div>

@@ -182,7 +182,7 @@ const Login = () => {
               Para acesso, contate a empresa.
             </p>
 
-            <div className="grid grid-cols-1 gap-3 pt-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 pt-3 sm:grid-cols-2 lg:hidden">
               <Link
                 to="/portal-fornecedor"
                 className="inline-flex h-11 items-center justify-center rounded-full bg-accent px-6 text-sm font-semibold text-login-brand shadow-md transition-colors hover:bg-accent/90"
@@ -231,6 +231,22 @@ const Login = () => {
             <div className="pl-[12%] text-2xl font-light xl:text-3xl">e</div>
             <div className="pl-[24%] text-3xl font-light xl:text-4xl">Muito +</div>
           </div>
+        </div>
+
+        {/* Atalhos dos portais - lado direito */}
+        <div className="absolute inset-x-0 bottom-0 hidden flex-col items-end gap-3 px-[8%] pb-8 lg:flex xl:px-[10%]">
+          <Link
+            to="/portal-fornecedor"
+            className="inline-flex h-11 w-56 items-center justify-center rounded-full bg-accent px-6 text-sm font-semibold text-login-brand shadow-md transition-colors hover:bg-accent/90"
+          >
+            Portal do fornecedor
+          </Link>
+          <Link
+            to="/portal"
+            className="inline-flex h-11 w-56 items-center justify-center rounded-full bg-login-brand px-6 text-sm font-semibold text-login-brand-foreground shadow-md transition-colors hover:bg-login-brand/90"
+          >
+            Portal do funcionário
+          </Link>
         </div>
       </div>
       </div>

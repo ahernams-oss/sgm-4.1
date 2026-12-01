@@ -3532,7 +3532,7 @@ export default function OrdensServicoPage() {
         open={relatorioOpen}
         onOpenChange={setRelatorioOpen}
         ordens={ordens}
-        clientes={clientesFiltrados.map(c => ({ id: c.id, nome: c.nome, contratos: c.contratos }))}
+        clientes={clientesFiltrados.map(c => ({ id: c.id, nome: c.nome, contratos: c.contratos, locais: c.locais }))}
       />
     </div>
   );

@@ -27,7 +27,7 @@ import type * as XLSXTypes from "xlsx";
 const getXLSX = async () => await import("xlsx");
 
 type Periodo = "semanal" | "quinzenal" | "mensal" | "personalizado";
-type TipoRelatorio = "fechamento_validadas" | "fechamento_local" | "fechamento_categoria" | "fechamento_faturadas" | "fechamento_faturadas_local" | "analitico" | "sintetico" | "financeiro" | "produtividade" | "situacao" | "ciclo_ss" | "ciclo_os" | "fotografico" | "analitico_categoria" | "analitico_local";
+type TipoRelatorio = "fechamento_validadas" | "fechamento_local" | "fechamento_categoria" | "fechamento_faturadas" | "fechamento_faturadas_local" | "analitico" | "sintetico" | "financeiro" | "produtividade" | "situacao" | "ciclo_ss" | "ciclo_os" | "fotografico" | "analitico_categoria" | "analitico_local" | "mapeamento_estrutura";
 
 /** Tipos que travam a situação da OS (Validada/Faturada). */
 const STATUS_FIXO: Partial<Record<TipoRelatorio, string>> = {
@@ -42,7 +42,7 @@ interface Props {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   ordens: OrdemServico[];
-  clientes: Pick<Cliente, "id" | "nome" | "contratos">[];
+  clientes: (Pick<Cliente, "id" | "nome" | "contratos"> & { locais?: Cliente["locais"] })[];
 }
 
 const PERIODOS: { value: Periodo; label: string; desc: string }[] = [
@@ -67,6 +67,7 @@ const TIPOS: { value: TipoRelatorio; label: string; desc: string }[] = [
   { value: "situacao", label: "Por Situação", desc: "Quantidade e percentual de OSs em cada situação no período." },
   { value: "ciclo_ss", label: "Ciclo de Vida — Solicitações (SS)", desc: "Tempo entre solicitação, aprovação e conclusão (baseado no workflow), com médias." },
   { value: "ciclo_os", label: "Ciclo de Vida — Ordens de Serviço (OS)", desc: "Tempo entre as situações do workflow até a confirmação/validação, com tempos médios." },
+  { value: "mapeamento_estrutura", label: "Mapeamento de Estrutura", desc: "Cliente › Local › Pavimento › Setores cadastrados (usa apenas o filtro de Cliente)." },
   { value: "fotografico", label: "Relatório Fotográfico", desc: "Capa institucional, cabeçalho de cada OS e as imagens registradas na OS (somente PDF)." },
 ];
 
@@ -76,6 +77,7 @@ const GRUPOS_RELATORIOS: { value: string; label: string; tipos: TipoRelatorio[] 
   { value: "analiticos", label: "Analíticos", tipos: ["analitico", "analitico_categoria", "analitico_local", "fotografico"] },
   { value: "sinteticos", label: "Sintéticos", tipos: ["sintetico", "financeiro", "produtividade", "situacao"] },
   { value: "ciclos", label: "Ciclos de Vida", tipos: ["ciclo_ss", "ciclo_os"] },
+  { value: "estruturas", label: "Estruturas", tipos: ["mapeamento_estrutura"] },
 ];
 
 const fmtBRL = (n: number) => `R$ ${(Number(n) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -1243,7 +1245,46 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
     }
   };
 
+  const exportarMapeamento = async (formato: "pdf" | "excel") => {
+    const { linhasMapeamentoEstrutura } = await import("@/lib/mapeamentoEstrutura");
+    const alvo = clienteSel === "todos" ? clientes : clientes.filter(c => c.id === clienteSel);
+    const linhas = linhasMapeamentoEstrutura(alvo);
+    if (!linhas.length) { toast.error("Nenhum cliente encontrado."); return; }
+    const fileBase = "mapeamento_estrutura";
+    if (formato === "excel") {
+      const XLSX = await getXLSX();
+      const ws = XLSX.utils.json_to_sheet(linhas.map(l => ({ Cliente: l.cliente, Local: l.local, Pavimento: l.pavimento, Setor: l.setor })));
+      ws["!cols"] = [{ wch: 45 }, { wch: 40 }, { wch: 25 }, { wch: 40 }];
+      ws["!autofilter"] = { ref: `A1:D${linhas.length + 1}` };
+      const wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, ws, "Mapeamento");
+      XLSX.writeFile(wb, `${fileBase}.xlsx`, { compression: true });
+      toast.success("Excel gerado!"); onOpenChange(false); return;
+    }
+    const autoTable = await getAutoTable();
+    const doc = new (await getJsPDF())({ compress: true, orientation: orientacao, unit: "mm", format: "a4" });
+    const nSet = linhas.filter(l => l.setor !== "—").length;
+    const inicio = addHeader(doc, "MAPEAMENTO DE ESTRUTURA", `${alvo.length} cliente(s) — ${nSet} setor(es)`, clienteSel === "todos" ? "Todos os clientes" : (alvo[0]?.nome || ""));
+    let ant: { cliente: string; local: string; pavimento: string } = { cliente: "", local: "", pavimento: "" };
+    const body = linhas.map(l => {
+      const novoC = l.cliente !== ant.cliente, novoL = novoC || l.local !== ant.local, novoP = novoL || l.pavimento !== ant.pavimento;
+      ant = l;
+      return [novoC ? l.cliente : "", novoL ? l.local : "", novoP ? l.pavimento : "", l.setor];
+    });
+    autoTable(doc, {
+      startY: inicio, head: [["Cliente", "Local", "Pavimento", "Setor"]], body,
+      styles: { fontSize: 8, cellPadding: 1.8, overflow: "linebreak" },
+      headStyles: { fillColor: [30, 58, 107], textColor: 255, fontStyle: "bold" },
+      columnStyles: { 0: { fontStyle: "bold", textColor: [30, 58, 107] }, 1: { fontStyle: "bold" } },
+      didParseCell: (d: any) => { if (d.section === "body" && d.column.index === 0 && d.cell.raw) d.row.cells && Object.values(d.row.cells).forEach((c: any) => { c.styles.lineWidth = { top: 0.4 }; c.styles.lineColor = [30, 58, 107]; }); },
+    });
+    addFooter(doc);
+    doc.save(`${fileBase}.pdf`);
+    toast.success("PDF gerado!"); onOpenChange(false);
+  };
+
   const exportar = async (formato: "pdf" | "excel") => {
+    if (tipo === "mapeamento_estrutura") { await exportarMapeamento(formato); return; }
     if (tipo === "fotografico") {
       if (formato === "excel") { toast.error("O Relatório Fotográfico está disponível apenas em PDF."); return; }
       if (ordensFiltradas.length === 0) { toast.error("Nenhuma OS encontrada no período/filtros selecionados."); return; }

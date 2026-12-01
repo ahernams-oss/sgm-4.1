@@ -27,7 +27,7 @@ import type * as XLSXTypes from "xlsx";
 const getXLSX = async () => await import("xlsx");
 
 type Periodo = "semanal" | "quinzenal" | "mensal" | "personalizado";
-type TipoRelatorio = "fechamento_validadas" | "fechamento_local" | "fechamento_categoria" | "fechamento_faturadas" | "fechamento_faturadas_local" | "analitico" | "sintetico" | "financeiro" | "produtividade" | "situacao" | "ciclo_ss" | "ciclo_os" | "fotografico" | "analitico_categoria" | "analitico_local" | "mapeamento_estrutura";
+type TipoRelatorio = "fechamento_validadas" | "fechamento_local" | "fechamento_categoria" | "fechamento_faturadas" | "fechamento_faturadas_local" | "analitico" | "sintetico" | "financeiro" | "produtividade" | "situacao" | "ciclo_ss" | "ciclo_os" | "fotografico" | "analitico_categoria" | "analitico_local" | "mapeamento_estrutura" | "estrutura_contagem";
 
 /** Tipos que travam a situação da OS (Validada/Faturada). */
 const STATUS_FIXO: Partial<Record<TipoRelatorio, string>> = {
@@ -68,6 +68,7 @@ const TIPOS: { value: TipoRelatorio; label: string; desc: string }[] = [
   { value: "ciclo_ss", label: "Ciclo de Vida — Solicitações (SS)", desc: "Tempo entre solicitação, aprovação e conclusão (baseado no workflow), com médias." },
   { value: "ciclo_os", label: "Ciclo de Vida — Ordens de Serviço (OS)", desc: "Tempo entre as situações do workflow até a confirmação/validação, com tempos médios." },
   { value: "mapeamento_estrutura", label: "Mapeamento de Estrutura", desc: "Cliente › Local › Pavimento › Setores cadastrados (usa apenas o filtro de Cliente)." },
+  { value: "estrutura_contagem", label: "Estrutura — Contagem de Setores", desc: "Cliente, Local, Pavimento e Setor, com total de setores por local e total geral." },
   { value: "fotografico", label: "Relatório Fotográfico", desc: "Capa institucional, cabeçalho de cada OS e as imagens registradas na OS (somente PDF)." },
 ];
 
@@ -77,7 +78,7 @@ const GRUPOS_RELATORIOS: { value: string; label: string; tipos: TipoRelatorio[] 
   { value: "analiticos", label: "Analíticos", tipos: ["analitico", "analitico_categoria", "analitico_local", "fotografico"] },
   { value: "sinteticos", label: "Sintéticos", tipos: ["sintetico", "financeiro", "produtividade", "situacao"] },
   { value: "ciclos", label: "Ciclos de Vida", tipos: ["ciclo_ss", "ciclo_os"] },
-  { value: "estruturas", label: "Estruturas", tipos: ["mapeamento_estrutura"] },
+  { value: "estruturas", label: "Estruturas", tipos: ["mapeamento_estrutura", "estrutura_contagem"] },
 ];
 
 const fmtBRL = (n: number) => `R$ ${(Number(n) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -1284,6 +1285,22 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
   };
 
   const exportar = async (formato: "pdf" | "excel") => {
+    if (tipo === "estrutura_contagem") {
+      const alvo = clienteSel === "todos" ? clientes : clientes.filter(c => c.id === clienteSel);
+      if (!alvo.length) { toast.error("Nenhum cliente encontrado."); return; }
+      try {
+        const { criarPdfEstruturaContagem, criarExcelEstruturaContagem } = await import("@/lib/relatorioEstruturaContagem");
+        if (formato === "pdf") criarPdfEstruturaContagem(alvo, orientacao).save("estrutura_contagem_setores.pdf");
+        else {
+          const buffer = await criarExcelEstruturaContagem(alvo).xlsx.writeBuffer();
+          const url = URL.createObjectURL(new Blob([new Uint8Array(buffer)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+          const link = document.createElement("a"); link.href = url; link.download = "estrutura_contagem_setores.xlsx"; link.click();
+          setTimeout(() => URL.revokeObjectURL(url), 30000);
+        }
+        toast.success(formato === "pdf" ? "PDF gerado!" : "Excel gerado!"); onOpenChange(false);
+      } catch { toast.error("Falha ao gerar o relatório de estrutura."); }
+      return;
+    }
     if (tipo === "mapeamento_estrutura") { await exportarMapeamento(formato); return; }
     if (tipo === "fotografico") {
       if (formato === "excel") { toast.error("O Relatório Fotográfico está disponível apenas em PDF."); return; }

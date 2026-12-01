@@ -5,6 +5,35 @@ export interface ClienteEstrutura { nome: string; locais?: LocalCliente[] | null
 
 const cmp = (a: string, b: string) => a.localeCompare(b, "pt-BR", { sensitivity: "base", numeric: true });
 
+export interface GrupoEstrutura {
+  cliente: string;
+  local: string;
+  linhas: (LinhaMapeamento & { quantidade: number })[];
+  totalSetores: number;
+}
+
+/** Conta registros reais, inclusive sem descrição; locais homônimos não são fundidos. */
+export function estruturaComContagem(clientes: ClienteEstrutura[]) {
+  const grupos: GrupoEstrutura[] = [];
+  for (const c of [...clientes].sort((a, b) => cmp(a.nome, b.nome))) {
+    const locais = [...(c.locais ?? [])].sort((a, b) => cmp(a.descricao, b.descricao));
+    for (const l of locais.length ? locais : [null]) {
+      const grupo: GrupoEstrutura = { cliente: c.nome || "—", local: l?.descricao || "—", linhas: [], totalSetores: 0 };
+      const pavimentos = [...(l?.pavimentos ?? [])].sort((a, b) => cmp(a.descricao, b.descricao));
+      for (const p of pavimentos.length ? pavimentos : [null]) {
+        const setores = [...(p?.setores ?? [])].sort((a, b) => cmp(a.descricao, b.descricao));
+        for (const s of setores.length ? setores : [null]) {
+          const quantidade = s === null ? 0 : 1;
+          grupo.linhas.push({ cliente: grupo.cliente, local: grupo.local, pavimento: p?.descricao || "—", setor: s?.descricao || "—", quantidade });
+          grupo.totalSetores += quantidade;
+        }
+      }
+      grupos.push(grupo);
+    }
+  }
+  return { grupos, totalSetores: grupos.reduce((total, grupo) => total + grupo.totalSetores, 0) };
+}
+
 /** Achata Cliente › Local › Pavimento › Setor; níveis vazios aparecem como "—" para não sumir da lista. */
 export function linhasMapeamentoEstrutura(clientes: ClienteEstrutura[]): LinhaMapeamento[] {
   const out: LinhaMapeamento[] = [];

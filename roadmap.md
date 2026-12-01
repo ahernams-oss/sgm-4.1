@@ -1,4 +1,5 @@
 # Tarefas
+- [ ] Incluir Programado na aprovação de SS com data/hora obrigatórias quando marcado e transportar o início para a O.S.; preservar prioridades e avisos existentes.
 - [x] Adicionar segundo relatório de estrutura em PDF/Excel com Cliente, Local, Pavimento, Setor, contagem por local e total geral; relatório anterior e escopo preservados. PDF retrato/paisagem conferidos sem cortes ou sobreposição; Excel recalculado com zero erros e total 70 no teste. Não testei com login.
 - [x] Filtro "Tipo de OS" na grade de Ordens de Serviço (Todos, Corretiva, Preventiva, Preditiva), combinado com os demais filtros, persistido e limpo pelo botão Limpar; cinco testes do comparador, tipos e build OK; não testei com login.
 

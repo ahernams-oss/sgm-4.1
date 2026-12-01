@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatNumeroAno } from "@/lib/formatNumero";
 import { useNavigate, useSearchParams, Link } from "@/lib/router-compat";
 import { useOrdensServico, OrdemServico, MaterialOS, ProfissionalOS, AnexoOS, FotoOS, ObservacaoOS, ObservacaoFiscalizacao, TIPOS_OS, TipoOS } from "@/contexts/OrdensServicoContext";
+import { correspondeTipoOs, FILTRO_TIPO_OS_TODOS } from "@/lib/filtroTipoOs";
 import { useCategoriasServicos } from "@/contexts/CategoriasServicosContext";
 import { useServicos } from "@/contexts/ServicosContext";
 import { useClientes } from "@/contexts/ClientesContext";
@@ -406,7 +407,7 @@ export default function OrdensServicoPage() {
   const [viewOS, setViewOS] = useState<OrdemServico | null>(null);
   const [viewSSTarget, setViewSSTarget] = useState<SolicitacaoServico | null>(null);
   const { orcamentos: orcamentosAll, reload: reloadOrcamentos } = useOrcamentos();
-  const _osSavedFilters = loadPersistedFilters<{ busca: string; filtroSituacao: string; filtroPrioridade: string; filtroDataInicio: string; filtroDataFim: string; filtroOrigem: string; filtroFotos: string; filtroImpresso: string; }>("ordens_servico_filters_v1");
+  const _osSavedFilters = loadPersistedFilters<{ busca: string; filtroSituacao: string; filtroPrioridade: string; filtroDataInicio: string; filtroDataFim: string; filtroOrigem: string; filtroFotos: string; filtroImpresso: string; filtroTipoOs: string; }>("ordens_servico_filters_v1");
   const [busca, setBusca] = useState(_osSavedFilters?.busca ?? "");
   const _osUrlInitial = typeof window !== "undefined" ? new URLSearchParams(window.location.search) : new URLSearchParams();
   const [filtroOrigem, setFiltroOrigem] = useState(_osUrlInitial.get("origem") ?? _osSavedFilters?.filtroOrigem ?? "all");
@@ -417,6 +418,7 @@ export default function OrdensServicoPage() {
   const [filtroCliente, setFiltroCliente] = useState(() => localStorage.getItem("os_filtroCliente") || "Todos");
   const [clienteTodosEscolhido, setClienteTodosEscolhido] = useState(false);
   const [filtroPrioridade, setFiltroPrioridade] = useState(_osSavedFilters?.filtroPrioridade ?? "Todas");
+  const [filtroTipoOs, setFiltroTipoOs] = useState<string>(_osSavedFilters?.filtroTipoOs ?? FILTRO_TIPO_OS_TODOS);
   const [filtroDataInicio, setFiltroDataInicio] = useState(_osSavedFilters?.filtroDataInicio ?? "");
   const [filtroDataFim, setFiltroDataFim] = useState(_osSavedFilters?.filtroDataFim ?? "");
   const _osDatasStatus = loadPersistedFilters<{ confIni: string; confFim: string; valIni: string; valFim: string }>("ordens_servico_datas_status_v1");
@@ -429,14 +431,14 @@ export default function OrdensServicoPage() {
 
   // Carregamento sob demanda: exige ao menos um filtro selecionado.
   const temFiltroOs = !!busca.trim() || filtroSituacao !== "Todas" || filtroPrioridade !== "Todas" ||
-    !!filtroDataInicio || !!filtroDataFim || filtroOrigem !== "all" || filtroFotos !== "all" || filtroImpresso !== "all" ||
+    !!filtroDataInicio || !!filtroDataFim || filtroOrigem !== "all" || filtroFotos !== "all" || filtroImpresso !== "all" || filtroTipoOs !== FILTRO_TIPO_OS_TODOS ||
     filtroCliente !== "Todos" || clienteTodosEscolhido || !!filtroConfirmadoIni || !!filtroConfirmadoFim || !!filtroValidadaIni || !!filtroValidadaFim ||
     !!filtroFaturamentoIni || !!filtroFaturamentoFim;
   useEffect(() => {
     setLoadGate("OrdensServico", temFiltroOs);
     return () => clearLoadGate("OrdensServico");
   }, [temFiltroOs]);
-  usePersistFilters("ordens_servico_filters_v1", { busca, filtroSituacao, filtroPrioridade, filtroDataInicio, filtroDataFim, filtroOrigem, filtroFotos, filtroImpresso });
+  usePersistFilters("ordens_servico_filters_v1", { busca, filtroSituacao, filtroPrioridade, filtroDataInicio, filtroDataFim, filtroOrigem, filtroFotos, filtroImpresso, filtroTipoOs });
   usePersistFilters("ordens_servico_datas_status_v1", { confIni: filtroConfirmadoIni, confFim: filtroConfirmadoFim, valIni: filtroValidadaIni, valFim: filtroValidadaFim, fatIni: filtroFaturamentoIni, fatFim: filtroFaturamentoFim });
   const _osTipoData = loadPersistedFilters<{ tipo: "inicio" | "confirmado" | "validada" | "faturamento" }>("ordens_servico_tipo_data_v1");
   const [tipoDataFiltro, setTipoDataFiltro] = useState<"inicio" | "confirmado" | "validada" | "faturamento">(_osTipoData?.tipo ?? "inicio");
@@ -1190,9 +1192,9 @@ export default function OrdensServicoPage() {
       const matchFatIni = !filtroFaturamentoIni || (!!dtFat && dtFat >= filtroFaturamentoIni);
       const matchFatFim = !filtroFaturamentoFim || (!!dtFat && dtFat <= filtroFaturamentoFim);
       return matchBusca && matchSituacao && matchCliente && matchPrioridade && matchDataInicio && matchDataFim
-        && matchConfIni && matchConfFim && matchValIni && matchValFim && matchFatIni && matchFatFim && matchOrigem && matchFotos && matchImpresso;
+        && matchConfIni && matchConfFim && matchValIni && matchValFim && matchFatIni && matchFatFim && matchOrigem && matchFotos && matchImpresso && correspondeTipoOs(o.tipoOs, filtroTipoOs);
     });
-  }, [ordens, busca, filtroSituacao, filtroCliente, filtroPrioridade, filtroDataInicio, filtroDataFim, filtroConfirmadoIni, filtroConfirmadoFim, filtroValidadaIni, filtroValidadaFim, filtroFaturamentoIni, filtroFaturamentoFim, filtroOrigem, filtroFotos, filtroImpresso, orcamentosAll]);
+  }, [ordens, busca, filtroSituacao, filtroCliente, filtroPrioridade, filtroDataInicio, filtroDataFim, filtroConfirmadoIni, filtroConfirmadoFim, filtroValidadaIni, filtroValidadaFim, filtroFaturamentoIni, filtroFaturamentoFim, filtroOrigem, filtroFotos, filtroImpresso, filtroTipoOs, orcamentosAll]);
 
   const marcarOsImpressa = async (ids: string[]) => {
     const pendentes = ordens.filter(o => ids.includes(o.id) && !o.impresso);
@@ -1283,11 +1285,11 @@ export default function OrdensServicoPage() {
     setFiltroPrioridade("Todas"); setFiltroDataInicio(""); setFiltroDataFim("");
     setFiltroConfirmadoIni(""); setFiltroConfirmadoFim(""); setFiltroValidadaIni(""); setFiltroValidadaFim("");
     setFiltroFaturamentoIni(""); setFiltroFaturamentoFim("");
-    setFiltroOrigem("all"); setFiltroFotos("all");
+    setFiltroOrigem("all"); setFiltroFotos("all"); setFiltroTipoOs(FILTRO_TIPO_OS_TODOS);
     setPage(1);
   };
 
-  const temFiltrosAtivos = busca || filtroSituacao !== "Todas" || filtroCliente !== "Todos" || filtroPrioridade !== "Todas" || filtroDataInicio || filtroDataFim || filtroConfirmadoIni || filtroConfirmadoFim || filtroValidadaIni || filtroValidadaFim || filtroFaturamentoIni || filtroFaturamentoFim || filtroOrigem !== "all" || filtroFotos !== "all";
+  const temFiltrosAtivos = busca || filtroSituacao !== "Todas" || filtroCliente !== "Todos" || filtroPrioridade !== "Todas" || filtroDataInicio || filtroDataFim || filtroConfirmadoIni || filtroConfirmadoFim || filtroValidadaIni || filtroValidadaFim || filtroFaturamentoIni || filtroFaturamentoFim || filtroOrigem !== "all" || filtroFotos !== "all" || filtroTipoOs !== FILTRO_TIPO_OS_TODOS;
 
   const totalValorFiltrado = useMemo(() => {
     return ordensFiltradas.reduce((acc, os) => {
@@ -1509,6 +1511,16 @@ export default function OrdensServicoPage() {
                 <SelectContent>
                   <SelectItem value="Todas">Todas</SelectItem>
                   {SITUACOES_WORKFLOW.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="w-[180px]">
+              <Label>Tipo de OS</Label>
+              <Select value={filtroTipoOs} onValueChange={v => { setFiltroTipoOs(v); setPage(1); }}>
+                <SelectTrigger><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value={FILTRO_TIPO_OS_TODOS}>Todos</SelectItem>
+                  {TIPOS_OS.map(t => <SelectItem key={t.cod} value={String(t.cod)}>{t.descricao}</SelectItem>)}
                 </SelectContent>
               </Select>
             </div>

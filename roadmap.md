@@ -1,4 +1,6 @@
 # Tarefas
+- [x] Filtro "Tipo de OS" na grade de Ordens de Serviço (Todos, Corretiva, Preventiva, Preditiva), combinado com os demais filtros, persistido e limpo pelo botão Limpar; cinco testes do comparador, tipos e build OK; não testei com login.
+
 - [x] Solicitações de setor crítico saem do topo da grade quando a situação é Concluída, seguindo a ordenação escolhida; demais continuam acima. Nove testes de ordenação, tipos e build OK; não testei com login.
 
 

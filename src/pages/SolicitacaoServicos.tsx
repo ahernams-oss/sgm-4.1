@@ -1,5 +1,7 @@
 import { useState, useMemo, useRef, useEffect, type ReactNode } from "react";
 import TomadorSelect from "@/components/financeiro/TomadorSelect";
+import ProgramacaoSolicitacao from "@/components/ProgramacaoSolicitacao";
+import { programacaoSolicitacao } from "@/lib/programacaoSolicitacao";
 import BuscaSelect from "@/components/BuscaSelect";
 import GradeRequerFiltro from "@/components/GradeRequerFiltro";
 import { ensureLoadGate, setLoadGate, clearLoadGate } from "@/lib/providerGate";
@@ -202,6 +204,10 @@ export default function SolicitacaoServicosPage() {
   const [approvalTargetId, setApprovalTargetId] = useState<string | null>(null);
   const [selectedPrioridade, setSelectedPrioridade] = useState<string>("");
   const [approvalRessalva, setApprovalRessalva] = useState("");
+  const [approvalProgramado, setApprovalProgramado] = useState(false);
+  const [approvalDataInicio, setApprovalDataInicio] = useState("");
+  const [approvalHoraInicio, setApprovalHoraInicio] = useState("");
+  const [approvalSaving, setApprovalSaving] = useState(false);
   const [prioridadeOnly, setPrioridadeOnly] = useState(false);
   
   const [viewTarget, setViewTarget] = useState<SolicitacaoServico | null>(null);
@@ -420,6 +426,10 @@ export default function SolicitacaoServicosPage() {
     setApprovalTargetId(id);
     setSelectedPrioridade("");
     setApprovalRessalva("");
+    const ss = solicitacoes.find(s => s.id === id);
+    setApprovalProgramado(ss?.programado ?? false);
+    setApprovalDataInicio(ss?.dataInicioProgramado ?? "");
+    setApprovalHoraInicio(ss?.horaInicioProgramado?.slice(0, 5) ?? "");
     setPrioridadeOnly(onlyPriority);
     setApprovalDialogOpen(true);
   };
@@ -428,6 +438,7 @@ export default function SolicitacaoServicosPage() {
   const { ordens, addOrdem, updateOrdem } = useOrdensServico();
 
   const handleConfirmApproval = async () => {
+    if (approvalSaving) return;
     if (!approvalTargetId || !selectedPrioridade) {
       toast({ title: "Selecione o nível de prioridade", variant: "destructive" });
       return;
@@ -436,6 +447,15 @@ export default function SolicitacaoServicosPage() {
       toast({ title: "Você não possui permissão para aprovar esta SS.", variant: "destructive" });
       return;
     }
+    let programacao;
+    try {
+      programacao = programacaoSolicitacao(approvalProgramado, approvalDataInicio, approvalHoraInicio);
+    } catch {
+      toast({ title: "Informe uma data e hora de início válidas para Programado.", variant: "destructive" });
+      return;
+    }
+    setApprovalSaving(true);
+    try {
     if (prioridadeOnly) {
       await updateSolicitacao(approvalTargetId, { prioridade: selectedPrioridade });
       const prioridadeOS =
@@ -455,6 +475,7 @@ export default function SolicitacaoServicosPage() {
       if (!podeAprovar(valorSS, "os")) return;
       const ss = solicitacoes.find(s => s.id === approvalTargetId);
       await updateSolicitacao(approvalTargetId, {
+        ...programacao,
         situacao: "Aprovada",
         prioridade: selectedPrioridade,
         ressalva_aprovacao: ressalva,
@@ -495,6 +516,11 @@ export default function SolicitacaoServicosPage() {
     setSelectedPrioridade("");
     setApprovalRessalva("");
     setPrioridadeOnly(false);
+    } catch (error) {
+      toast({ title: "Não foi possível concluir a aprovação.", description: error instanceof Error ? error.message : "Tente novamente.", variant: "destructive" });
+    } finally {
+      setApprovalSaving(false);
+    }
   };
 
   const handleCancelar = async () => {
@@ -1758,7 +1784,7 @@ export default function SolicitacaoServicosPage() {
 
       {/* Approval Dialog */}
       <Dialog open={approvalDialogOpen} onOpenChange={setApprovalDialogOpen}>
-        <DialogContent className="sm:max-w-md">
+        <DialogContent className="sm:max-w-md max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>{prioridadeOnly ? "Alterar Prioridade" : "Aprovar Solicitação"}</DialogTitle>
           </DialogHeader>
@@ -1782,6 +1808,16 @@ export default function SolicitacaoServicosPage() {
               ))}
             </div>
             {!prioridadeOnly && (
+              <ProgramacaoSolicitacao
+                programado={approvalProgramado}
+                data={approvalDataInicio}
+                hora={approvalHoraInicio}
+                onProgramadoChange={setApprovalProgramado}
+                onDataChange={setApprovalDataInicio}
+                onHoraChange={setApprovalHoraInicio}
+              />
+            )}
+            {!prioridadeOnly && (
               <div className="space-y-2">
                 <Label htmlFor="ressalva-aprovacao">Ressalva de aprovação</Label>
                 <Textarea
@@ -1795,8 +1831,8 @@ export default function SolicitacaoServicosPage() {
             )}
           </div>
           <DialogFooter>
-            <Button variant="outline" onClick={() => setApprovalDialogOpen(false)}>Cancelar</Button>
-            <Button onClick={handleConfirmApproval} disabled={!selectedPrioridade}>{prioridadeOnly ? "Confirmar Alteração" : "Confirmar Aprovação"}</Button>
+            <Button variant="outline" disabled={approvalSaving} onClick={() => setApprovalDialogOpen(false)}>Cancelar</Button>
+            <Button onClick={handleConfirmApproval} disabled={approvalSaving || !selectedPrioridade || (!prioridadeOnly && approvalProgramado && (!approvalDataInicio || !approvalHoraInicio))}>{approvalSaving ? "Salvando…" : prioridadeOnly ? "Confirmar Alteração" : "Confirmar Aprovação"}</Button>
           </DialogFooter>
         </DialogContent>
       </Dialog>

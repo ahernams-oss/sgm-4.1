@@ -30,6 +30,9 @@ export interface SolicitacaoServico {
   solicitanteId: string; solicitanteNome: string;
   historico: HistoricoEntry[];
   ressalvaAprovacao: string;
+  programado?: boolean;
+  dataInicioProgramado?: string;
+  horaInicioProgramado?: string;
   impresso: boolean;
   impressoEm: string;
   impressoPor: string;
@@ -65,6 +68,9 @@ const rowToSolicitacao = (r: any): SolicitacaoServico => ({
   solicitanteNome: r.solicitante_nome ?? "",
   historico: Array.isArray(r.historico) ? r.historico : [],
   ressalvaAprovacao: r.ressalva_aprovacao ?? "",
+  programado: r.programado ?? false,
+  dataInicioProgramado: r.data_inicio_programado ?? "",
+  horaInicioProgramado: r.hora_inicio_programado ?? "",
   impresso: !!r.impresso,
   impressoEm: r.impresso_em ?? "",
   impressoPor: r.impresso_por ?? "",
@@ -117,7 +123,16 @@ export function SolicitacoesServicosProvider({ children }: { children: ReactNode
     if (!salvo) throw new Error("Não foi possível salvar a solicitação.");
     // Shared by direct approval, budget approval and batch approval.
     qc.setQueryData<SolicitacaoServico[]>(QK, atual => atual?.map(s => s.id === id
-      ? { ...s, situacao: d.situacao ?? s.situacao, prioridade: d.prioridade ?? s.prioridade }
+      ? {
+          ...s,
+          situacao: d.situacao ?? s.situacao,
+          prioridade: d.prioridade ?? s.prioridade,
+          ...(typeof d.programado === "boolean" ? {
+            programado: d.programado,
+            dataInicioProgramado: d.data_inicio_programado ?? "",
+            horaInicioProgramado: d.hora_inicio_programado ?? "",
+          } : {}),
+        }
       : s));
     invalidate();
     if (entrouEmAprovacaoEmergencial(anterior, d)) {

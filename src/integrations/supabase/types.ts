@@ -9469,10 +9469,12 @@ export type Database = {
           cliente_nome: string | null
           created_at: string | null
           data_hora_solicitacao: string | null
+          data_inicio_programado: string | null
           descricao_servicos: string | null
           equipamento_id: string | null
           equipamento_nome: string | null
           historico: Json | null
+          hora_inicio_programado: string | null
           id: string
           imagens: Json | null
           impresso: boolean
@@ -9485,6 +9487,7 @@ export type Database = {
           pavimento_descricao: string | null
           pavimento_id: string | null
           prioridade: string | null
+          programado: boolean
           ressalva_aprovacao: string | null
           setor_descricao: string | null
           setor_id: string | null
@@ -9500,10 +9503,12 @@ export type Database = {
           cliente_nome?: string | null
           created_at?: string | null
           data_hora_solicitacao?: string | null
+          data_inicio_programado?: string | null
           descricao_servicos?: string | null
           equipamento_id?: string | null
           equipamento_nome?: string | null
           historico?: Json | null
+          hora_inicio_programado?: string | null
           id?: string
           imagens?: Json | null
           impresso?: boolean
@@ -9516,6 +9521,7 @@ export type Database = {
           pavimento_descricao?: string | null
           pavimento_id?: string | null
           prioridade?: string | null
+          programado?: boolean
           ressalva_aprovacao?: string | null
           setor_descricao?: string | null
           setor_id?: string | null
@@ -9530,10 +9536,12 @@ export type Database = {
           cliente_nome?: string | null
           created_at?: string | null
           data_hora_solicitacao?: string | null
+          data_inicio_programado?: string | null
           descricao_servicos?: string | null
           equipamento_id?: string | null
           equipamento_nome?: string | null
           historico?: Json | null
+          hora_inicio_programado?: string | null
           id?: string
           imagens?: Json | null
           impresso?: boolean
@@ -9546,6 +9554,7 @@ export type Database = {
           pavimento_descricao?: string | null
           pavimento_id?: string | null
           prioridade?: string | null
+          programado?: boolean
           ressalva_aprovacao?: string | null
           setor_descricao?: string | null
           setor_id?: string | null

@@ -3,6 +3,7 @@ import { createContext, useContext, ReactNode } from "react";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { fetchAll, insertRow, updateRow, deleteRow } from "@/lib/supabaseHelper";
 import { useProviderGate, useActivateProvider, gateQueries } from "@/lib/providerGate";
+import { duplicarPlanoPmoc } from "@/lib/duplicarPlanoPmoc.functions";
 
 // ---- Interfaces ----
 export interface PmocPlano {
@@ -182,6 +183,7 @@ interface PmocContextType {
   medicoesQA: PmocQualidadeArMedicao[]; inconformidades: PmocInconformidade[];
   biblioteca: PmocBibliotecaRotina[]; loading: boolean;
   addPlano: (d: any) => Promise<void>; updatePlano: (id: string, d: any) => Promise<void>; deletePlano: (id: string) => Promise<void>;
+  duplicarPlano: (id: string, titulo: string) => Promise<void>;
   addAtividade: (d: any) => Promise<void>; updateAtividade: (id: string, d: any) => Promise<void>; deleteAtividade: (id: string) => Promise<void>;
   addOS: (d: any) => Promise<void>; updateOS: (id: string, d: any) => Promise<void>; deleteOS: (id: string) => Promise<void>;
   addRT: (d: any) => Promise<void>; updateRT: (id: string, d: any) => Promise<void>; deleteRT: (id: string) => Promise<void>;
@@ -253,11 +255,22 @@ export function PmocProvider({ children }: { children: ReactNode }) {
   const incCrud = crud("pmoc_inconformidades", TABLES[6].key);
   const bibCrud = crud("pmoc_biblioteca_rotinas", TABLES[7].key);
 
+  const duplicarPlano = async (planoId: string, titulo: string) => {
+    const resultado = await duplicarPlanoPmoc({ data: { planoId, titulo } });
+    if (resultado && typeof resultado === "object" && !Array.isArray(resultado) && resultado["plano"]) {
+      const copia = rowToPlano(resultado["plano"]);
+      await qc.cancelQueries({ queryKey: ["pmoc_planos"] });
+      qc.setQueryData<PmocPlano[]>(["pmoc_planos"], anteriores => [...(anteriores ?? []).filter(p => p.id !== copia.id), copia]);
+    }
+    await Promise.all([invalidate(["pmoc_planos"]), invalidate(["pmoc_atividades"])]);
+  };
+
   return (
     <PmocContext.Provider value={{
       planos, atividades, ordensServico, responsaveisTecnicos,
       pontosQA, medicoesQA, inconformidades, biblioteca, loading,
       addPlano: planosCrud.add, updatePlano: planosCrud.update, deletePlano: planosCrud.del,
+      duplicarPlano,
       addAtividade: atividadesCrud.add, updateAtividade: atividadesCrud.update, deleteAtividade: atividadesCrud.del,
       addOS: osCrud.add, updateOS: osCrud.update, deleteOS: osCrud.del,
       addRT: rtCrud.add, updateRT: rtCrud.update, deleteRT: rtCrud.del,

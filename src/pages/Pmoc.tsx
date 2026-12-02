@@ -29,7 +29,7 @@ import { usePermissao } from "@/hooks/usePermissao";
 import {
   Plus, Pencil, Trash2, Search, FileText, ClipboardList, Settings, Users,
   Wind, AlertTriangle, BookOpen, BarChart3, CalendarClock, Wrench, ShieldCheck,
-  ThermometerSun, Activity, Download, FileSpreadsheet, Upload, X
+  ThermometerSun, Activity, Download, FileSpreadsheet, Upload, X, Copy
 } from "lucide-react";
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 
@@ -45,7 +45,7 @@ const TIPOS_REGISTRO = ["CREA", "CRQ", "CRECI", "CFT", "Outro"];
 function PlanosTab() {
   const {
     planos, atividades, biblioteca, responsaveisTecnicos: responsaveisTec,
-    addPlano, updatePlano, deletePlano,
+    addPlano, updatePlano, deletePlano, duplicarPlano,
     addAtividade, updateAtividade, deleteAtividade,
   } = usePmoc();
   const { clientes } = useClientes();
@@ -59,6 +59,10 @@ function PlanosTab() {
   const { deleteId, requestDelete, cancelDelete } = useDoubleConfirmDelete();
   const { tem } = usePermissao();
   const podeExcluir = tem("pmoc.excluir");
+  const podeDuplicar = tem("pmoc.criar");
+  const [planoParaDuplicar, setPlanoParaDuplicar] = useState<{ id: string; titulo: string; clienteNome: string } | null>(null);
+  const [tituloCopia, setTituloCopia] = useState("");
+  const [duplicando, setDuplicando] = useState(false);
   const [form, setForm] = useState({
     titulo: "", descricao: "", cliente_id: "", cliente_nome: "", unidade: "",
     contrato: "", edificio: "", ambiente_critico: "", vigencia_inicio: "",
@@ -144,6 +148,22 @@ function PlanosTab() {
     if (s === "Ativo") return "default";
     if (s === "Inativo" || s === "Vencido") return "destructive";
     return "secondary";
+  };
+
+  const confirmarDuplicacao = async () => {
+    if (!planoParaDuplicar || duplicando || !podeDuplicar || !tituloCopia.trim()) return;
+    setDuplicando(true);
+    try {
+      await duplicarPlano(planoParaDuplicar.id, tituloCopia.trim());
+      setSearch(tituloCopia.trim());
+      setPage(1);
+      setPlanoParaDuplicar(null);
+      toast({ title: "Plano duplicado com suas atividades" });
+    } catch (error) {
+      toast({ title: "Não foi possível duplicar o plano", description: error instanceof Error ? error.message : "Tente novamente.", variant: "destructive" });
+    } finally {
+      setDuplicando(false);
+    }
   };
 
   // === Atividades dentro do plano ===
@@ -276,6 +296,7 @@ function PlanosTab() {
                     </Button>
                     <Button variant="ghost" size="icon" title="Quadro de atividades (PDF)" onClick={() => downloadPdfPmocQuadroAtividades(p, atividades)}><Printer className="h-4 w-4" /></Button>
                     <Button variant="ghost" size="icon" onClick={() => openEdit(p)} title="Editar dados do plano"><Pencil className="h-4 w-4" /></Button>
+                    {podeDuplicar && <Button variant="ghost" size="icon" title="Duplicar plano" aria-label={`Duplicar plano ${p.titulo}`} onClick={() => { setPlanoParaDuplicar(p); setTituloCopia(`${p.titulo} — Cópia`.slice(0, 200)); }}><Copy className="h-4 w-4" /></Button>}
                     {podeExcluir && <Button variant="ghost" size="icon" onClick={() => requestDelete(p.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>}
                   </div>
                 </TableCell>
@@ -287,6 +308,21 @@ function PlanosTab() {
       <PaginationControls currentPage={page} totalItems={filtered.length} onPageChange={setPage} pageSize={pageSize} onPageSizeChange={(s) => { setPageSize(s); setPage(1); }} />
 
       {/* Dialog: dados do plano */}
+      <Dialog open={!!planoParaDuplicar} onOpenChange={open => { if (!open && !duplicando) setPlanoParaDuplicar(null); }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader><DialogTitle>Duplicar plano de manutenção</DialogTitle></DialogHeader>
+          <div className="space-y-4">
+            <div className="text-sm"><span className="text-muted-foreground">Plano original: </span>{planoParaDuplicar?.titulo}</div>
+            <div className="text-sm"><span className="text-muted-foreground">Cliente: </span>{planoParaDuplicar?.clienteNome || "—"}</div>
+            <div className="space-y-2"><Label htmlFor="titulo-copia-pmoc">Título da cópia *</Label><Input id="titulo-copia-pmoc" maxLength={200} value={tituloCopia} disabled={duplicando} onChange={e => setTituloCopia(e.target.value)} /></div>
+            <p className="text-sm text-muted-foreground">Dados e atividades serão copiados. Execuções, revisões e anexos históricos não serão copiados. Os equipamentos permanecem vinculados ao plano original.</p>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" disabled={duplicando} onClick={() => setPlanoParaDuplicar(null)}>Cancelar</Button>
+            <Button disabled={duplicando || !tituloCopia.trim()} onClick={confirmarDuplicacao}><Copy className="mr-2 h-4 w-4" />{duplicando ? "Duplicando…" : "Duplicar"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-2xl max-h-[85vh] overflow-y-auto">
           <DialogHeader><DialogTitle>{editingId ? "Editar" : "Novo"} Plano PMOC</DialogTitle></DialogHeader>

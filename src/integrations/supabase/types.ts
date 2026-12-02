@@ -9870,6 +9870,10 @@ export type Database = {
           titulo: string
         }[]
       }
+      pmoc_duplicar_plano: {
+        Args: { _plano_id: string; _titulo: string }
+        Returns: Json
+      }
       pmoc_smart_gravar: {
         Args: {
           _acao: string

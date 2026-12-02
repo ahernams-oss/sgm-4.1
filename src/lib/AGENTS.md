@@ -6,3 +6,4 @@
 - The local analytical PDF starts with graficoPizzaOsLocal using percentuaisOsPorLocal by order count, including unassigned and zero-value orders; financial percentages and category charts remain independent.
 - Eventual services use a separate client/contract-scoped table with immutable links and database-calculated CITL totals; servicosEventuais mirrors unit-price rounding for form previews without changing O.S. BDI.
 - Structure-count reports count actual sector records per local through estruturaComContagem, not names or placeholder rows; use the dialog's scoped clients and keep Excel totals formula-based.
+- PMOC duplication uses an authenticated server function and an invoker-rights transactional RPC to copy plan configuration and activities with fresh IDs, without execution history or equipment reassignment; atomic writes preserve the original and client scope.

@@ -28,7 +28,7 @@ export interface Requisicao {
   conhecimentoInformatica: string; atividadesCargo: string; salarioVaga: string;
   solicitante?: string;
   indicados?: IndicadoRP[];
-  status: "Pendente" | "Em Análise" | "Aprovada" | "Reprovada" | "Suspensa" | "Concluída";
+  status: "Pendente" | "Em Análise" | "Aprovada" | "Reprovada" | "Suspensa" | "Concluída" | "Cancelada";
   aprovadoPor?: string; historicoStatus: StatusHistorico[];
 }
 
@@ -127,7 +127,7 @@ export function RequisicaoProvider({ children }: { children: ReactNode }) {
   const updateRequisicao = async (id: string, data: Partial<Omit<Requisicao, "id" | "numero" | "dataCriacao" | "status" | "aprovadoPor" | "historicoStatus">>) => {
     const current = requisicoes.find(r => r.id === id);
     if (!current) return;
-    if (["Aprovada", "Reprovada", "Concluída"].includes(current.status)) return;
+    if (["Aprovada", "Reprovada", "Concluída", "Cancelada"].includes(current.status)) return;
     const merged = { ...current, ...data };
     await updateRow("requisicoes", id, reqToRow(merged));
     await load();

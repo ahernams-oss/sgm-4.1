@@ -1,3 +1,5 @@
+import { podeReverterCancelarRP } from "@/lib/cargosReversaoRP";
+import { Undo2, Ban } from "lucide-react";
 import { useState, useMemo, ReactNode } from "react";
 import { useColumnOrder } from "@/hooks/useColumnOrder";
 import { SortableHeaderRow, SortableTableHead } from "@/components/SortableTableHead";
@@ -50,9 +52,10 @@ const statusColors: Record<Requisicao["status"], string> = {
   Reprovada: "bg-red-100 text-red-800 border-red-200",
   Suspensa: "bg-orange-100 text-orange-800 border-orange-200",
   "Concluída": "bg-purple-100 text-purple-800 border-purple-200",
+  Cancelada: "bg-gray-200 text-gray-700 border-gray-300",
 };
 
-const statusOptions: Requisicao["status"][] = ["Pendente", "Em Análise", "Aprovada", "Reprovada", "Suspensa", "Concluída"];
+const statusOptions: Requisicao["status"][] = ["Pendente", "Em Análise", "Aprovada", "Reprovada", "Suspensa", "Concluída", "Cancelada"];
 
 const RequisicaoGrid = () => {
   const { requisicoes, updateStatus, updateRequisicao } = useRequisicoes();
@@ -72,9 +75,14 @@ const RequisicaoGrid = () => {
       "Reprovada": "requisicao_colaboradores.status.reprovada",
       "Suspensa": "requisicao_colaboradores.status.suspensa",
       "Concluída": "requisicao_colaboradores.status.concluida",
+      "Cancelada": "",
     };
     return tem(map[s] || "");
   };
+  const cargoUsuario = cargos.find((c) => c.id === usuarioLogado?.cargoId)?.nome;
+  const podeReverterCancelar = podeReverterCancelarRP(cargoUsuario);
+  const [acaoEspecial, setAcaoEspecial] = useState<{ req: Requisicao; tipo: "reverter" | "cancelar" } | null>(null);
+  const [justificativaEspecial, setJustificativaEspecial] = useState("");
   const [search, setSearch] = useState("");
   const [filterStatus, setFilterStatus] = useState<string>("todos");
   const [filterUnidade, setFilterUnidade] = useState<string>("todos");
@@ -194,8 +202,8 @@ const RequisicaoGrid = () => {
   const formacaoOptions = ["Ensino Fundamental", "Ensino Médio", "Ensino Superior", "Curso Técnico", "Outros"];
   const experienciaOptions = ["Não Necessita", "Até 1 ano", "De 1 a 3 anos", "De 3 a 5 anos", "Acima de 5 anos"];
 
-  const handleStatusChange = (req: Requisicao, newStatus: Requisicao["status"], observacao?: string) => {
-    if (!podeStatusRP(newStatus)) {
+  const handleStatusChange = (req: Requisicao, newStatus: Requisicao["status"], observacao?: string, especial = false) => {
+    if (!especial && !podeStatusRP(newStatus)) {
       toast.error(`Você não possui permissão para alterar a requisição para "${newStatus}".`);
       return;
     }
@@ -242,6 +250,17 @@ const RequisicaoGrid = () => {
     setReprovandoReq(null);
     setJustificativaReprovacao("");
     toast.success("Requisição reprovada.");
+  };
+
+  const confirmarAcaoEspecial = () => {
+    if (!acaoEspecial) return;
+    if (!podeReverterCancelar) { toast.error("Seu cargo não permite esta ação."); return; }
+    const just = justificativaEspecial.trim();
+    if (!just) { toast.error("Informe a justificativa."); return; }
+    const reverter = acaoEspecial.tipo === "reverter";
+    handleStatusChange(acaoEspecial.req, reverter ? "Pendente" : "Cancelada", (reverter ? "Aprovação revertida: " : "Cancelada: ") + just, true);
+    toast.success(reverter ? "Aprovação revertida." : "Requisição cancelada.");
+    setAcaoEspecial(null); setJustificativaEspecial("");
   };
 
   const confirmarSuspensao = () => {
@@ -471,7 +490,20 @@ const RequisicaoGrid = () => {
                             <ClipboardCheck className="mr-2 h-4 w-4" /> Processo Seletivo
                           </DropdownMenuItem>
                         )}
-                        {!isProcessoLiberado(req.id) && req.status !== "Concluída" && (
+                        {podeReverterCancelar && req.status !== "Cancelada" && req.status !== "Concluída" && (
+                          <>
+                            <DropdownMenuSeparator />
+                            {req.status === "Aprovada" && (
+                              <DropdownMenuItem onClick={() => { setAcaoEspecial({ req, tipo: "reverter" }); setJustificativaEspecial(""); }}>
+                                <Undo2 className="mr-2 h-4 w-4 text-blue-600" /> Reverter aprovação
+                              </DropdownMenuItem>
+                            )}
+                            <DropdownMenuItem onClick={() => { setAcaoEspecial({ req, tipo: "cancelar" }); setJustificativaEspecial(""); }}>
+                              <Ban className="mr-2 h-4 w-4 text-red-600" /> Cancelar requisição
+                            </DropdownMenuItem>
+                          </>
+                        )}
+                        {!isProcessoLiberado(req.id) && req.status !== "Concluída" && req.status !== "Cancelada" && (
                           <>
                             <DropdownMenuSeparator />
                             <DropdownMenuLabel className="text-xs text-muted-foreground">Aprovação</DropdownMenuLabel>
@@ -831,6 +863,25 @@ const RequisicaoGrid = () => {
             <Button onClick={confirmarSuspensao} className="bg-orange-600 hover:bg-orange-700 text-white">
               <Clock className="mr-2 h-4 w-4" /> Confirmar Suspensão
             </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!acaoEspecial} onOpenChange={(open) => { if (!open) { setAcaoEspecial(null); setJustificativaEspecial(""); } }}>
+        <DialogContent className="sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>{acaoEspecial?.tipo === "reverter" ? "Reverter aprovação" : "Cancelar requisição"} #{acaoEspecial?.req.numero}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-3 py-2">
+            <p className="text-sm text-muted-foreground">
+              {acaoEspecial?.tipo === "reverter" ? "A requisição voltará para Pendente e precisará ser aprovada novamente." : "A requisição ficará como Cancelada e não poderá mais ser movimentada."}
+            </p>
+            <label className="field-label">Justificativa <span className="text-red-600">*</span></label>
+            <Textarea value={justificativaEspecial} onChange={(e) => setJustificativaEspecial(e.target.value)} rows={4} autoFocus />
+          </div>
+          <div className="flex justify-end gap-2 pt-2">
+            <Button variant="outline" onClick={() => { setAcaoEspecial(null); setJustificativaEspecial(""); }}>Voltar</Button>
+            <Button onClick={confirmarAcaoEspecial} className={acaoEspecial?.tipo === "cancelar" ? "bg-red-600 hover:bg-red-700 text-white" : ""}>Confirmar</Button>
           </div>
         </DialogContent>
       </Dialog>

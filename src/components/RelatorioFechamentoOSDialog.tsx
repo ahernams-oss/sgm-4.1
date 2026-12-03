@@ -27,7 +27,7 @@ import type * as XLSXTypes from "xlsx";
 const getXLSX = async () => await import("xlsx");
 
 type Periodo = "semanal" | "quinzenal" | "mensal" | "personalizado";
-type TipoRelatorio = "fechamento_validadas" | "fechamento_local" | "fechamento_categoria" | "fechamento_faturadas" | "fechamento_faturadas_local" | "analitico" | "sintetico" | "financeiro" | "produtividade" | "situacao" | "ciclo_ss" | "ciclo_os" | "fotografico" | "analitico_categoria" | "analitico_local" | "mapeamento_estrutura" | "estrutura_contagem";
+type TipoRelatorio = "fechamento_validadas" | "fechamento_local" | "fechamento_categoria" | "fechamento_faturadas" | "fechamento_faturadas_local" | "analitico" | "sintetico" | "financeiro" | "produtividade" | "situacao" | "ciclo_ss" | "ciclo_os" | "fotografico" | "analitico_categoria" | "analitico_local" | "mapeamento_estrutura" | "estrutura_contagem" | "analitico_tipo";
 
 /** Tipos que travam a situação da OS (Validada/Faturada). */
 const STATUS_FIXO: Partial<Record<TipoRelatorio, string>> = {
@@ -61,6 +61,7 @@ const TIPOS: { value: TipoRelatorio; label: string; desc: string }[] = [
   { value: "analitico", label: "Analítico (detalhado)", desc: "Lista completa de OSs com nº, cliente, situação, prioridade, datas e descrição." },
   { value: "analitico_categoria", label: "Analítico por Categoria de Serviço", desc: "OSs agrupadas por categoria de serviço, com detalhes, totais e gráfico por categoria." },
   { value: "analitico_local", label: "Analítico por Local", desc: "OSs agrupadas por local, com gráfico das categorias de cada local e gráfico consolidado por categoria ao final." },
+  { value: "analitico_tipo", label: "Analítico por Tipo de OS", desc: "OSs agrupadas por tipo (Corretiva, Preventiva, Preditiva e demais), com subtotal por tipo e resumo geral." },
   { value: "sintetico", label: "Sintético (resumo)", desc: "Resumo por situação e por cliente, com totais." },
   { value: "financeiro", label: "Financeiro", desc: "Totais de materiais SCO, estoque, BDI e total geral por OS." },
   { value: "produtividade", label: "Produtividade", desc: "OSs por operador/profissional com tempo médio de execução." },
@@ -75,7 +76,7 @@ const TIPOS: { value: TipoRelatorio; label: string; desc: string }[] = [
 // Presentation groups preserve the report identifiers and export paths.
 const GRUPOS_RELATORIOS: { value: string; label: string; tipos: TipoRelatorio[] }[] = [
   { value: "fechamentos", label: "Fechamentos", tipos: ["fechamento_validadas", "fechamento_local", "fechamento_categoria", "fechamento_faturadas", "fechamento_faturadas_local"] },
-  { value: "analiticos", label: "Analíticos", tipos: ["analitico", "analitico_categoria", "analitico_local", "fotografico"] },
+  { value: "analiticos", label: "Analíticos", tipos: ["analitico", "analitico_categoria", "analitico_local", "analitico_tipo", "fotografico"] },
   { value: "sinteticos", label: "Sintéticos", tipos: ["sintetico", "financeiro", "produtividade", "situacao"] },
   { value: "ciclos", label: "Ciclos de Vida", tipos: ["ciclo_ss", "ciclo_os"] },
   { value: "estruturas", label: "Estruturas", tipos: ["mapeamento_estrutura", "estrutura_contagem"] },
@@ -227,6 +228,38 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
       return {
         titulo: `${tituloBase} — Analítico`,
         columns: ["Nº", "Cliente", "Setor", "Tipo", "Prioridade", "Situação", "Abertura", "Início", "Término", "Solicitante", "Total"],
+        rows, orientation: "l",
+      };
+    }
+
+    if (tipo === "analitico_tipo") {
+      const nomeTipo = (o: (typeof ordensFiltradas)[number]) => (o.tipoOs?.descricao || o.tipoOs?.sigla || "SEM TIPO").trim().toUpperCase();
+      const grupos = new Map<string, typeof ordensFiltradas>();
+      ordensFiltradas.forEach(o => { const k = nomeTipo(o); grupos.set(k, [...(grupos.get(k) || []), o]); });
+      const chaves = Array.from(grupos.keys()).sort((a, b) => a.localeCompare(b, "pt-BR"));
+      const rows: string[][] = [];
+      let tGeral = 0;
+      const resumo: [string, string, number][] = [];
+      chaves.forEach(k => {
+        const lista = [...(grupos.get(k) || [])].sort((a, b) => Number(a.numero) - Number(b.numero));
+        rows.push([`— ${k} —`, "", "", "", "", "", "", ""]);
+        let tTipo = 0;
+        lista.forEach(o => {
+          const { total } = totalOS(o);
+          tTipo += total;
+          rows.push([String(o.numero), k, o.clienteNome || "-", o.localDescricao || "-", o.setorDescricao || "-", o.situacao || "-", fmtDataHora(o.createdAt), fmtBRL(total)]);
+        });
+        tGeral += tTipo;
+        rows.push(["", "", "", "", "", "", `Subtotal ${k} (${lista.length} OS)`, fmtBRL(tTipo)]);
+        resumo.push([k, String(lista.length), tTipo]);
+      });
+      const qtd = ordensFiltradas.length || 1;
+      rows.push(["— RESUMO POR TIPO —", "", "", "", "", "", "", ""]);
+      resumo.forEach(([k, n, v]) => rows.push([k, "", "", "", "", `${((Number(n) / qtd) * 100).toFixed(1)}%`, `${n} OS`, fmtBRL(Number(v))]));
+      rows.push(["", "", "", "", "", "", `TOTAL GERAL (${ordensFiltradas.length} OS)`, fmtBRL(tGeral)]);
+      return {
+        titulo: `${tituloBase} — Analítico por Tipo de OS`,
+        columns: ["Nº", "Tipo", "Cliente", "Local", "Setor", "Situação", "Abertura", "Total"],
         rows, orientation: "l",
       };
     }

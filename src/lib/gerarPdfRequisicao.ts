@@ -40,7 +40,7 @@ async function loadImageAsDataUrl(url: string): Promise<string | null> {
   }
 }
 
-export async function gerarPdfRequisicao(req: Requisicao, empresa?: Empresa, opcoes?: { visualizar?: boolean }): Promise<string | void> {
+export async function gerarPdfRequisicao(req: Requisicao, empresa?: Empresa) {
   const doc = new (await getJsPDF())({ compress: true });
   const pw = doc.internal.pageSize.getWidth();
   const ph = doc.internal.pageSize.getHeight();
@@ -300,6 +300,5 @@ export async function gerarPdfRequisicao(req: Requisicao, empresa?: Empresa, opc
     doc.text(`RC Nº ${req.numero}`, pw - mr, pageH - 14, { align: "right" });
   }
 
-  if (opcoes?.visualizar) return URL.createObjectURL(doc.output("blob"));
   doc.save(`RC_${req.numero}_${req.unidade.replace(/\s+/g, "_")}_${req.dataCriacao.replace(/\//g, "-")}.pdf`);
 }

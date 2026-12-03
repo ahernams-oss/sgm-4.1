@@ -21,7 +21,7 @@ import { gerarPdfRequisicao } from "@/lib/gerarPdfRequisicao";
 import { enviarWhatsApp } from "@/lib/whatsapp";
 import { useNavigate } from "@/lib/router-compat";
 import { toast } from "sonner";
-import VisualizadorPdf from "@/components/VisualizadorPdf";
+import RequisicaoTicket from "@/components/RequisicaoTicket";
 import RequisicaoHistoricoTimeline from "@/components/RequisicaoHistoricoTimeline";
 import {
   Dialog,
@@ -93,20 +93,9 @@ const RequisicaoGrid = () => {
   const [filterSolicitante, setFilterSolicitante] = useState<string>("todos");
   const [editingReq, setEditingReq] = useState<Requisicao | null>(null);
   const [historicoReq, setHistoricoReq] = useState<Requisicao | null>(null);
-  const [visualizacao, setVisualizacao] = useState<{ req: Requisicao; url: string | null } | null>(null);
-  const fecharVisualizacao = () => {
-    setVisualizacao((v) => { if (v?.url) setTimeout(() => URL.revokeObjectURL(v.url!), 1000); return null; });
-  };
-  const abrirVisualizacao = async (req: Requisicao) => {
-    setVisualizacao({ req, url: null });
-    try {
-      const url = await gerarPdfRequisicao(req, empresa, { visualizar: true });
-      setVisualizacao((v) => (v && v.req.id === req.id ? { req, url: url || null } : v));
-    } catch {
-      toast.error("Não foi possível gerar a visualização.");
-      setVisualizacao(null);
-    }
-  };
+  const [visualizacao, setVisualizacao] = useState<{ req: Requisicao } | null>(null);
+  const fecharVisualizacao = () => setVisualizacao(null);
+  const abrirVisualizacao = (req: Requisicao) => setVisualizacao({ req });
   const [reprovandoReq, setReprovandoReq] = useState<Requisicao | null>(null);
   const [justificativaReprovacao, setJustificativaReprovacao] = useState("");
   const [suspendendoReq, setSuspendendoReq] = useState<Requisicao | null>(null);
@@ -802,15 +791,11 @@ const RequisicaoGrid = () => {
       </Dialog>
 
       <Dialog open={!!visualizacao} onOpenChange={(open) => { if (!open) fecharVisualizacao(); }}>
-        <DialogContent className="sm:max-w-5xl h-[90vh] flex flex-col">
+        <DialogContent className="sm:max-w-3xl max-h-[90vh] flex flex-col">
           <DialogHeader>
             <DialogTitle>Requisição #{visualizacao?.req.numero}</DialogTitle>
           </DialogHeader>
-          {visualizacao?.url ? (
-            <VisualizadorPdf url={visualizacao.url} />
-          ) : (
-            <p className="text-sm text-muted-foreground">Gerando visualização...</p>
-          )}
+          {visualizacao ? <RequisicaoTicket req={visualizacao.req} /> : null}
           <div className="flex justify-end">
             <Button variant="outline" onClick={() => visualizacao && gerarPdfRequisicao(visualizacao.req, empresa)}>
               <FileDown className="mr-2 h-4 w-4" /> Baixar PDF

@@ -1,4 +1,5 @@
 # Tarefas
+- [x] Alerta sonoro opt-in na tela de SS para novas urgências ou alteração para Urgente; atualização a cada 15 segundos com filtro, sem repetir histórico, respeitando clientes acessíveis. Não testei com login.
 - [x] Duplicar plano PMOC com título ajustável, dados e atividades copiados em uma transação, sem histórico nem alteração dos equipamentos do original; respeitar criação e escopo de clientes. Cinco testes passaram e build OK; não testei com login nem dupliquei plano real.
 - [x] Incluir Programado na aprovação de SS com data/hora obrigatórias quando marcado, validação no banco e transporte automático do início para a O.S.; prioridades e avisos preservados. 23 testes passaram, controle visual conferido em computador/celular; não testei com login nem gravei aprovação real.
 - [x] Adicionar segundo relatório de estrutura em PDF/Excel com Cliente, Local, Pavimento, Setor, contagem por local e total geral; relatório anterior e escopo preservados. PDF retrato/paisagem conferidos sem cortes ou sobreposição; Excel recalculado com zero erros e total 70 no teste. Não testei com login.

@@ -40,6 +40,7 @@ export interface SolicitacaoServico {
 
 interface SolicitacoesServicosContextType {
   solicitacoes: SolicitacaoServico[];
+  carregado: boolean;
   addSolicitacao: (d: any) => Promise<SolicitacaoServico>;
   updateSolicitacao: (id: string, d: any) => Promise<void>;
   deleteSolicitacao: (id: string) => Promise<void>;
@@ -82,7 +83,7 @@ export function SolicitacoesServicosProvider({ children }: { children: ReactNode
   const qc = useQueryClient();
   const avisarAprovacao = useServerFn(notificarSSEmergencial);
   const avisarSetorCritico = useServerFn(notificarSSSetorCritico);
-  const { data: solicitacoes = [] } = useQuery({
+  const { data: solicitacoes = [], isFetched, isFetching } = useQuery({
     enabled: __active && __loadOk,
     queryKey: QK,
     queryFn: async () => (await fetchAll("solicitacoes_servicos", "numero")).map(rowToSolicitacao),
@@ -149,7 +150,7 @@ export function SolicitacoesServicosProvider({ children }: { children: ReactNode
   const deleteSolicitacao = async (id: string) => { await deleteRow("solicitacoes_servicos", id); invalidate(); };
 
   return (
-    <SolicitacoesServicosContext.Provider value={{ solicitacoes, addSolicitacao, updateSolicitacao, deleteSolicitacao, refresh }}>
+    <SolicitacoesServicosContext.Provider value={{ solicitacoes, carregado: isFetched && !isFetching, addSolicitacao, updateSolicitacao, deleteSolicitacao, refresh }}>
       {children}
     </SolicitacoesServicosContext.Provider>
   );

@@ -1,6 +1,7 @@
 import { useState, useMemo, useRef, useEffect, type ReactNode } from "react";
 import TomadorSelect from "@/components/financeiro/TomadorSelect";
 import ProgramacaoSolicitacao from "@/components/ProgramacaoSolicitacao";
+import AlertaSonoroSolicitacoes from "@/components/AlertaSonoroSolicitacoes";
 import { programacaoSolicitacao } from "@/lib/programacaoSolicitacao";
 import BuscaSelect from "@/components/BuscaSelect";
 import GradeRequerFiltro from "@/components/GradeRequerFiltro";
@@ -99,7 +100,7 @@ function jaccardSimilarity(a: string, b: string): number {
 
 export default function SolicitacaoServicosPage() {
   ensureLoadGate("SolicitacoesServicos");
-  const { solicitacoes, addSolicitacao, updateSolicitacao, deleteSolicitacao, refresh } = useSolicitacoesServicos();
+  const { solicitacoes, carregado, addSolicitacao, updateSolicitacao, deleteSolicitacao, refresh } = useSolicitacoesServicos();
   // Recarrega a grade do banco ao abrir a tela, sem precisar de F5
   useEffect(() => { refresh(); /* eslint-disable-line react-hooks/exhaustive-deps */ }, []);
   const { clientes: todosClientes } = useClientes();
@@ -1169,6 +1170,8 @@ export default function SolicitacaoServicosPage() {
     <div className="space-y-6 pt-[15px] pl-0 pr-[10px]">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="text-xl sm:text-2xl font-bold mx-[7px]">Solicitação de Serviços</h1>
+        <AlertaSonoroSolicitacoes solicitacoes={solicitacoes} clienteId={filterCliente}
+          liberado={temFiltroSs} pronto={carregado} refresh={refresh} />
         {!formOpen && (
           <div className="flex flex-wrap items-center gap-2">
           <DropdownMenu>

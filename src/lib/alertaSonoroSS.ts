@@ -1,3 +1,6 @@
+/** O som repete de 3 em 3 minutos enquanto houver urgência em aberto. */
+export const INTERVALO_ALERTA_SONORO = 180000;
+
 export interface SolicitacaoAlertaSonoro {
   id: string;
   prioridade: string;
@@ -18,6 +21,14 @@ export function novasUrgentes<T extends SolicitacaoAlertaSonoro>(
   if (!anterior) return [];
   return atuais.filter(s => urgenteAtiva(s) && anterior.get(s.id) !== true &&
     (clienteId === "all" || s.clienteId === clienteId));
+}
+
+/** Urgent requests still waiting for action, in the watched client scope. */
+export function urgentesEmAberto<T extends SolicitacaoAlertaSonoro>(
+  atuais: readonly T[],
+  clienteId: string,
+): T[] {
+  return atuais.filter(s => urgenteAtiva(s) && (clienteId === "all" || s.clienteId === clienteId));
 }
 
 export function snapshotUrgentes(atuais: readonly SolicitacaoAlertaSonoro[]): Map<string, boolean> {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { novasUrgentes, snapshotUrgentes } from "./alertaSonoroSS";
+import { INTERVALO_ALERTA_SONORO, novasUrgentes, snapshotUrgentes, urgentesEmAberto } from "./alertaSonoroSS";
 
 const ss = { id: "ss1", clienteId: "cliente1", prioridade: "Urgente", situacao: "Aprovada" };
 describe("aviso sonoro de solicitações urgentes", () => {
@@ -22,5 +22,15 @@ describe("aviso sonoro de solicitações urgentes", () => {
   it("respeita o cliente acompanhado", () => {
     expect(novasUrgentes(new Map(), [ss], "cliente2")).toEqual([]);
     expect(novasUrgentes(new Map(), [ss], "cliente1")).toEqual([ss]);
+  });
+  it("repete o alerta enquanto a urgência estiver em aberto", () => {
+    expect(urgentesEmAberto([ss], "all")).toEqual([ss]);
+    expect(urgentesEmAberto([{ ...ss, situacao: "Concluída" }], "all")).toEqual([]);
+    expect(urgentesEmAberto([{ ...ss, prioridade: "Normal" }], "all")).toEqual([]);
+    expect(urgentesEmAberto([ss], "cliente2")).toEqual([]);
+    expect(urgentesEmAberto([ss], "cliente1")).toEqual([ss]);
+  });
+  it("toca de 3 em 3 minutos", () => {
+    expect(INTERVALO_ALERTA_SONORO).toBe(180000);
   });
 });

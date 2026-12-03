@@ -21,6 +21,7 @@ import { gerarPdfRequisicao } from "@/lib/gerarPdfRequisicao";
 import { enviarWhatsApp } from "@/lib/whatsapp";
 import { useNavigate } from "@/lib/router-compat";
 import { toast } from "sonner";
+import VisualizadorPdf from "@/components/VisualizadorPdf";
 import RequisicaoHistoricoTimeline from "@/components/RequisicaoHistoricoTimeline";
 import {
   Dialog,
@@ -806,7 +807,7 @@ const RequisicaoGrid = () => {
             <DialogTitle>Requisição #{visualizacao?.req.numero}</DialogTitle>
           </DialogHeader>
           {visualizacao?.url ? (
-            <iframe title="Visualização da requisição" src={visualizacao.url} className="w-full flex-1 rounded border" />
+            <VisualizadorPdf url={visualizacao.url} />
           ) : (
             <p className="text-sm text-muted-foreground">Gerando visualização...</p>
           )}

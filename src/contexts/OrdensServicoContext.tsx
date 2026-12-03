@@ -28,6 +28,7 @@ export const TIPOS_OS: TipoOS[] = [
   { cod: 1, descricao: "Corretiva", sigla: "C" },
   { cod: 2, descricao: "Preventiva", sigla: "P" },
   { cod: 3, descricao: "Preditiva", sigla: "D" },
+  { cod: 4, descricao: "Serviços eventuais", sigla: "SE" },
 ];
 
 export interface OrdemServico {

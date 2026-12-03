@@ -31,4 +31,13 @@ describe("correspondeTipoOs", () => {
     expect(correspondeTipoOs(corretiva, "2")).toBe(false);
     expect(correspondeTipoOs(corretiva, "Preventiva")).toBe(false);
   });
+
+  it("reconhece o tipo Serviços eventuais por código e por descrição", () => {
+    const eventuais = { cod: 4, descricao: "Serviços eventuais", sigla: "SE" };
+    expect(correspondeTipoOs(eventuais, "4")).toBe(true);
+    expect(correspondeTipoOs(eventuais, "SERVIÇOS EVENTUAIS")).toBe(true);
+    expect(correspondeTipoOs(eventuais, "servicos eventuais")).toBe(true);
+    expect(correspondeTipoOs(eventuais, "3")).toBe(false);
+    expect(correspondeTipoOs(eventuais, "Preditiva")).toBe(false);
+  });
 });

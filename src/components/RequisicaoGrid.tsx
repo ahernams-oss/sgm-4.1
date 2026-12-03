@@ -1,5 +1,5 @@
 import { podeReverterCancelarRP } from "@/lib/cargosReversaoRP";
-import { Undo2, Ban } from "lucide-react";
+import { Undo2, Ban, Eye } from "lucide-react";
 import { useState, useMemo, ReactNode } from "react";
 import { useColumnOrder } from "@/hooks/useColumnOrder";
 import { SortableHeaderRow, SortableTableHead } from "@/components/SortableTableHead";
@@ -92,6 +92,20 @@ const RequisicaoGrid = () => {
   const [filterSolicitante, setFilterSolicitante] = useState<string>("todos");
   const [editingReq, setEditingReq] = useState<Requisicao | null>(null);
   const [historicoReq, setHistoricoReq] = useState<Requisicao | null>(null);
+  const [visualizacao, setVisualizacao] = useState<{ req: Requisicao; url: string | null } | null>(null);
+  const fecharVisualizacao = () => {
+    setVisualizacao((v) => { if (v?.url) setTimeout(() => URL.revokeObjectURL(v.url!), 1000); return null; });
+  };
+  const abrirVisualizacao = async (req: Requisicao) => {
+    setVisualizacao({ req, url: null });
+    try {
+      const url = await gerarPdfRequisicao(req, empresa, { visualizar: true });
+      setVisualizacao((v) => (v && v.req.id === req.id ? { req, url: url || null } : v));
+    } catch {
+      toast.error("Não foi possível gerar a visualização.");
+      setVisualizacao(null);
+    }
+  };
   const [reprovandoReq, setReprovandoReq] = useState<Requisicao | null>(null);
   const [justificativaReprovacao, setJustificativaReprovacao] = useState("");
   const [suspendendoReq, setSuspendendoReq] = useState<Requisicao | null>(null);
@@ -474,6 +488,9 @@ const RequisicaoGrid = () => {
                         </Button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
+                        <DropdownMenuItem onClick={() => abrirVisualizacao(req)}>
+                          <Eye className="mr-2 h-4 w-4" /> Visualizar
+                        </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => gerarPdfRequisicao(req, empresa)}>
                           <FileDown className="mr-2 h-4 w-4" /> Baixar PDF
                         </DropdownMenuItem>
@@ -779,6 +796,24 @@ const RequisicaoGrid = () => {
               <Button variant="outline" onClick={() => setEditingReq(null)}>Cancelar</Button>
               <Button onClick={saveEdit}>Salvar Alterações</Button>
             </div>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={!!visualizacao} onOpenChange={(open) => { if (!open) fecharVisualizacao(); }}>
+        <DialogContent className="sm:max-w-5xl h-[90vh] flex flex-col">
+          <DialogHeader>
+            <DialogTitle>Requisição #{visualizacao?.req.numero}</DialogTitle>
+          </DialogHeader>
+          {visualizacao?.url ? (
+            <iframe title="Visualização da requisição" src={visualizacao.url} className="w-full flex-1 rounded border" />
+          ) : (
+            <p className="text-sm text-muted-foreground">Gerando visualização...</p>
+          )}
+          <div className="flex justify-end">
+            <Button variant="outline" onClick={() => visualizacao && gerarPdfRequisicao(visualizacao.req, empresa)}>
+              <FileDown className="mr-2 h-4 w-4" /> Baixar PDF
+            </Button>
           </div>
         </DialogContent>
       </Dialog>

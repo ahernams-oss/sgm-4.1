@@ -80,6 +80,7 @@ interface ProcessoSeletivoContextType {
     lista: { nome: string; telefone?: string; email?: string; cpf?: string; dataNascimento?: string; anexos?: AnexoCandidato[] }[],
   ) => Promise<number>;
   avancarEtapa: (processoId: string, candidatoId: string) => void;
+  removeCandidato: (processoId: string, candidatoId: string) => Promise<void>;
 }
 
 const ProcessoSeletivoContext = contextoEstavel<ProcessoSeletivoContextType | undefined>("ProcessoSeletivoContext:ProcessoSeletivoContext", undefined);
@@ -307,6 +308,10 @@ export function ProcessoSeletivoProvider({ children }: { children: ReactNode }) 
     await applyPatch(processoId, p => ({ ...p, candidatos: p.candidatos.map(c => c.id === candidatoId ? { ...c, ...data } : c) }));
   };
 
+  const removeCandidato = async (processoId: string, candidatoId: string) => {
+    await applyPatch(processoId, p => ({ ...p, candidatos: p.candidatos.filter(c => c.id !== candidatoId) }));
+  };
+
   const avancarEtapa = async (processoId: string, candidatoId: string) => {
     const etapas: EtapaCandidato[] = ["entrevista_psicologica", "entrevista_tecnica", "liberacao", "contratacao"];
     const p = await resolveProcesso(processoId);
@@ -330,7 +335,7 @@ export function ProcessoSeletivoProvider({ children }: { children: ReactNode }) 
   };
 
   return (
-    <ProcessoSeletivoContext.Provider value={{ processos, criarProcesso, getProcessoByRequisicao, carregarProcessoCompleto, addCandidato, updateCandidato, importarCandidatos, avancarEtapa }}>
+    <ProcessoSeletivoContext.Provider value={{ processos, criarProcesso, getProcessoByRequisicao, carregarProcessoCompleto, addCandidato, updateCandidato, importarCandidatos, avancarEtapa, removeCandidato }}>
       {children}
     </ProcessoSeletivoContext.Provider>
   );
@@ -345,6 +350,7 @@ const fallbackCtx: ProcessoSeletivoContextType = {
   updateCandidato: () => {},
   importarCandidatos: async () => 0,
   avancarEtapa: () => {},
+  removeCandidato: async () => {},
 };
 
 export function useProcessoSeletivo() {

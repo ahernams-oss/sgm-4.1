@@ -1,3 +1,4 @@
+import { podeReverterCancelarRP } from "@/lib/cargosReversaoRP";
 import LocalEntrevistaSelect from "@/components/LocalEntrevistaSelect";
 import { lerArquivoBase64 } from "@/lib/compressFile";
 import { useParams, useNavigate } from "@/lib/router-compat";
@@ -140,13 +141,21 @@ const ProcessoSeletivoPage = () => {
   const { requisicaoId } = useParams<{ requisicaoId: string }>();
   const navigate = useNavigate();
   const { requisicoes, updateStatus } = useRequisicoes();
-  const { getProcessoByRequisicao, criarProcesso, addCandidato, updateCandidato, importarCandidatos, avancarEtapa, carregarProcessoCompleto } =
+  const { getProcessoByRequisicao, criarProcesso, addCandidato, updateCandidato, importarCandidatos, avancarEtapa, carregarProcessoCompleto, removeCandidato } =
     useProcessoSeletivo();
-  const { temAcessoTotal } = useAuth();
+  const { temAcessoTotal, usuarioLogado } = useAuth();
   const { clientes } = useClientes();
   const { funcionarios, addFuncionario } = useFuncionarios();
   const { tem } = usePermissao();
   const { cargos } = useCargos();
+  const podeExcluirCandidato = podeReverterCancelarRP(cargos.find((cg) => cg.id === usuarioLogado?.cargoId)?.nome);
+  const excluirCandidato = async (cand: { id: string; nome: string; contratacaoFinalizada?: boolean }) => {
+    if (!podeExcluirCandidato || !processo) return;
+    if (cand.contratacaoFinalizada) { toast.error("Candidato com contratação finalizada não pode ser excluído."); return; }
+    if (!window.confirm(`Excluir o candidato ${cand.nome} deste processo seletivo?`)) return;
+    await removeCandidato(processo.id, cand.id);
+    toast.success("Candidato excluído.");
+  };
   const { empresa } = useEmpresa();
   const [gerandoPdf, setGerandoPdf] = useState(false);
   const gerarRelatorioProcesso = async () => {
@@ -782,6 +791,11 @@ const ProcessoSeletivoPage = () => {
                               {c.etapaAtual === "entrevista_psicologica" && c.statusPsicologico === "pendente" && podeAvaliar && podeStatusPS("aprovado") && (
                                 <DropdownMenuItem onClick={() => handleAprovacaoExpressa(c)}>
                                   <Zap className="h-4 w-4 mr-2 text-amber-500" /> Aprovação Expressa
+                                </DropdownMenuItem>
+                              )}
+                              {podeExcluirCandidato && !c.contratacaoFinalizada && (
+                                <DropdownMenuItem className="text-red-600" onClick={() => excluirCandidato(c)}>
+                                  <Trash2 className="h-4 w-4 mr-2" /> Excluir candidato
                                 </DropdownMenuItem>
                               )}
                             </DropdownMenuContent>

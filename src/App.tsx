@@ -192,6 +192,7 @@ const ImprimirLoteOsPage = lazy(() => import("./pages/ImprimirLoteOs.tsx"));
 const VerificarAssinaturaPage = lazy(() => import("./pages/VerificarAssinatura.tsx"));
 const ResponsaveisTecnicosPage = lazy(() => import("./pages/ResponsaveisTecnicos.tsx"));
 const PlanoManutencaoPage = lazy(() => import("./pages/PlanoManutencao.tsx"));
+const PlmOperacaoSmartPage = lazy(() => import("./pages/PlmOperacaoSmart.tsx"));
 const BaseConhecimentoPage = lazy(() => import("./pages/BaseConhecimento.tsx"));
 const MonitorTV = lazy(() => import("./pages/MonitorTV.tsx"));
 const CronogramaPage = lazy(() => import("./pages/Cronograma.tsx"));
@@ -353,6 +354,7 @@ function ProtectedAppRoutes() {
         <Route path="/pmoc/ordens-servico" element={<RotaProtegida perm="pmoc"><PmocOrdensServicoPage /></RotaProtegida>} />
         <Route path="/pmoc/operacao-smart" element={<RotaProtegida perm="pmoc"><PmocOperacaoSmartPage /></RotaProtegida>} />
         <Route path="/engenharia/plano-manutencao" element={<RotaProtegida perm="plano_manutencao"><PlanoManutencaoPage /></RotaProtegida>} />
+        <Route path="/engenharia/operacao-smart-plm" element={<RotaProtegida perm="plano_manutencao"><PlmOperacaoSmartPage /></RotaProtegida>} />
         <Route path="/engenharia/base-conhecimento" element={<RotaProtegida perm="base_conhecimento"><BaseConhecimentoPage /></RotaProtegida>} />
         <Route path="/cadastros/categorias-servicos" element={<RotaProtegida perm="categorias_servicos"><CategoriasServicosPage /></RotaProtegida>} />
         <Route path="/cadastros/servicos" element={<RotaProtegida perm="servicos"><ServicosPage /></RotaProtegida>} />

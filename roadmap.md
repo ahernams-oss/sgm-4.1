@@ -128,3 +128,4 @@ Limite desta correção: aprovação autenticada não testada; não testei com l
 - [x] Testar critérios de elegibilidade e correspondência, verificar a integração disponível sem login.
 
 Limite da verificação: fluxo autenticado de aceitar e salvar uma O.S. não testado, conforme a preferência do projeto de não testar com login.
+- [x] Criar Operação SMART PLM abaixo de Plano de Manutenção, com cartões, pesquisa, atividades atrasadas/pendentes, checklist e registro de execução no histórico existente; sete testes, tipos e build OK. Visual e fluxo conferidos com dados simulados em computador/celular; não testei com login nem gravei execução real.

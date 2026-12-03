@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SplatRouteImport } from './routes/$'
 import { Route as CadastrosServicosEventuaisRouteImport } from './routes/cadastros.servicos-eventuais'
+import { Route as EngenhariaOperacaoSmartPlmRouteImport } from './routes/engenharia.operacao-smart-plm'
 import { Route as ObrasPrevisaoTempoRouteImport } from './routes/obras.previsao-tempo'
 import { Route as PmocOperacaoSmartRouteImport } from './routes/pmoc.operacao-smart'
 import { Route as ApiPublicEdgeNameRouteImport } from './routes/api/public/edge/$name'
@@ -32,6 +33,12 @@ const CadastrosServicosEventuaisRoute =
   CadastrosServicosEventuaisRouteImport.update({
     id: '/cadastros/servicos-eventuais',
     path: '/cadastros/servicos-eventuais',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const EngenhariaOperacaoSmartPlmRoute =
+  EngenhariaOperacaoSmartPlmRouteImport.update({
+    id: '/engenharia/operacao-smart-plm',
+    path: '/engenharia/operacao-smart-plm',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ObrasPrevisaoTempoRoute = ObrasPrevisaoTempoRouteImport.update({
@@ -65,6 +72,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/cadastros/servicos-eventuais': typeof CadastrosServicosEventuaisRoute
+  '/engenharia/operacao-smart-plm': typeof EngenhariaOperacaoSmartPlmRoute
   '/obras/previsao-tempo': typeof ObrasPrevisaoTempoRoute
   '/pmoc/operacao-smart': typeof PmocOperacaoSmartRoute
   '/api/public/edge/$name': typeof ApiPublicEdgeNameRoute
@@ -75,6 +83,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/cadastros/servicos-eventuais': typeof CadastrosServicosEventuaisRoute
+  '/engenharia/operacao-smart-plm': typeof EngenhariaOperacaoSmartPlmRoute
   '/obras/previsao-tempo': typeof ObrasPrevisaoTempoRoute
   '/pmoc/operacao-smart': typeof PmocOperacaoSmartRoute
   '/api/public/edge/$name': typeof ApiPublicEdgeNameRoute
@@ -86,6 +95,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/$': typeof SplatRoute
   '/cadastros/servicos-eventuais': typeof CadastrosServicosEventuaisRoute
+  '/engenharia/operacao-smart-plm': typeof EngenhariaOperacaoSmartPlmRoute
   '/obras/previsao-tempo': typeof ObrasPrevisaoTempoRoute
   '/pmoc/operacao-smart': typeof PmocOperacaoSmartRoute
   '/api/public/edge/$name': typeof ApiPublicEdgeNameRoute
@@ -98,6 +108,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/cadastros/servicos-eventuais'
+    | '/engenharia/operacao-smart-plm'
     | '/obras/previsao-tempo'
     | '/pmoc/operacao-smart'
     | '/api/public/edge/$name'
@@ -108,6 +119,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/cadastros/servicos-eventuais'
+    | '/engenharia/operacao-smart-plm'
     | '/obras/previsao-tempo'
     | '/pmoc/operacao-smart'
     | '/api/public/edge/$name'
@@ -118,6 +130,7 @@ export interface FileRouteTypes {
     | '/'
     | '/$'
     | '/cadastros/servicos-eventuais'
+    | '/engenharia/operacao-smart-plm'
     | '/obras/previsao-tempo'
     | '/pmoc/operacao-smart'
     | '/api/public/edge/$name'
@@ -129,6 +142,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SplatRoute: typeof SplatRoute
   CadastrosServicosEventuaisRoute: typeof CadastrosServicosEventuaisRoute
+  EngenhariaOperacaoSmartPlmRoute: typeof EngenhariaOperacaoSmartPlmRoute
   ObrasPrevisaoTempoRoute: typeof ObrasPrevisaoTempoRoute
   PmocOperacaoSmartRoute: typeof PmocOperacaoSmartRoute
   ApiPublicEdgeNameRoute: typeof ApiPublicEdgeNameRoute
@@ -157,6 +171,13 @@ declare module '@tanstack/react-router' {
       path: '/cadastros/servicos-eventuais'
       fullPath: '/cadastros/servicos-eventuais'
       preLoaderRoute: typeof CadastrosServicosEventuaisRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/engenharia/operacao-smart-plm': {
+      id: '/engenharia/operacao-smart-plm'
+      path: '/engenharia/operacao-smart-plm'
+      fullPath: '/engenharia/operacao-smart-plm'
+      preLoaderRoute: typeof EngenhariaOperacaoSmartPlmRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/obras/previsao-tempo': {
@@ -201,6 +222,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SplatRoute: SplatRoute,
   CadastrosServicosEventuaisRoute: CadastrosServicosEventuaisRoute,
+  EngenhariaOperacaoSmartPlmRoute: EngenhariaOperacaoSmartPlmRoute,
   ObrasPrevisaoTempoRoute: ObrasPrevisaoTempoRoute,
   PmocOperacaoSmartRoute: PmocOperacaoSmartRoute,
   ApiPublicEdgeNameRoute: ApiPublicEdgeNameRoute,

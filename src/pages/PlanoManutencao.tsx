@@ -16,6 +16,7 @@ import { DoubleConfirmDelete, useDoubleConfirmDelete } from "@/components/Double
 import { usePlanosManutencao, type PlanoManutencao, type PlanoAtividade, type ChecklistItem } from "@/contexts/PlanosManutencaoContext";
 import RelatorioPlanosManutencaoDialog from "@/components/RelatorioPlanosManutencaoDialog";
 import { useClientes } from "@/contexts/ClientesContext";
+import TomadorSelect from "@/components/financeiro/TomadorSelect";
 import { useEquipamentos } from "@/contexts/EquipamentosContext";
 import { useResponsaveisTecnicos } from "@/contexts/ResponsaveisTecnicosContext";
 import { useOrdensServico } from "@/contexts/OrdensServicoContext";
@@ -183,12 +184,13 @@ function PlanoManutencaoContent() {
               </div>
               <div>
                 <Label>Cliente *</Label>
-                <Select value={form.cliente_id || ""} onValueChange={handleClienteChange}>
-                  <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-                  <SelectContent>
-                    {clientesList.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <TomadorSelect
+                  value={form.cliente_id || ""}
+                  onValueChange={handleClienteChange}
+                  options={clientesList}
+                  label="Cliente do plano de manutenção"
+                  placeholder="Selecione o cliente..."
+                />
               </div>
               <div>
                 <Label>Responsável Técnico</Label>

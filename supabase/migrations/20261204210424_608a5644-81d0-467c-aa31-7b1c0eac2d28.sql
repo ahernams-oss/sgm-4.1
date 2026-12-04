@@ -1,0 +1,1 @@
+GRANT EXECUTE ON FUNCTION public.is_diretor_geral() TO authenticated;

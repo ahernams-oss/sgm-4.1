@@ -202,6 +202,18 @@ Ao trocar para domínio próprio (passo 7), atualize também as URLs dos itens 8
 
 ---
 
+## Imagens da Lovable (capas dos relatórios)
+
+Imagens enviadas pela Lovable viram `src/assets/<nome>.asset.json`, com `url: /__l5e/assets-v1/<uuid>/<arquivo>`. Esse caminho é servido só pela hospedagem da Lovable. No servidor próprio, cada imagem precisa de uma cópia em `public/__l5e/assets-v1/<uuid>/<arquivo>`, no mesmo caminho. Sem ela, o Caddy responde 404 e o PDF sai sem capa (ou não sai, nos relatórios de materiais, onde a capa é obrigatória).
+
+Para conferir e copiar as que faltam (domínio publicado na Lovable: `reserva.lasant.com.br`):
+
+```bash
+for f in src/assets/*.asset.json; do u=$(python -c "import json,sys;print(json.load(open(sys.argv[1]))['url'])" "$f"); [ -f "public$u" ] || { mkdir -p "public$(dirname "$u")"; curl -fsS -o "public$u" "https://reserva.lasant.com.br$u" && echo "copiada: $u" || echo "FALHOU: $u"; }; done
+```
+
+Se o navegador guardou a resposta errada de antes da cópia, a capa só aparece depois de limpar o cache ("Imagens e arquivos em cache") ou numa janela anônima.
+
 ## Operação do dia a dia
 
 ```bash

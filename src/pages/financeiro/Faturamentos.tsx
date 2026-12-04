@@ -13,6 +13,7 @@ import { usePermissao } from "@/hooks/usePermissao";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
 import { useNavigate } from "@/lib/router-compat";
 import RelatorioSaldosContratoDialog from "@/components/RelatorioSaldosContratoDialog";
+import TomadorSelect from "@/components/financeiro/TomadorSelect";
 
 interface Row {
   clienteId: string;
@@ -231,13 +232,13 @@ export default function Faturamentos() {
         </CardHeader>
         <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3">
           <Input placeholder="Buscar (NF, processo, medição, descrição...)" value={busca} onChange={(e) => { setBusca(e.target.value); setPage(1); }} />
-          <Select value={filtroCliente} onValueChange={(v) => { setFiltroCliente(v); setPage(1); }}>
-            <SelectTrigger><SelectValue placeholder="Cliente" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todos">Todos os clientes</SelectItem>
-              {clientesLista.map((c) => (<SelectItem key={c.id} value={c.id}>{c.nome || c.nomeFantasia}</SelectItem>))}
-            </SelectContent>
-          </Select>
+          <TomadorSelect
+            value={filtroCliente === "todos" ? "" : filtroCliente}
+            onValueChange={(id) => { setFiltroCliente(id || "todos"); setPage(1); }}
+            options={clientesLista}
+            todosLabel="Todos os clientes"
+            label="Cliente"
+          />
           <Select value={filtroStatus} onValueChange={(v) => { setFiltroStatus(v); setPage(1); }}>
             <SelectTrigger><SelectValue placeholder="Status" /></SelectTrigger>
             <SelectContent>

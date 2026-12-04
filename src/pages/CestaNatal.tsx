@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Gift, QrCode, FileDown, Sheet, CheckCircle2, XCircle, AlertTriangle } from "lucide-react";
+import { Gift, QrCode, FileDown, Sheet, Trash2, CheckCircle2, XCircle, AlertTriangle } from "lucide-react";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useFuncionarios } from "@/contexts/FuncionariosContext";
@@ -92,6 +92,20 @@ export default function CestaNatal() {
     setOcupado(false); await carregar();
   }
 
+  async function excluirLista() {
+    const pendentes = linhas.filter((l) => !l.retirado_em).map((l) => l.id);
+    if (!pendentes.length) { toast.info("Não há cartões pendentes para excluir."); return; }
+    const aviso = retiradas ? `\n\n${retiradas} cartões já retirados serão mantidos como registro.` : "";
+    if (!window.confirm(`Excluir ${pendentes.length} cartões da campanha "${campanha.trim()}"? Os cartões impressos deixarão de valer.${aviso}`)) return;
+    setOcupado(true);
+    for (let i = 0; i < pendentes.length; i += 300) {
+      const { error } = await db.from("cestas_natal").delete().in("id", pendentes.slice(i, i + 300));
+      if (error) { toast.error("Não foi possível excluir a lista."); setOcupado(false); await carregar(); return; }
+    }
+    toast.success("Lista da campanha excluída.");
+    setOcupado(false); await carregar();
+  }
+
   async function baixarPdf() {
     const cartoes: CartaoCesta[] = filtradas.map((l) => ({ codigo: l.codigo, controle: l.controle, nome: funcMap.get(l.funcionario_id)?.nome ?? "—", local: localDe(l.funcionario_id), dataRetirada: fmtData(l.data_retirada) }));
     if (!cartoes.length) { toast.info("Nenhum cartão no filtro atual."); return; }
@@ -129,11 +143,12 @@ export default function CestaNatal() {
         <div className="rounded-lg border p-4"><p className="text-sm text-muted-foreground">Pendentes</p><p className="text-2xl font-bold text-amber-600">{linhas.length - retiradas}</p></div>
       </div>
 
-      <div className="grid gap-3 rounded-lg border p-4 sm:grid-cols-[1fr_200px_auto_auto] sm:items-end">
+      <div className="grid gap-3 rounded-lg border p-4 sm:grid-cols-[1fr_200px_auto_auto_auto] sm:items-end">
         <div><Label htmlFor="campanha">Campanha</Label><Input id="campanha" value={campanha} onChange={(e) => setCampanha(e.target.value)} /></div>
         <div><Label htmlFor="data-retirada">Data de retirada</Label><Input id="data-retirada" type="date" value={dataRetirada} onChange={(e) => setDataRetirada(e.target.value)} /></div>
         <Button onClick={gerar} disabled={ocupado}>Gerar cartões dos ativos</Button>
         <Button variant="outline" onClick={atualizarData} disabled={ocupado || !linhas.length}>Aplicar data aos pendentes</Button>
+        <Button variant="destructive" onClick={excluirLista} disabled={ocupado || !linhas.length}><Trash2 className="mr-2 h-4 w-4" />Excluir lista</Button>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

@@ -15,6 +15,7 @@ import LeitorCodigoDialog from "@/components/LeitorCodigoDialog";
 import { codigoDoQr, gerarPdfCartoesCesta, type CartaoCesta } from "@/lib/cestaNatal";
 import { telefoneWhatsappCesta, type ResultadoEnvioCesta } from "@/lib/cestaWhatsapp";
 import { enviarCartaoCesta } from "@/lib/cestaWhatsapp.functions";
+import PaginationControls, { paginate } from "@/components/PaginationControls";
 
 interface Linha { id: string; funcionario_id: string; codigo: string; controle: number; data_retirada: string | null; retirado_em: string | null; entregue_por_nome: string | null; }
 interface Resultado { status: "ok" | "ja_retirada" | "invalido" | "sem_permissao"; nome?: string; controle?: number; retirado_em?: string; entregue_por?: string | null; }
@@ -32,6 +33,7 @@ export default function CestaNatal() {
   const [dataRetirada, setDataRetirada] = useState("");
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [busca, setBusca] = useState("");
+  const [pagina, setPagina] = useState(1);
   const [clienteFiltro, setClienteFiltro] = useState("");
   const [situacao, setSituacao] = useState<"todas" | "retiradas" | "pendentes">("todas");
   const [ocupado, setOcupado] = useState(false);
@@ -46,6 +48,7 @@ export default function CestaNatal() {
   const pararEnvio = useRef(false);
   useEffect(() => { setSelecionados(new Set()); setResultadosEnvio({}); }, [campanha]);
   useEffect(() => () => { pararEnvio.current = true; }, []);
+  useEffect(() => { setPagina(1); }, [campanha, busca, clienteFiltro, situacao]);
 
   const carregar = useCallback(async () => {
     const todas: Linha[] = [];
@@ -73,6 +76,7 @@ export default function CestaNatal() {
   }).sort((a, b) => (funcMap.get(a.funcionario_id)?.nome ?? "").localeCompare(funcMap.get(b.funcionario_id)?.nome ?? "", "pt-BR")), [linhas, funcMap, clienteFiltro, situacao, busca]);
 
   const retiradas = linhas.filter((l) => l.retirado_em).length;
+  const { paginated: linhasDaPagina, safePage } = paginate(filtradas, pagina, 20);
   const elegiveis = filtradas.filter(l => telefoneWhatsappCesta(funcMap.get(l.funcionario_id)?.telefoneWhatsapp));
   const todosSelecionados = elegiveis.length > 0 && elegiveis.every(l => selecionados.has(l.id));
   const selecionadasNoFiltro = filtradas.filter(l => selecionados.has(l.id));
@@ -211,7 +215,7 @@ export default function CestaNatal() {
         <table className="w-full text-sm">
           <thead className="bg-muted"><tr><th className="p-2"><Checkbox aria-label="Selecionar todos com WhatsApp no filtro" disabled={ocupado || !elegiveis.length} checked={todosSelecionados} onCheckedChange={v => setSelecionados(anteriores => { const novos = new Set(anteriores); for (const l of elegiveis) { if (v === true) novos.add(l.id); else novos.delete(l.id); } return novos; })} /></th><th className="p-2 text-left">Controle</th><th className="p-2 text-left">Colaborador</th><th className="p-2 text-left">Local de trabalho</th><th className="p-2 text-left">Data de retirada</th><th className="p-2 text-left">Situação</th><th className="p-2 text-left">Entregue por</th><th className="p-2 text-left">WhatsApp</th>{isDiretor && <th className="p-2" />}</tr></thead>
           <tbody>
-            {filtradas.slice(0, 300).map((l) => (
+            {linhasDaPagina.map((l) => (
               <tr key={l.id} className="border-t">
                 <td className="p-2"><Checkbox aria-label={`Selecionar ${funcMap.get(l.funcionario_id)?.nome ?? l.controle}`} checked={selecionados.has(l.id)} disabled={ocupado || !telefoneWhatsappCesta(funcMap.get(l.funcionario_id)?.telefoneWhatsapp)} onCheckedChange={v => setSelecionados(anteriores => { const novos = new Set(anteriores); if (v === true) novos.add(l.id); else novos.delete(l.id); return novos; })} /></td>
                 <td className="p-2">{l.controle}</td>
@@ -227,8 +231,8 @@ export default function CestaNatal() {
             {!filtradas.length && <tr><td colSpan={isDiretor ? 9 : 8} className="p-6 text-center text-muted-foreground">Nenhum cartão. Clique em "Gerar cartões dos ativos".</td></tr>}
           </tbody>
         </table>
-        {filtradas.length > 300 && <p className="p-2 text-xs text-muted-foreground">Mostrando 300 de {filtradas.length}. Use a pesquisa ou os filtros.</p>}
       </div>
+      <PaginationControls currentPage={safePage} totalItems={filtradas.length} onPageChange={setPagina} pageSize={20} />
 
       <LeitorCodigoDialog open={leitor} onOpenChange={setLeitor} onLido={(t) => void lido(t)} />
       <Dialog open={envioAberto} onOpenChange={v => { if (!enviando) setEnvioAberto(v); }}>

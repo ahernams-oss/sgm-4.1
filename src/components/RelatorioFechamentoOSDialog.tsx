@@ -1406,7 +1406,12 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
         alternateRowStyles: { fillColor: [245, 247, 250] },
       });
       addFooter(doc);
-      await adicionarCapaELaminaOS(doc, capaInfo());
+      try {
+        await adicionarCapaELaminaOS(doc, capaInfo(), { obrigatoria: tipo.startsWith("materiais_") });
+      } catch (erro) {
+        toast.error(erro instanceof Error ? erro.message : "Não foi possível carregar a capa do relatório.");
+        return;
+      }
       doc.save(`${fileBase}.pdf`);
       toast.success("PDF gerado!");
     } else {

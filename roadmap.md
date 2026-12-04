@@ -1,4 +1,6 @@
 # Tarefas
+- [ ] Corrigir envio de WhatsApp para telefones já cadastrados em candidatos, sem liberar destinatários fora do SGM; validar Lucas Mendes Carvalho sem enviar mensagem real.
+- [ ] Criar exportação dos funcionários filtrados e relatórios em Excel na tela Funcionários.
 - [x] Exportar Dashboard PLM em PDF e Excel com filtros atuais, indicadores, planos, atividades e execuções. Downloads conferidos com dados simulados; seis páginas PDF inspecionadas, contraste corrigido, Excel recalculado sem erros (29 fórmulas), seleção por plano conferida; seis testes passaram. Não testei com login.
 - [x] Criar Dashboard PLM com filtros por cliente/plano/status, indicadores, gráficos e detalhe das atividades/execuções por plano, preservando acesso e cadastros existentes. Sete testes passaram; filtros, detalhe e histórico conferidos com dados simulados em computador/celular, sem erros ou transbordamento; build OK. Não testei com login.
 - [x] Alerta sonoro opt-in na tela de SS para novas urgências ou alteração para Urgente; atualização a cada 15 segundos com filtro, sem repetir histórico, respeitando clientes acessíveis. Não testei com login.

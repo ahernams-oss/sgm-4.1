@@ -1,5 +1,6 @@
 import type { jsPDF } from "jspdf";
 import capaAsset from "@/assets/capa-relatorio-os.jpg.asset.json";
+import capaMateriaisAsset from "@/assets/capa-materiais.jpg.asset.json";
 import finalAsset from "@/assets/final-relatorio-os.jpg.asset.json";
 
 async function loadImage(url: string): Promise<{ dataUrl: string; w: number; h: number } | null> {
@@ -42,7 +43,7 @@ export async function adicionarCapaELaminaOS(doc: jsPDF, info: CapaOSInfo, opcoe
   const pw = doc.internal.pageSize.getWidth();
   const ph = doc.internal.pageSize.getHeight();
 
-  const capa = await loadImage(capaAsset.url);
+  const capa = await loadImage(opcoes.obrigatoria ? capaMateriaisAsset.url : capaAsset.url);
   if (!capa && opcoes.obrigatoria) {
     throw new Error("Não foi possível carregar a capa. Tente gerar o PDF novamente.");
   }
@@ -76,7 +77,9 @@ export async function adicionarCapaELaminaOS(doc: jsPDF, info: CapaOSInfo, opcoe
       if (opcoes.obrigatoria) {
         doc.setFontSize(9);
         const larguraTexto = doc.getTextWidth(text);
-        if (larguraTexto > largura) doc.setFontSize(9 * largura / larguraTexto);
+        if (larguraTexto > largura) doc.setFontSize(9 * largura * 0.98 / larguraTexto);
+        doc.text(text, coverX + imageX * scale, coverY + imageY * scale);
+        return;
       }
       doc.text(text, coverX + imageX * scale, coverY + imageY * scale, { maxWidth: largura });
     };

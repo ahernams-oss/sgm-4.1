@@ -71,6 +71,7 @@ const OAuthConsent = lazy(() => import("@/pages/OAuthConsent"));
 const Index = lazy(() => import("./pages/Index.tsx"));
 const Home = lazy(() => import("./pages/Home.tsx"));
 const OsSmartPage = lazy(() => import("./pages/OsSmart"));
+const CestaNatal = lazy(() => import("./pages/CestaNatal.tsx"));
 const PrevisaoTempo = lazy(() => import("./pages/PrevisaoTempo.tsx"));
 const Dashboard = lazy(() => import("./pages/Dashboard.tsx"));
 const NotFound = lazy(() => import("./pages/NotFound.tsx"));
@@ -274,6 +275,7 @@ function ProtectedAppRoutes() {
         <Route path="/epis/prontuario" element={<RotaProtegida perm="funcionarios"><EpisDevolucoesProvider><ProntuarioEpis /></EpisDevolucoesProvider></RotaProtegida>} />
         <Route path="/rh/treinamentos" element={<RotaProtegida perm="rh_treinamentos"><Treinamentos /></RotaProtegida>} />
         <Route path="/rh/solicitacoes-portal" element={<RotaProtegida perm="rh_solicitacoes_portal"><SolicitacoesPortalRH /></RotaProtegida>} />
+        <Route path="/rh/cesta-natal" element={<RotaProtegida perm="funcionarios"><CestaNatal /></RotaProtegida>} />
         <Route path="/rh/relatorios" element={<RotaProtegida perm="rh_relatorios"><RelatoriosRH /></RotaProtegida>} />
         <Route path="/rh/importar-holerites" element={<RotaProtegida perm="rh_holerites"><ImportarHolerites /></RotaProtegida>} />
         <Route path="/rh/holerites-processados" element={<RotaProtegida perm="rh_holerites"><HoleritesProcessados /></RotaProtegida>} />

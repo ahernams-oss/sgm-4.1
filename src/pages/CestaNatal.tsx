@@ -1,0 +1,185 @@
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { Gift, QrCode, FileDown, Sheet, CheckCircle2, XCircle, AlertTriangle } from "lucide-react";
+import { toast } from "sonner";
+import { supabase } from "@/integrations/supabase/client";
+import { useFuncionarios } from "@/contexts/FuncionariosContext";
+import { useClientes } from "@/contexts/ClientesContext";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import LeitorCodigoDialog from "@/components/LeitorCodigoDialog";
+import { codigoDoQr, gerarPdfCartoesCesta, type CartaoCesta } from "@/lib/cestaNatal";
+
+interface Linha { id: string; funcionario_id: string; codigo: string; controle: number; data_retirada: string | null; retirado_em: string | null; entregue_por_nome: string | null; }
+interface Resultado { status: "ok" | "ja_retirada" | "invalido" | "sem_permissao"; nome?: string; controle?: number; retirado_em?: string; entregue_por?: string | null; }
+
+const db = supabase as unknown as { from: (t: string) => any; rpc: (f: string, a: Record<string, unknown>) => any };
+const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+const fmtData = (d: string | null) => (d ? new Date(`${d}T12:00:00`).toLocaleDateString("pt-BR") : "—");
+const fmtHora = (d: string | null | undefined) => (d ? new Date(d).toLocaleString("pt-BR") : "—");
+
+export default function CestaNatal() {
+  const { funcionarios } = useFuncionarios();
+  const { clientes } = useClientes();
+  const [campanha, setCampanha] = useState(`Natal ${new Date().getFullYear()}`);
+  const [dataRetirada, setDataRetirada] = useState("");
+  const [linhas, setLinhas] = useState<Linha[]>([]);
+  const [busca, setBusca] = useState("");
+  const [clienteFiltro, setClienteFiltro] = useState("");
+  const [situacao, setSituacao] = useState<"todas" | "retiradas" | "pendentes">("todas");
+  const [ocupado, setOcupado] = useState(false);
+  const [leitor, setLeitor] = useState(false);
+  const [resultado, setResultado] = useState<Resultado | null>(null);
+
+  const carregar = useCallback(async () => {
+    const todas: Linha[] = [];
+    for (let de = 0; ; de += 1000) {
+      const { data, error } = await db.from("cestas_natal").select("id,funcionario_id,codigo,controle,data_retirada,retirado_em,entregue_por_nome").eq("campanha", campanha.trim()).order("controle").range(de, de + 999);
+      if (error) { toast.error("Não foi possível carregar os cartões."); return; }
+      todas.push(...(data as Linha[]));
+      if ((data as Linha[]).length < 1000) break;
+    }
+    setLinhas(todas);
+  }, [campanha]);
+  useEffect(() => { void carregar(); }, [carregar]);
+
+  const funcMap = useMemo(() => new Map(funcionarios.map((f) => [f.id, f])), [funcionarios]);
+  const cliMap = useMemo(() => new Map(clientes.map((c) => [c.id, c.nome])), [clientes]);
+  const localDe = (fid: string) => cliMap.get(funcMap.get(fid)?.clienteId ?? "") ?? "—";
+
+  const filtradas = useMemo(() => linhas.filter((l) => {
+    const f = funcMap.get(l.funcionario_id);
+    if (clienteFiltro && f?.clienteId !== clienteFiltro) return false;
+    if (situacao === "retiradas" && !l.retirado_em) return false;
+    if (situacao === "pendentes" && l.retirado_em) return false;
+    if (busca && !norm(`${f?.nome ?? ""} ${f?.cpf ?? ""} ${l.controle}`).includes(norm(busca))) return false;
+    return true;
+  }).sort((a, b) => (funcMap.get(a.funcionario_id)?.nome ?? "").localeCompare(funcMap.get(b.funcionario_id)?.nome ?? "", "pt-BR")), [linhas, funcMap, clienteFiltro, situacao, busca]);
+
+  const retiradas = linhas.filter((l) => l.retirado_em).length;
+  const clientesComCartao = useMemo(() => {
+    const ids = new Set(linhas.map((l) => funcMap.get(l.funcionario_id)?.clienteId ?? ""));
+    return clientes.filter((c) => ids.has(c.id)).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+  }, [linhas, funcMap, clientes]);
+
+  async function gerar() {
+    if (!campanha.trim()) { toast.error("Informe o nome da campanha."); return; }
+    const existentes = new Set(linhas.map((l) => l.funcionario_id));
+    const novos = funcionarios.filter((f) => f.status === "Ativo" && !existentes.has(f.id));
+    if (!novos.length) { toast.info("Todos os funcionários ativos já possuem cartão nesta campanha."); return; }
+    setOcupado(true);
+    try {
+      for (let i = 0; i < novos.length; i += 500) {
+        const lote = novos.slice(i, i + 500).map((f) => ({ campanha: campanha.trim(), funcionario_id: f.id, data_retirada: dataRetirada || null }));
+        const { error } = await db.from("cestas_natal").upsert(lote, { onConflict: "campanha,funcionario_id", ignoreDuplicates: true });
+        if (error) throw error;
+      }
+      toast.success(`${novos.length} cartões gerados.`);
+      await carregar();
+    } catch { toast.error("Não foi possível gerar os cartões."); } finally { setOcupado(false); }
+  }
+
+  async function atualizarData() {
+    const ids = linhas.filter((l) => !l.retirado_em).map((l) => l.id);
+    if (!ids.length) return;
+    setOcupado(true);
+    for (let i = 0; i < ids.length; i += 300) {
+      const { error } = await db.from("cestas_natal").update({ data_retirada: dataRetirada || null }).in("id", ids.slice(i, i + 300));
+      if (error) { toast.error("Não foi possível atualizar a data."); setOcupado(false); return; }
+    }
+    toast.success("Data de retirada atualizada nos cartões pendentes.");
+    setOcupado(false); await carregar();
+  }
+
+  async function baixarPdf() {
+    const cartoes: CartaoCesta[] = filtradas.map((l) => ({ codigo: l.codigo, controle: l.controle, nome: funcMap.get(l.funcionario_id)?.nome ?? "—", local: localDe(l.funcionario_id), dataRetirada: fmtData(l.data_retirada) }));
+    if (!cartoes.length) { toast.info("Nenhum cartão no filtro atual."); return; }
+    setOcupado(true);
+    try { await gerarPdfCartoesCesta(cartoes, campanha.trim()); } catch { toast.error("Não foi possível gerar o PDF."); } finally { setOcupado(false); }
+  }
+
+  async function baixarExcel() {
+    const XLSX = await import("xlsx");
+    const dados = filtradas.map((l) => { const f = funcMap.get(l.funcionario_id); return { Controle: l.controle, Colaborador: f?.nome ?? "", CPF: f?.cpf ?? "", "Local de trabalho": localDe(l.funcionario_id), "Data de retirada": fmtData(l.data_retirada), Situação: l.retirado_em ? "Retirada" : "Pendente", "Retirada em": l.retirado_em ? fmtHora(l.retirado_em) : "", "Entregue por": l.entregue_por_nome ?? "" }; });
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dados), "Cestas");
+    XLSX.writeFile(wb, `cestas-${campanha.trim().replace(/\s+/g, "-")}.xlsx`);
+  }
+
+  async function lido(texto: string) {
+    const codigo = codigoDoQr(texto);
+    if (!codigo) { setResultado({ status: "invalido" }); return; }
+    const { data, error } = await db.rpc("registrar_retirada_cesta", { _codigo: codigo });
+    if (error) { toast.error("Não foi possível registrar a retirada."); return; }
+    setResultado(data as Resultado);
+    void carregar();
+  }
+
+  return (
+    <div className="w-full space-y-6 p-4 sm:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2"><Gift className="h-6 w-6 text-primary" /><h1 className="text-2xl font-semibold">Cesta de Natal</h1></div>
+        <Button size="lg" onClick={() => setLeitor(true)}><QrCode className="mr-2 h-5 w-5" />Ler cartão</Button>
+      </div>
+
+      <div className="grid gap-3 sm:grid-cols-3">
+        <div className="rounded-lg border p-4"><p className="text-sm text-muted-foreground">Cartões</p><p className="text-2xl font-bold">{linhas.length}</p></div>
+        <div className="rounded-lg border p-4"><p className="text-sm text-muted-foreground">Retiradas</p><p className="text-2xl font-bold text-green-600">{retiradas}</p></div>
+        <div className="rounded-lg border p-4"><p className="text-sm text-muted-foreground">Pendentes</p><p className="text-2xl font-bold text-amber-600">{linhas.length - retiradas}</p></div>
+      </div>
+
+      <div className="grid gap-3 rounded-lg border p-4 sm:grid-cols-[1fr_200px_auto_auto] sm:items-end">
+        <div><Label htmlFor="campanha">Campanha</Label><Input id="campanha" value={campanha} onChange={(e) => setCampanha(e.target.value)} /></div>
+        <div><Label htmlFor="data-retirada">Data de retirada</Label><Input id="data-retirada" type="date" value={dataRetirada} onChange={(e) => setDataRetirada(e.target.value)} /></div>
+        <Button onClick={gerar} disabled={ocupado}>Gerar cartões dos ativos</Button>
+        <Button variant="outline" onClick={atualizarData} disabled={ocupado || !linhas.length}>Aplicar data aos pendentes</Button>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <Input placeholder="Pesquisar nome, CPF ou controle..." value={busca} onChange={(e) => setBusca(e.target.value)} className="w-full sm:w-72" />
+        <select aria-label="Cliente" className="h-10 rounded-md border bg-background px-2 text-sm" value={clienteFiltro} onChange={(e) => setClienteFiltro(e.target.value)}>
+          <option value="">Todos os clientes</option>
+          {clientesComCartao.map((c) => <option key={c.id} value={c.id}>{c.nome}</option>)}
+        </select>
+        <select aria-label="Situação" className="h-10 rounded-md border bg-background px-2 text-sm" value={situacao} onChange={(e) => setSituacao(e.target.value as typeof situacao)}>
+          <option value="todas">Todas</option><option value="pendentes">Pendentes</option><option value="retiradas">Retiradas</option>
+        </select>
+        <Button variant="outline" onClick={baixarPdf} disabled={ocupado}><FileDown className="mr-2 h-4 w-4" />Cartões PDF ({filtradas.length})</Button>
+        <Button variant="outline" onClick={baixarExcel}><Sheet className="mr-2 h-4 w-4" />Excel</Button>
+      </div>
+
+      <div className="overflow-x-auto rounded-lg border">
+        <table className="w-full text-sm">
+          <thead className="bg-muted"><tr><th className="p-2 text-left">Controle</th><th className="p-2 text-left">Colaborador</th><th className="p-2 text-left">Local de trabalho</th><th className="p-2 text-left">Data de retirada</th><th className="p-2 text-left">Situação</th><th className="p-2 text-left">Entregue por</th></tr></thead>
+          <tbody>
+            {filtradas.slice(0, 300).map((l) => (
+              <tr key={l.id} className="border-t">
+                <td className="p-2">{l.controle}</td>
+                <td className="p-2">{funcMap.get(l.funcionario_id)?.nome ?? "—"}</td>
+                <td className="p-2">{localDe(l.funcionario_id)}</td>
+                <td className="p-2">{fmtData(l.data_retirada)}</td>
+                <td className="p-2">{l.retirado_em ? <span className="text-green-700">Retirada em {fmtHora(l.retirado_em)}</span> : <span className="text-amber-700">Pendente</span>}</td>
+                <td className="p-2">{l.entregue_por_nome ?? "—"}</td>
+              </tr>
+            ))}
+            {!filtradas.length && <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">Nenhum cartão. Clique em "Gerar cartões dos ativos".</td></tr>}
+          </tbody>
+        </table>
+        {filtradas.length > 300 && <p className="p-2 text-xs text-muted-foreground">Mostrando 300 de {filtradas.length}. Use a pesquisa ou os filtros.</p>}
+      </div>
+
+      <LeitorCodigoDialog open={leitor} onOpenChange={setLeitor} onLido={(t) => void lido(t)} />
+
+      <Dialog open={!!resultado} onOpenChange={(v) => !v && setResultado(null)}>
+        <DialogContent className="max-w-sm text-center">
+          <DialogHeader><DialogTitle>Retirada da cesta</DialogTitle></DialogHeader>
+          {resultado?.status === "ok" && <div className="space-y-2"><CheckCircle2 className="mx-auto h-16 w-16 text-green-600" /><p className="text-lg font-semibold">Retirada registrada</p><p>{resultado.nome}</p><p className="text-sm text-muted-foreground">Controle {resultado.controle} · {fmtHora(resultado.retirado_em)}</p></div>}
+          {resultado?.status === "ja_retirada" && <div className="space-y-2"><AlertTriangle className="mx-auto h-16 w-16 text-amber-600" /><p className="text-lg font-semibold">Cesta já retirada</p><p>{resultado.nome}</p><p className="text-sm text-muted-foreground">Em {fmtHora(resultado.retirado_em)}{resultado.entregue_por ? ` por ${resultado.entregue_por}` : ""}</p></div>}
+          {(resultado?.status === "invalido" || resultado?.status === "sem_permissao") && <div className="space-y-2"><XCircle className="mx-auto h-16 w-16 text-destructive" /><p className="text-lg font-semibold">{resultado.status === "invalido" ? "Cartão não reconhecido" : "Sem permissão para registrar"}</p></div>}
+          <Button onClick={() => { setResultado(null); setLeitor(true); }}>Ler próximo cartão</Button>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}

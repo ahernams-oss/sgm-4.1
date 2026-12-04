@@ -667,6 +667,54 @@ export type Database = {
         }
         Relationships: []
       }
+      cestas_natal: {
+        Row: {
+          campanha: string
+          codigo: string
+          controle: number
+          created_at: string
+          data_retirada: string | null
+          entregue_por: string | null
+          entregue_por_nome: string | null
+          funcionario_id: string
+          id: string
+          retirado_em: string | null
+        }
+        ComputedFields: never
+        Insert: {
+          campanha: string
+          codigo?: string
+          controle?: never
+          created_at?: string
+          data_retirada?: string | null
+          entregue_por?: string | null
+          entregue_por_nome?: string | null
+          funcionario_id: string
+          id?: string
+          retirado_em?: string | null
+        }
+        Update: {
+          campanha?: string
+          codigo?: string
+          controle?: never
+          created_at?: string
+          data_retirada?: string | null
+          entregue_por?: string | null
+          entregue_por_nome?: string | null
+          funcionario_id?: string
+          id?: string
+          retirado_em?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cestas_natal_funcionario_id_fkey"
+            columns: ["funcionario_id"]
+            isOneToOne: false
+            referencedRelation: "funcionarios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       checklist_preenchimentos: {
         Row: {
           checklist_id: string
@@ -9901,6 +9949,7 @@ export type Database = {
         Args: { _usuario_id: string }
         Returns: undefined
       }
+      registrar_retirada_cesta: { Args: { _codigo: string }; Returns: Json }
       req_header: { Args: { _name: string }; Returns: string }
       sgm_cargo_acesso_total: { Args: { _nome: string }; Returns: boolean }
       sgm_cargo_bloqueia_administracao: {

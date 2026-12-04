@@ -16,6 +16,7 @@ import { Route as EngenhariaDashboardPlmRouteImport } from './routes/engenharia.
 import { Route as EngenhariaOperacaoSmartPlmRouteImport } from './routes/engenharia.operacao-smart-plm'
 import { Route as ObrasPrevisaoTempoRouteImport } from './routes/obras.previsao-tempo'
 import { Route as PmocOperacaoSmartRouteImport } from './routes/pmoc.operacao-smart'
+import { Route as RhCestaNatalRouteImport } from './routes/rh.cesta-natal'
 import { Route as ApiPublicEdgeNameRouteImport } from './routes/api/public/edge/$name'
 import { Route as ApiPublicZapiWebhookRouteImport } from './routes/api/public/zapi/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
@@ -57,6 +58,11 @@ const PmocOperacaoSmartRoute = PmocOperacaoSmartRouteImport.update({
   path: '/pmoc/operacao-smart',
   getParentRoute: () => rootRouteImport,
 } as any)
+const RhCestaNatalRoute = RhCestaNatalRouteImport.update({
+  id: '/rh/cesta-natal',
+  path: '/rh/cesta-natal',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const ApiPublicEdgeNameRoute = ApiPublicEdgeNameRouteImport.update({
   id: '/api/public/edge/$name',
   path: '/api/public/edge/$name',
@@ -82,6 +88,7 @@ export interface FileRoutesByFullPath {
   '/engenharia/operacao-smart-plm': typeof EngenhariaOperacaoSmartPlmRoute
   '/obras/previsao-tempo': typeof ObrasPrevisaoTempoRoute
   '/pmoc/operacao-smart': typeof PmocOperacaoSmartRoute
+  '/rh/cesta-natal': typeof RhCestaNatalRoute
   '/api/public/edge/$name': typeof ApiPublicEdgeNameRoute
   '/api/public/zapi/webhook': typeof ApiPublicZapiWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -94,6 +101,7 @@ export interface FileRoutesByTo {
   '/engenharia/operacao-smart-plm': typeof EngenhariaOperacaoSmartPlmRoute
   '/obras/previsao-tempo': typeof ObrasPrevisaoTempoRoute
   '/pmoc/operacao-smart': typeof PmocOperacaoSmartRoute
+  '/rh/cesta-natal': typeof RhCestaNatalRoute
   '/api/public/edge/$name': typeof ApiPublicEdgeNameRoute
   '/api/public/zapi/webhook': typeof ApiPublicZapiWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -107,6 +115,7 @@ export interface FileRoutesById {
   '/engenharia/operacao-smart-plm': typeof EngenhariaOperacaoSmartPlmRoute
   '/obras/previsao-tempo': typeof ObrasPrevisaoTempoRoute
   '/pmoc/operacao-smart': typeof PmocOperacaoSmartRoute
+  '/rh/cesta-natal': typeof RhCestaNatalRoute
   '/api/public/edge/$name': typeof ApiPublicEdgeNameRoute
   '/api/public/zapi/webhook': typeof ApiPublicZapiWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
@@ -121,6 +130,7 @@ export interface FileRouteTypes {
     | '/engenharia/operacao-smart-plm'
     | '/obras/previsao-tempo'
     | '/pmoc/operacao-smart'
+    | '/rh/cesta-natal'
     | '/api/public/edge/$name'
     | '/api/public/zapi/webhook'
     | '/lovable/email/transactional/preview'
@@ -133,6 +143,7 @@ export interface FileRouteTypes {
     | '/engenharia/operacao-smart-plm'
     | '/obras/previsao-tempo'
     | '/pmoc/operacao-smart'
+    | '/rh/cesta-natal'
     | '/api/public/edge/$name'
     | '/api/public/zapi/webhook'
     | '/lovable/email/transactional/preview'
@@ -145,6 +156,7 @@ export interface FileRouteTypes {
     | '/engenharia/operacao-smart-plm'
     | '/obras/previsao-tempo'
     | '/pmoc/operacao-smart'
+    | '/rh/cesta-natal'
     | '/api/public/edge/$name'
     | '/api/public/zapi/webhook'
     | '/lovable/email/transactional/preview'
@@ -158,6 +170,7 @@ export interface RootRouteChildren {
   EngenhariaOperacaoSmartPlmRoute: typeof EngenhariaOperacaoSmartPlmRoute
   ObrasPrevisaoTempoRoute: typeof ObrasPrevisaoTempoRoute
   PmocOperacaoSmartRoute: typeof PmocOperacaoSmartRoute
+  RhCestaNatalRoute: typeof RhCestaNatalRoute
   ApiPublicEdgeNameRoute: typeof ApiPublicEdgeNameRoute
   ApiPublicZapiWebhookRoute: typeof ApiPublicZapiWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
@@ -214,6 +227,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PmocOperacaoSmartRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/rh/cesta-natal': {
+      id: '/rh/cesta-natal'
+      path: '/rh/cesta-natal'
+      fullPath: '/rh/cesta-natal'
+      preLoaderRoute: typeof RhCestaNatalRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/edge/$name': {
       id: '/api/public/edge/$name'
       path: '/api/public/edge/$name'
@@ -246,6 +266,7 @@ const rootRouteChildren: RootRouteChildren = {
   EngenhariaOperacaoSmartPlmRoute: EngenhariaOperacaoSmartPlmRoute,
   ObrasPrevisaoTempoRoute: ObrasPrevisaoTempoRoute,
   PmocOperacaoSmartRoute: PmocOperacaoSmartRoute,
+  RhCestaNatalRoute: RhCestaNatalRoute,
   ApiPublicEdgeNameRoute: ApiPublicEdgeNameRoute,
   ApiPublicZapiWebhookRoute: ApiPublicZapiWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,

@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import promocaoPendenteIcon from "@/assets/promocao-pendente.png";
 import { DoubleConfirmDelete, useDoubleConfirmDelete } from "@/components/DoubleConfirmDelete";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
-import { UserCheck, Trash2, Pencil, Search, Plus, ChevronDown, ChevronUp, Bus, Paperclip, Users, FileDown, HardHat, Stethoscope, TrendingUp, Clock, MoreHorizontal, ArrowRightLeft, FileClock, KeyRound } from "lucide-react";
+import { UserCheck, Trash2, Pencil, Search, Plus, ChevronDown, ChevronUp, Bus, Paperclip, Users, FileDown, FileSpreadsheet, HardHat, Stethoscope, TrendingUp, Clock, MoreHorizontal, ArrowRightLeft, FileClock, KeyRound } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import TransferirClienteDialog from "@/components/TransferirClienteDialog";
 import SolicitarPromocaoDialog from "@/components/SolicitarPromocaoDialog";
@@ -49,6 +49,8 @@ import { NRsFuncionarioTab } from "@/components/NRsFuncionarioTab";
 import { FeriasTab } from "@/components/FeriasTab";
 import { usePermissao } from "@/hooks/usePermissao";
 import { ABAS_FUNCIONARIOS, podeAcessarAbaFuncionario } from "@/lib/abasFuncionarios";
+import RelatoriosFuncionariosDialog from "@/components/RelatoriosFuncionariosDialog";
+import { baixarDadosFuncionariosExcel } from "@/lib/funcionariosExcel";
 
 const AbaFuncionarioContent = ({ value, allowed, readOnly, children }: { value: string; allowed: boolean; readOnly: boolean; children: ReactNode }) =>
   allowed ? <TabsContent value={value}><fieldset disabled={readOnly} className="min-w-0">{children}</fieldset></TabsContent> : null;
@@ -792,6 +794,7 @@ const Funcionarios = () => {
   const podeEditar = tem("funcionarios.editar");
   const podeExcluir = tem("funcionarios.excluir");
   const podeExportarPdf = tem("funcionarios.exportar_pdf");
+  const podeExportarExcel = tem("funcionarios.exportar_excel");
   const podeTransferirCliente = tem("funcionarios.transferir_cliente");
   const abasPermitidas = ABAS_FUNCIONARIOS.filter(aba => podeAcessarAbaFuncionario(tem, aba.value));
   const [abaSelecionada, setAbaSelecionada] = useState<string>("pessoal");
@@ -810,6 +813,8 @@ const Funcionarios = () => {
   const [transferir, setTransferir] = useState<{ id: string; nome: string; clienteId: string } | null>(null);
   const [senhaPortalAlvo, setSenhaPortalAlvo] = useState<{ id: string; nome: string } | null>(null);
   const [promocaoAlvo, setPromocaoAlvo] = useState<{ id: string; nome: string; cargoId: string; salario: string; clienteId: string } | null>(null);
+  const [showRelatoriosExcel, setShowRelatoriosExcel] = useState(false);
+  const [exportandoExcel, setExportandoExcel] = useState(false);
 
   const colDefs: Record<string, { label: string; className?: string }> = {
     nome: { label: "Nome" },
@@ -974,6 +979,28 @@ const Funcionarios = () => {
     return result;
   }, [funcionarios, search, filterStatus, filterCliente, sortBy, sortDir, cargos, clientes]);
 
+  const referenciasExcel = useMemo(() => ({
+    cargos: Object.fromEntries(cargos.map(c => [c.id, c.nome])),
+    clientes: Object.fromEntries(clientes.map(c => [c.id, c.nome])),
+  }), [cargos, clientes]);
+  const filtrosExcel = [
+    search.trim() ? `Pesquisa: ${search.trim()}` : "",
+    filterStatus !== "todos" ? `Status: ${filterStatus}` : "",
+    filterCliente !== "todos" ? `Cliente: ${getClienteNome(filterCliente)}` : "",
+    `Ordenação: ${sortBy === "nome" ? "Nome" : sortBy === "cliente" ? "Cliente" : "Cargo"} (${sortDir === "asc" ? "crescente" : "decrescente"})`,
+  ].filter(Boolean);
+  const exportarDadosExcel = async () => {
+    if (!podeExportarExcel) { toast.error("Você não possui permissão para exportar dados de funcionários."); return; }
+    setExportandoExcel(true);
+    try {
+      await baixarDadosFuncionariosExcel(filteredFuncionarios, referenciasExcel, filtrosExcel);
+      toast.success("Planilha de funcionários gerada.");
+    } catch (e) {
+      console.error("Falha ao exportar funcionários:", e);
+      toast.error("Não foi possível gerar a planilha.");
+    } finally { setExportandoExcel(false); }
+  };
+
   const statusBadge = (status: string) => {
     const map: Record<string, string> = {
       Ativo: "bg-emerald-100 text-emerald-700 dark:bg-emerald-900/30 dark:text-emerald-400",
@@ -1000,11 +1027,23 @@ const Funcionarios = () => {
                 Gerencie o cadastro completo de funcionários da empresa.
               </p>
             </div>
-            {!showForm && podeCriar && abasPermitidas.length > 0 && (
-              <Button onClick={() => setShowForm(true)} className="shadow-md">
-                <Plus className="h-4 w-4 mr-1" /> Novo Funcionário
-              </Button>
-            )}
+            <div className="flex flex-wrap gap-2">
+              {!showForm && podeExportarExcel && (
+                <>
+                  <Button type="button" variant="outline" onClick={exportarDadosExcel} disabled={exportandoExcel || filteredFuncionarios.length === 0}>
+                    <FileSpreadsheet className="h-4 w-4 mr-2" /> {exportandoExcel ? "Exportando..." : "Exportar dados"}
+                  </Button>
+                  <Button type="button" variant="outline" onClick={() => setShowRelatoriosExcel(true)} disabled={filteredFuncionarios.length === 0}>
+                    <FileSpreadsheet className="h-4 w-4 mr-2" /> Relatórios Excel
+                  </Button>
+                </>
+              )}
+              {!showForm && podeCriar && abasPermitidas.length > 0 && (
+                <Button onClick={() => setShowForm(true)} className="shadow-md">
+                  <Plus className="h-4 w-4 mr-1" /> Novo Funcionário
+                </Button>
+              )}
+            </div>
           </div>
         </div>
 
@@ -1729,6 +1768,13 @@ const Funcionarios = () => {
           <PaginationControls currentPage={page} totalItems={filteredFuncionarios.length} onPageChange={setPage} pageSize={pageSize} onPageSizeChange={(s) => { setPageSize(s); setPage(1); }} />
         </div>
       </div>
+      <RelatoriosFuncionariosDialog
+        open={showRelatoriosExcel}
+        onOpenChange={setShowRelatoriosExcel}
+        funcionarios={filteredFuncionarios}
+        referencias={referenciasExcel}
+        filtros={filtrosExcel}
+      />
       <DoubleConfirmDelete open={!!deleteId} onOpenChange={(open) => !open && cancelDelete()} onConfirm={handleConfirmDelete} />
       {transferir && (
         <TransferirClienteDialog

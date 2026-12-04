@@ -35,8 +35,18 @@ async function handle({ request, params }: { request: Request; params: { name: s
   }
 
   try {
+    // No servidor Node (srvx), request.json() lê a conexão sem marcar bodyUsed, e quem relê o corpo
+    // depois (exigirAcesso, clone()) recebe vazio: "Dados da solicitação inválidos". As funções
+    // recebem uma Request nativa com o corpo já carregado, como no Cloudflare.
+    const semCorpo = request.method === 'GET' || request.method === 'HEAD';
+    const req = new Request(request.url, {
+      method: request.method,
+      headers: request.headers,
+      body: semCorpo ? undefined : await request.arrayBuffer(),
+      signal: request.signal,
+    });
     const mod = await loader();
-    const resposta = await mod.default(request);
+    const resposta = await mod.default(req);
     const headers = new Headers(resposta.headers);
     for (const [k, v] of Object.entries(corsHeaders)) if (!headers.has(k)) headers.set(k, v);
     return new Response(resposta.body, { status: resposta.status, headers });

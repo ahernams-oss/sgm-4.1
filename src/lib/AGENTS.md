@@ -8,3 +8,4 @@
 - Structure-count reports count actual sector records per local through estruturaComContagem, not names or placeholder rows; use the dialog's scoped clients and keep Excel totals formula-based.
 - PMOC duplication uses an authenticated server function and an invoker-rights transactional RPC to copy plan configuration and activities with fresh IDs, without execution history or equipment reassignment; atomic writes preserve the original and client scope.
 - SS sound monitoring uses scoped query snapshots and opt-in Web Audio with sequential 15-second refreshes only while the filtered screen is open; initial backlog and unchanged urgency never trigger sound, and the alert repeats every 3 minutes only while urgent requests remain open.
+- OS material-usage reports rank by summed quantity of SCO and stock materials via rankingMateriais; category is the alphabetic code prefix (AD, MAT, IT), blanks as SEM CATEGORIA.

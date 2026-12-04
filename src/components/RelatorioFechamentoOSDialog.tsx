@@ -17,6 +17,7 @@ import { fetchAll } from "@/lib/supabaseHelper";
 import { formatNumeroAno } from "@/lib/formatNumero";
 import { agruparPorCategoria, percentuaisOsPorLocal } from "@/lib/relatoriosOsAnalitico";
 import { desenharPizzaOsLocal } from "@/lib/graficoPizzaOsLocal";
+import { rankingMateriais } from "@/lib/relatorioMateriaisOs";
 import { addHeader } from "@/lib/cabecalhoRelatoriosOs";
 
 import type { jsPDF } from "jspdf";
@@ -27,7 +28,7 @@ import type * as XLSXTypes from "xlsx";
 const getXLSX = async () => await import("xlsx");
 
 type Periodo = "semanal" | "quinzenal" | "mensal" | "personalizado";
-type TipoRelatorio = "fechamento_validadas" | "fechamento_local" | "fechamento_categoria" | "fechamento_faturadas" | "fechamento_faturadas_local" | "analitico" | "sintetico" | "financeiro" | "produtividade" | "situacao" | "ciclo_ss" | "ciclo_os" | "fotografico" | "analitico_categoria" | "analitico_local" | "mapeamento_estrutura" | "estrutura_contagem" | "analitico_tipo";
+type TipoRelatorio = "fechamento_validadas" | "fechamento_local" | "fechamento_categoria" | "fechamento_faturadas" | "fechamento_faturadas_local" | "analitico" | "sintetico" | "financeiro" | "produtividade" | "situacao" | "ciclo_ss" | "ciclo_os" | "fotografico" | "analitico_categoria" | "analitico_local" | "mapeamento_estrutura" | "estrutura_contagem" | "analitico_tipo" | "materiais_geral" | "materiais_local" | "materiais_setor" | "materiais_categoria";
 
 /** Tipos que travam a situação da OS (Validada/Faturada). */
 const STATUS_FIXO: Partial<Record<TipoRelatorio, string>> = {
@@ -62,6 +63,10 @@ const TIPOS: { value: TipoRelatorio; label: string; desc: string }[] = [
   { value: "analitico_categoria", label: "Analítico por Categoria de Serviço", desc: "OSs agrupadas por categoria de serviço, com detalhes, totais e gráfico por categoria." },
   { value: "analitico_local", label: "Analítico por Local", desc: "OSs agrupadas por local, com gráfico das categorias de cada local e gráfico consolidado por categoria ao final." },
   { value: "analitico_tipo", label: "Analítico por Tipo de OS", desc: "OSs agrupadas por tipo (Corretiva, Preventiva, Preditiva e demais), com subtotal por tipo e resumo geral." },
+  { value: "materiais_geral", label: "Materiais mais utilizados", desc: "Materiais das OSs do período, do mais utilizado para o menos utilizado (quantidade)." },
+  { value: "materiais_local", label: "Materiais mais utilizados por Local", desc: "Ranking de materiais por local, do mais utilizado para o menos utilizado." },
+  { value: "materiais_setor", label: "Materiais mais utilizados por Setor", desc: "Ranking de materiais por setor, do mais utilizado para o menos utilizado." },
+  { value: "materiais_categoria", label: "Materiais mais utilizados por Categoria", desc: "Quantidades subdivididas pela categoria do código (AD, MAT, IT...)." },
   { value: "sintetico", label: "Sintético (resumo)", desc: "Resumo por situação e por cliente, com totais." },
   { value: "financeiro", label: "Financeiro", desc: "Totais de materiais SCO, estoque, BDI e total geral por OS." },
   { value: "produtividade", label: "Produtividade", desc: "OSs por operador/profissional com tempo médio de execução." },
@@ -79,6 +84,7 @@ const GRUPOS_RELATORIOS: { value: string; label: string; tipos: TipoRelatorio[] 
   { value: "analiticos", label: "Analíticos", tipos: ["analitico", "analitico_categoria", "analitico_local", "analitico_tipo", "fotografico"] },
   { value: "sinteticos", label: "Sintéticos", tipos: ["sintetico", "financeiro", "produtividade", "situacao"] },
   { value: "ciclos", label: "Ciclos de Vida", tipos: ["ciclo_ss", "ciclo_os"] },
+  { value: "materiais", label: "Materiais", tipos: ["materiais_geral", "materiais_local", "materiais_setor", "materiais_categoria"] },
   { value: "estruturas", label: "Estruturas", tipos: ["mapeamento_estrutura", "estrutura_contagem"] },
 ];
 
@@ -260,6 +266,28 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
       return {
         titulo: `${tituloBase} — Analítico por Tipo de OS`,
         columns: ["Nº", "Tipo", "Cliente", "Local", "Setor", "Situação", "Abertura", "Total"],
+        rows, orientation: "l",
+      };
+    }
+
+    if (tipo.startsWith("materiais_")) {
+      const modo = tipo.replace("materiais_", "") as "geral" | "local" | "setor" | "categoria";
+      const lista = rankingMateriais(ordensFiltradas, modo);
+      const fq = (n: number) => n.toLocaleString("pt-BR", { maximumFractionDigits: 2 });
+      const rotulo = { geral: "", local: "Local", setor: "Setor", categoria: "Categoria" }[modo];
+      const rows: string[][] = [];
+      let atual: string | null = null, pos = 0, tq = 0, tv = 0, gq = 0, gv = 0;
+      const fechar = () => { if (atual !== null && modo !== "geral") rows.push(["", "", `Subtotal ${atual}`, "", fq(tq), "", fmtBRL(tv)]); };
+      lista.forEach(r => {
+        if (r.grupo !== atual) { fechar(); atual = r.grupo; pos = 0; tq = 0; tv = 0; if (modo !== "geral") rows.push([`— ${rotulo}: ${r.grupo} —`, "", "", "", "", "", ""]); }
+        pos++; tq += r.quantidade; tv += r.valor; gq += r.quantidade; gv += r.valor;
+        rows.push([String(pos), r.codigo || "-", r.descricao || "-", r.unidade || "-", fq(r.quantidade), String(r.ordens), fmtBRL(r.valor)]);
+      });
+      fechar();
+      rows.push(["", "", `TOTAL GERAL (${ordensFiltradas.length} OS)`, "", fq(gq), "", fmtBRL(gv)]);
+      return {
+        titulo: `${tituloBase} — Materiais mais utilizados${rotulo ? ` por ${rotulo}` : ""}`,
+        columns: ["#", "Código", "Descrição", "Un.", "Quantidade", "Nº OS", "Valor"],
         rows, orientation: "l",
       };
     }

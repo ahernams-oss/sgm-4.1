@@ -113,6 +113,7 @@ const menuItems = [
       { title: "Dashboard SS / OS", url: "/engenharia/dashboard", icon: BarChart3, perm: "dashboard_ssos" },
       
       { title: "Plano de Manutenção", url: "/engenharia/plano-manutencao", icon: Wrench, perm: "plano_manutencao" },
+      { title: "Dashboard PLM", url: "/engenharia/dashboard-plm", icon: BarChart3, perm: "plano_manutencao" },
       { title: "Operação SMART PLM", url: "/engenharia/operacao-smart-plm", icon: ClipboardCheck, perm: "plano_manutencao" },
       { title: "Base de Conhecimento", url: "/engenharia/base-conhecimento", icon: BookOpen, perm: "base_conhecimento" },
     ],

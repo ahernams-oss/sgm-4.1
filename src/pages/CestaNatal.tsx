@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { usePermissao } from "@/hooks/usePermissao";
 import LeitorCodigoDialog from "@/components/LeitorCodigoDialog";
 import { codigoDoQr, gerarPdfCartoesCesta, type CartaoCesta } from "@/lib/cestaNatal";
 
@@ -22,6 +23,7 @@ const fmtHora = (d: string | null | undefined) => (d ? new Date(d).toLocaleStrin
 export default function CestaNatal() {
   const { funcionarios } = useFuncionarios();
   const { clientes } = useClientes();
+  const { isDiretor } = usePermissao();
   const [campanha, setCampanha] = useState(`Natal ${new Date().getFullYear()}`);
   const [dataRetirada, setDataRetirada] = useState("");
   const [linhas, setLinhas] = useState<Linha[]>([]);
@@ -93,9 +95,9 @@ export default function CestaNatal() {
   }
 
   async function excluirLista() {
-    const pendentes = linhas.filter((l) => !l.retirado_em).map((l) => l.id);
+    const pendentes = linhas.filter((l) => isDiretor || !l.retirado_em).map((l) => l.id);
     if (!pendentes.length) { toast.info("Não há cartões pendentes para excluir."); return; }
-    const aviso = retiradas ? `\n\n${retiradas} cartões já retirados serão mantidos como registro.` : "";
+    const aviso = !retiradas ? "" : isDiretor ? `\n\nAtenção: ${retiradas} registros de cestas já entregues também serão excluídos.` : `\n\n${retiradas} cartões já retirados serão mantidos como registro.`;
     if (!window.confirm(`Excluir ${pendentes.length} cartões da campanha "${campanha.trim()}"? Os cartões impressos deixarão de valer.${aviso}`)) return;
     setOcupado(true);
     for (let i = 0; i < pendentes.length; i += 300) {
@@ -104,6 +106,14 @@ export default function CestaNatal() {
     }
     toast.success("Lista da campanha excluída.");
     setOcupado(false); await carregar();
+  }
+
+  async function excluirEntregue(l: Linha) {
+    if (!window.confirm(`Excluir o registro de entrega de ${funcMap.get(l.funcionario_id)?.nome ?? "colaborador"} (controle ${l.controle})?`)) return;
+    const { error } = await db.from("cestas_natal").delete().eq("id", l.id);
+    if (error) { toast.error("Não foi possível excluir o registro."); return; }
+    toast.success("Registro de entrega excluído.");
+    await carregar();
   }
 
   async function baixarPdf() {
@@ -166,7 +176,7 @@ export default function CestaNatal() {
 
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-sm">
-          <thead className="bg-muted"><tr><th className="p-2 text-left">Controle</th><th className="p-2 text-left">Colaborador</th><th className="p-2 text-left">Local de trabalho</th><th className="p-2 text-left">Data de retirada</th><th className="p-2 text-left">Situação</th><th className="p-2 text-left">Entregue por</th></tr></thead>
+          <thead className="bg-muted"><tr><th className="p-2 text-left">Controle</th><th className="p-2 text-left">Colaborador</th><th className="p-2 text-left">Local de trabalho</th><th className="p-2 text-left">Data de retirada</th><th className="p-2 text-left">Situação</th><th className="p-2 text-left">Entregue por</th>{isDiretor && <th className="p-2" />}</tr></thead>
           <tbody>
             {filtradas.slice(0, 300).map((l) => (
               <tr key={l.id} className="border-t">
@@ -176,9 +186,10 @@ export default function CestaNatal() {
                 <td className="p-2">{fmtData(l.data_retirada)}</td>
                 <td className="p-2">{l.retirado_em ? <span className="text-green-700">Retirada em {fmtHora(l.retirado_em)}</span> : <span className="text-amber-700">Pendente</span>}</td>
                 <td className="p-2">{l.entregue_por_nome ?? "—"}</td>
+                {isDiretor && <td className="p-2">{l.retirado_em && <Button size="icon" variant="ghost" aria-label="Excluir entrega" onClick={() => void excluirEntregue(l)}><Trash2 className="h-4 w-4 text-destructive" /></Button>}</td>}
               </tr>
             ))}
-            {!filtradas.length && <tr><td colSpan={6} className="p-6 text-center text-muted-foreground">Nenhum cartão. Clique em "Gerar cartões dos ativos".</td></tr>}
+            {!filtradas.length && <tr><td colSpan={isDiretor ? 7 : 6} className="p-6 text-center text-muted-foreground">Nenhum cartão. Clique em "Gerar cartões dos ativos".</td></tr>}
           </tbody>
         </table>
         {filtradas.length > 300 && <p className="p-2 text-xs text-muted-foreground">Mostrando 300 de {filtradas.length}. Use a pesquisa ou os filtros.</p>}

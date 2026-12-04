@@ -51,9 +51,12 @@ export default function PortalCandidato() {
     setCandidato(novo);
     setAllCandidatos([novo]);
     try {
-      await salvarCandidatoPortal({ data: { processoId, candidatoId, token, patch: patch as any } });
+      const resultado = await salvarCandidatoPortal({ data: { processoId, candidatoId, token, patch: patch as any } });
+      resultado.avisos?.forEach((aviso: string) => toast.warning(aviso));
+      return true;
     } catch (error) {
       toast.error("Erro ao salvar."); console.error(error);
+      return false;
     } finally {
       setSaving(false);
     }
@@ -257,8 +260,9 @@ export default function PortalCandidato() {
           size="lg"
           disabled={saving || progresso.ok < progresso.total}
           onClick={async () => {
-            await persist({ portalConcluidoEm: new Date().toISOString() } as any);
-            toast.success("Envio concluído! O RH foi notificado.");
+            if (await persist({ portalConcluidoEm: new Date().toISOString() } as any)) {
+              toast.success("Envio concluído!");
+            }
           }}
         >
           <CheckCircle2 className="h-4 w-4 mr-2" />

@@ -1,4 +1,5 @@
 # Tarefas
+- [x] Avisar o WhatsApp Seleção nos envios parciais e na conclusão dos documentos pelos dois portais de candidato, sem desfazer documentos salvos em falha de aviso. Nove testes, tipos e build OK; não testei com login nem enviei mensagem real.
 - [x] Corrigir envio de WhatsApp para telefones já cadastrados em candidatos, sem liberar destinatários fora do SGM; Lucas validado com telefone simples, formatado e com DDI, número inexistente permanece bloqueado. Não enviei mensagem real nem testei com login.
 - [x] Criar exportação completa dos funcionários filtrados e relatórios Excel de situação/lotação, admissões/desligamentos, vencimentos e aniversariantes, com permissão própria. Cinco arquivos gerados no navegador e recalculados sem erros; 24 testes, tipos e build OK. Não testei com login.
 - [x] Exportar Dashboard PLM em PDF e Excel com filtros atuais, indicadores, planos, atividades e execuções. Downloads conferidos com dados simulados; seis páginas PDF inspecionadas, contraste corrigido, Excel recalculado sem erros (29 fórmulas), seleção por plano conferida; seis testes passaram. Não testei com login.

@@ -4,7 +4,7 @@ import { portalCall, fileToBase64 } from "@/lib/portalClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
-import { Upload, Plus, Trash2, Camera } from "lucide-react";
+import { Upload, Plus, Trash2, Camera, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
 
 const TIPOS = [
@@ -18,6 +18,8 @@ type FilaItem = { id: string; tipo: string; file: File };
 export default function PortalCandDocumentos() {
   const [docs, setDocs] = useState<any[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [concluindo, setConcluindo] = useState(false);
+  const [concluido, setConcluido] = useState(false);
   const [tipo, setTipo] = useState("RG");
   const [tipoCustom, setTipoCustom] = useState("");
   const [fila, setFila] = useState<FilaItem[]>([]);
@@ -59,12 +61,14 @@ export default function PortalCandDocumentos() {
     for (const item of fila) {
       try {
         const b64 = await fileToBase64(item.file);
-        await portalCall("cand-doc-upload", {
+        const resultado = await portalCall<{ avisos?: string[] }>("cand-doc-upload", {
           tipo_documento: item.tipo,
           nome_arquivo: item.file.name,
           content_type: item.file.type,
           arquivo_base64: b64,
         });
+        resultado.avisos?.forEach((aviso) => toast.warning(aviso));
+        setConcluido(false);
         ok++;
       } catch (e: any) {
         fail++;
@@ -75,6 +79,18 @@ export default function PortalCandDocumentos() {
     if (ok) toast.success(`${ok} documento(s) enviado(s).`);
     setFila([]);
     await load().catch(() => {});
+  };
+
+  const concluirEnvio = async () => {
+    setConcluindo(true);
+    try {
+      const resultado = await portalCall<{ avisos?: string[] }>("cand-doc-concluir");
+      resultado.avisos?.forEach((aviso) => toast.warning(aviso));
+      setConcluido(true);
+      toast.success("Envio de documentos concluído.");
+    } catch (error) {
+      toast.error(error instanceof Error ? error.message : "Não foi possível concluir o envio.");
+    } finally { setConcluindo(false); }
   };
 
   return (
@@ -194,6 +210,12 @@ export default function PortalCandDocumentos() {
           </div>
         </CardContent>
       </Card>
+      <div className="mt-4 flex justify-end">
+        <Button onClick={concluirEnvio} disabled={concluindo || uploading || concluido || fila.length > 0 || docs.length === 0}>
+          <CheckCircle2 className="w-4 h-4 mr-1" />
+          {concluindo ? "Concluindo..." : concluido ? "Envio concluído" : "Concluir envio de documentos"}
+        </Button>
+      </div>
     </PortalLayout>
   );
 }

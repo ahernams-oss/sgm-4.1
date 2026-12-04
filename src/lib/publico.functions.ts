@@ -92,12 +92,26 @@ export const salvarCandidatoPortal = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     await exigirLinkCandidato(data.processoId, data.candidatoId, data.token);
     const db = await admin();
-    const { data: p } = await db.from("processos_seletivos").select("candidatos").eq("id", data.processoId).maybeSingle();
+    const { data: p, error: erroProcesso } = await db.from("processos_seletivos").select("candidatos, requisicao_id").eq("id", data.processoId).maybeSingle();
+    if (erroProcesso) throw new Error("Não foi possível consultar o processo seletivo.");
     const cands: any[] = (p?.candidatos as any[]) || [];
     const idx = cands.findIndex((x) => x?.id === data.candidatoId);
     if (idx < 0) throw new Error("Candidato não encontrado.");
+    const anterior = cands[idx];
     cands[idx] = { ...cands[idx], ...data.patch };
     const { error } = await db.from("processos_seletivos").update({ candidatos: cands }).eq("id", data.processoId);
     if (error) throw new Error("Erro ao salvar.");
-    return { ok: true };
+    const { eventosDocumentosPortal } = await import("@/lib/documentosPortal");
+    const avisos: string[] = [];
+    for (const evento of eventosDocumentosPortal(anterior, cands[idx])) {
+      try {
+        const { notificarRpServidor } = await import("@/lib/notificacaoRP.server");
+        const resultado = await notificarRpServidor(db, p.requisicao_id,
+          `*Processo Seletivo — ${evento}*\nCandidato: ${anterior.nome || "-"}`);
+        avisos.push(...resultado.avisos);
+      } catch {
+        avisos.push("Dados salvos, mas o aviso ao WhatsApp Seleção não foi confirmado.");
+      }
+    }
+    return { ok: true, avisos };
   });

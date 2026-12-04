@@ -80,12 +80,16 @@ async function findCandidato(cpf: string, dataNasc?: string | null) {
 async function notificarPortalRecrutamento(cpf: string, evento: string) {
   try {
     const candidato = await findCandidato(cpf);
-    if (!candidato?.requisicao_id) return;
+    if (!candidato?.requisicao_id) return ["Candidato sem requisição vinculada para avisar o WhatsApp Seleção."];
     const { notificarRpServidor } = await import("@/lib/notificacaoRP.server");
     const resultado = await notificarRpServidor(sb, candidato.requisicao_id,
       `*Processo Seletivo — ${evento}*\nCandidato: ${candidato.candidato.nome || "-"}\nData: ${new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}`);
     if (!resultado.success) console.warn("Avisos do portal RH não confirmados:", resultado.avisos);
-  } catch { console.warn("Avisos do portal RH não enviados."); }
+    return resultado.avisos;
+  } catch {
+    console.warn("Avisos do portal RH não enviados.");
+    return ["Dados salvos, mas o aviso ao WhatsApp Seleção não foi confirmado."];
+  }
 }
 
 /** Funcionário inativo (demitido/desligado) perde o acesso ao portal. */
@@ -588,8 +592,18 @@ Deno.serve(async (req) => {
         tipo_documento: tipo, nome_arquivo: nome, storage_path: path, tamanho_bytes: bin.byteLength,
       });
       if (erroDocumento) return json({ error: erroDocumento.message }, 500);
-      await notificarPortalRecrutamento(cred.cpf, "Documento recebido");
-      return json({ ok: true, path });
+      const avisos = await notificarPortalRecrutamento(cred.cpf, `Envio parcial de documentos — ${tipo}`);
+      return json({ ok: true, path, avisos });
+    }
+    if (action === "cand-doc-concluir") {
+      if (cred.tipo_acesso !== "candidato") return json({ error: "Acesso negado." }, 403);
+      const { count, error } = await sb.from("portal_documentos_candidato")
+        .select("id", { count: "exact", head: true }).eq("cpf", cred.cpf);
+      if (error) return json({ error: "Não foi possível conferir os documentos enviados." }, 500);
+      if (!count) return json({ error: "Envie ao menos um documento antes de concluir." }, 400);
+      const avisos = await notificarPortalRecrutamento(cred.cpf, `Envio de documentos concluído pelo candidato — ${count} documento(s)`);
+      await log(cred.cpf, cred.id, "docs-concluir", true, { quantidade: count }, req);
+      return json({ ok: true, avisos });
     }
     if (action === "cand-doc-list") {
       if (cred.tipo_acesso !== "candidato") return json({ error: "Acesso negado." }, 403);

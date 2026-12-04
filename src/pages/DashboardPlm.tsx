@@ -1,5 +1,8 @@
 import { useMemo, useState } from "react";
-import { Activity, AlertTriangle, BarChart3, CalendarClock, CheckCircle2, ChevronRight, Loader2, RefreshCw, Search, Wrench } from "lucide-react";
+import { Activity, AlertTriangle, BarChart3, CalendarClock, CheckCircle2, ChevronRight, Download, FileSpreadsheet, FileText, Loader2, RefreshCw, Search, Wrench } from "lucide-react";
+import { toast } from "sonner";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { baixarDashboardPlm, gerarExcelDashboardPlm, gerarPdfDashboardPlm } from "@/lib/exportDashboardPlm";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { usePlanosManutencao, type PlanoAtividade, type PlanoExecucao, type PlanoManutencao } from "@/contexts/PlanosManutencaoContext";
 import { useClientes } from "@/contexts/ClientesContext";
@@ -37,6 +40,8 @@ export function DashboardPlmContent({ planos, atividades, execucoes, clientes, l
   const [page, setPage] = useState(1);
   const [detailPage, setDetailPage] = useState(1);
   const [atualizando, setAtualizando] = useState(false);
+  const [exportando, setExportando] = useState<"pdf" | "excel" | null>(null);
+  const [arquivo, setArquivo] = useState<{ blob: Blob; nome: string } | null>(null);
   const idsClientes = useMemo(() => new Set(clientes.map(c => c.id)), [clientes]);
   const disponiveis = useMemo(() => planos.filter(p => idsClientes.has(p.cliente_id) && (!cliente || p.cliente_id === cliente) &&
     (status === "todos" || p.status === status) && buscarPlm(`${p.titulo} ${p.cliente_nome} ${p.contrato}`, busca)), [planos, idsClientes, cliente, status, busca]);
@@ -57,10 +62,29 @@ export function DashboardPlmContent({ planos, atividades, execucoes, clientes, l
     { nome: "Conformidade média", valor: resumo.conformidade === null ? "—" : `${resumo.conformidade.toLocaleString("pt-BR", { maximumFractionDigits: 1 })}%`, detalhe: "Das execuções no período", icon: BarChart3, cor: "text-success" },
   ];
   const reset = () => { setPage(1); setDetailPage(1); };
+  const exportar = async (formato: "pdf" | "excel") => {
+    if (loading || periodoInvalido || exportando || !visiveis.length) return;
+    setExportando(formato);
+    try {
+      const dados = { planos: visiveis, resumo, hoje, filtros: [
+        `Cliente: ${clientes.find(c => c.id === cliente)?.nome || "Todos os clientes"}`,
+        `Plano: ${plano?.titulo || "Todos os planos"} | Status: ${status === "todos" ? "Todos" : status}`,
+        `Busca: ${busca || "—"} | Execuções: ${inicio ? exibirDataPlm(inicio) : "Sem início"} a ${fim ? exibirDataPlm(fim) : "Sem fim"}`,
+        `Atividades: posição atual em ${exibirDataPlm(hoje)}. Exportação completa dos planos filtrados, sem limitar à página da grade.`,
+      ] };
+      const blob = formato === "pdf" ? await gerarPdfDashboardPlm(dados) : await gerarExcelDashboardPlm(dados);
+      setArquivo({ blob, nome: `Dashboard_PLM_${hoje}.${formato === "pdf" ? "pdf" : "xlsx"}` });
+    } catch { toast.error("Não foi possível preparar o relatório. Tente novamente."); }
+    finally { setExportando(null); }
+  };
   return <div className="mx-auto max-w-screen-2xl space-y-6 p-4 md:p-6">
-    <header className="flex items-center justify-between gap-3">
+    <header className="flex flex-wrap items-center justify-between gap-3">
       <div className="flex min-w-0 items-center gap-3"><BarChart3 className="h-7 w-7 shrink-0 text-primary" /><h1 className="font-serif text-2xl font-bold">Dashboard PLM</h1></div>
-      <Button variant="outline" size="icon" title="Atualizar dashboard" aria-label="Atualizar dashboard" disabled={loading || atualizando} onClick={async () => { setAtualizando(true); try { await refresh(); setHoje(dataPlmHoje()); } finally { setAtualizando(false); } }}><RefreshCw className={`h-4 w-4 ${loading || atualizando ? "animate-spin" : ""}`} /></Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button variant="outline" size="sm" disabled={loading || periodoInvalido || Boolean(exportando) || !visiveis.length} onClick={() => void exportar("pdf")}>{exportando === "pdf" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileText className="mr-2 h-4 w-4" />}PDF</Button>
+        <Button variant="outline" size="sm" disabled={loading || periodoInvalido || Boolean(exportando) || !visiveis.length} onClick={() => void exportar("excel")}>{exportando === "excel" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileSpreadsheet className="mr-2 h-4 w-4" />}Excel</Button>
+        <Button variant="outline" size="icon" title="Atualizar dashboard" aria-label="Atualizar dashboard" disabled={loading || atualizando} onClick={async () => { setAtualizando(true); try { await refresh(); setHoje(dataPlmHoje()); } finally { setAtualizando(false); } }}><RefreshCw className={`h-4 w-4 ${loading || atualizando ? "animate-spin" : ""}`} /></Button>
+      </div>
     </header>
     <section className="space-y-4 border-b border-border pb-5" aria-label="Filtros do dashboard">
       <div className="max-w-3xl space-y-1"><Label>Cliente</Label><TomadorSelect label="Cliente do dashboard PLM" value={cliente} onValueChange={v => { setCliente(v); setPlanoId(""); reset(); }} options={clientes} todosLabel="Todos os clientes" /></div>
@@ -86,5 +110,6 @@ export function DashboardPlmContent({ planos, atividades, execucoes, clientes, l
         </section>}
       </>}
     </>}
+    <Dialog open={Boolean(arquivo)} onOpenChange={open => { if (!open) setArquivo(null); }}><DialogContent><DialogHeader><DialogTitle>Relatório pronto</DialogTitle><DialogDescription className="break-all">{arquivo?.nome}</DialogDescription></DialogHeader><DialogFooter><Button variant="outline" onClick={() => setArquivo(null)}>Fechar</Button><Button onClick={() => { if (arquivo) void baixarDashboardPlm(arquivo.blob, arquivo.nome).catch(() => toast.error("Não foi possível baixar o arquivo.")); }}><Download className="mr-2 h-4 w-4" />Baixar arquivo</Button></DialogFooter></DialogContent></Dialog>
   </div>;
 }

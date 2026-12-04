@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { Gift, QrCode, FileDown, Sheet, Trash2, CheckCircle2, XCircle, AlertTriangle } from "lucide-react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Gift, QrCode, FileDown, Sheet, Trash2, CheckCircle2, XCircle, AlertTriangle, Send, Loader2 } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useFuncionarios } from "@/contexts/FuncionariosContext";
@@ -7,10 +8,13 @@ import { useClientes } from "@/contexts/ClientesContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { usePermissao } from "@/hooks/usePermissao";
 import LeitorCodigoDialog from "@/components/LeitorCodigoDialog";
 import { codigoDoQr, gerarPdfCartoesCesta, type CartaoCesta } from "@/lib/cestaNatal";
+import { telefoneWhatsappCesta, type ResultadoEnvioCesta } from "@/lib/cestaWhatsapp";
+import { enviarCartaoCesta } from "@/lib/cestaWhatsapp.functions";
 
 interface Linha { id: string; funcionario_id: string; codigo: string; controle: number; data_retirada: string | null; retirado_em: string | null; entregue_por_nome: string | null; }
 interface Resultado { status: "ok" | "ja_retirada" | "invalido" | "sem_permissao"; nome?: string; controle?: number; retirado_em?: string; entregue_por?: string | null; }
@@ -33,6 +37,15 @@ export default function CestaNatal() {
   const [ocupado, setOcupado] = useState(false);
   const [leitor, setLeitor] = useState(false);
   const [resultado, setResultado] = useState<Resultado | null>(null);
+  const enviarCartao = useServerFn(enviarCartaoCesta);
+  const [selecionados, setSelecionados] = useState<Set<string>>(new Set());
+  const [lote, setLote] = useState<Linha[]>([]);
+  const [envioAberto, setEnvioAberto] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [resultadosEnvio, setResultadosEnvio] = useState<Record<string, ResultadoEnvioCesta>>({});
+  const pararEnvio = useRef(false);
+  useEffect(() => { setSelecionados(new Set()); setResultadosEnvio({}); }, [campanha]);
+  useEffect(() => () => { pararEnvio.current = true; }, []);
 
   const carregar = useCallback(async () => {
     const todas: Linha[] = [];
@@ -60,6 +73,25 @@ export default function CestaNatal() {
   }).sort((a, b) => (funcMap.get(a.funcionario_id)?.nome ?? "").localeCompare(funcMap.get(b.funcionario_id)?.nome ?? "", "pt-BR")), [linhas, funcMap, clienteFiltro, situacao, busca]);
 
   const retiradas = linhas.filter((l) => l.retirado_em).length;
+  const elegiveis = filtradas.filter(l => telefoneWhatsappCesta(funcMap.get(l.funcionario_id)?.telefoneWhatsapp));
+  const todosSelecionados = elegiveis.length > 0 && elegiveis.every(l => selecionados.has(l.id));
+  const selecionadasNoFiltro = filtradas.filter(l => selecionados.has(l.id));
+  function prepararEnvio(cartoes: Linha[]) {
+    if (!cartoes.length) { toast.info("Selecione ao menos um funcionário com WhatsApp cadastrado."); return; }
+    setLote(cartoes); setResultadosEnvio({}); setEnvioAberto(true);
+  }
+  async function enviarLote() {
+    pararEnvio.current = false; setEnviando(true); setOcupado(true);
+    for (const l of lote) {
+      if (pararEnvio.current) break;
+      let retorno: ResultadoEnvioCesta;
+      try { retorno = await enviarCartao({ data: { cartaoId: l.id } }); }
+      catch (e) { retorno = { status: "incerto", mensagem: `${e instanceof Error ? e.message : "Não foi possível confirmar o envio."} Confira o WhatsApp antes de reenviar.` }; }
+      setResultadosEnvio(anteriores => ({ ...anteriores, [l.id]: retorno }));
+      if (retorno.status === "aceito") setSelecionados(anteriores => { const novos = new Set(anteriores); novos.delete(l.id); return novos; });
+    }
+    setEnviando(false); setOcupado(false);
+  }
   const clientesComCartao = useMemo(() => {
     const ids = new Set(linhas.map((l) => funcMap.get(l.funcionario_id)?.clienteId ?? ""));
     return clientes.filter((c) => ids.has(c.id)).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
@@ -154,7 +186,7 @@ export default function CestaNatal() {
       </div>
 
       <div className="grid gap-3 rounded-lg border p-4 sm:grid-cols-[1fr_200px_auto_auto_auto] sm:items-end">
-        <div><Label htmlFor="campanha">Campanha</Label><Input id="campanha" value={campanha} onChange={(e) => setCampanha(e.target.value)} /></div>
+        <div><Label htmlFor="campanha">Campanha</Label><Input id="campanha" disabled={enviando} value={campanha} onChange={(e) => setCampanha(e.target.value)} /></div>
         <div><Label htmlFor="data-retirada">Data de retirada</Label><Input id="data-retirada" type="date" value={dataRetirada} onChange={(e) => setDataRetirada(e.target.value)} /></div>
         <Button onClick={gerar} disabled={ocupado}>Gerar cartões dos ativos</Button>
         <Button variant="outline" onClick={atualizarData} disabled={ocupado || !linhas.length}>Aplicar data aos pendentes</Button>
@@ -172,30 +204,46 @@ export default function CestaNatal() {
         </select>
         <Button variant="outline" onClick={baixarPdf} disabled={ocupado}><FileDown className="mr-2 h-4 w-4" />Cartões PDF ({filtradas.length})</Button>
         <Button variant="outline" onClick={baixarExcel}><Sheet className="mr-2 h-4 w-4" />Excel</Button>
+        <Button onClick={() => prepararEnvio(selecionadasNoFiltro)} disabled={ocupado || !selecionadasNoFiltro.length}><Send className="mr-2 h-4 w-4" />Enviar WhatsApp ({selecionadasNoFiltro.length})</Button>
       </div>
 
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-sm">
-          <thead className="bg-muted"><tr><th className="p-2 text-left">Controle</th><th className="p-2 text-left">Colaborador</th><th className="p-2 text-left">Local de trabalho</th><th className="p-2 text-left">Data de retirada</th><th className="p-2 text-left">Situação</th><th className="p-2 text-left">Entregue por</th>{isDiretor && <th className="p-2" />}</tr></thead>
+          <thead className="bg-muted"><tr><th className="p-2"><Checkbox aria-label="Selecionar todos com WhatsApp no filtro" disabled={ocupado || !elegiveis.length} checked={todosSelecionados} onCheckedChange={v => setSelecionados(anteriores => { const novos = new Set(anteriores); for (const l of elegiveis) { if (v === true) novos.add(l.id); else novos.delete(l.id); } return novos; })} /></th><th className="p-2 text-left">Controle</th><th className="p-2 text-left">Colaborador</th><th className="p-2 text-left">Local de trabalho</th><th className="p-2 text-left">Data de retirada</th><th className="p-2 text-left">Situação</th><th className="p-2 text-left">Entregue por</th><th className="p-2 text-left">WhatsApp</th>{isDiretor && <th className="p-2" />}</tr></thead>
           <tbody>
             {filtradas.slice(0, 300).map((l) => (
               <tr key={l.id} className="border-t">
+                <td className="p-2"><Checkbox aria-label={`Selecionar ${funcMap.get(l.funcionario_id)?.nome ?? l.controle}`} checked={selecionados.has(l.id)} disabled={ocupado || !telefoneWhatsappCesta(funcMap.get(l.funcionario_id)?.telefoneWhatsapp)} onCheckedChange={v => setSelecionados(anteriores => { const novos = new Set(anteriores); if (v === true) novos.add(l.id); else novos.delete(l.id); return novos; })} /></td>
                 <td className="p-2">{l.controle}</td>
                 <td className="p-2">{funcMap.get(l.funcionario_id)?.nome ?? "—"}</td>
                 <td className="p-2">{localDe(l.funcionario_id)}</td>
                 <td className="p-2">{fmtData(l.data_retirada)}</td>
                 <td className="p-2">{l.retirado_em ? <span className="text-green-700">Retirada em {fmtHora(l.retirado_em)}</span> : <span className="text-amber-700">Pendente</span>}</td>
                 <td className="p-2">{l.entregue_por_nome ?? "—"}</td>
+                <td className="p-2">{telefoneWhatsappCesta(funcMap.get(l.funcionario_id)?.telefoneWhatsapp) ? <div className="flex items-center gap-2"><span className="whitespace-nowrap text-xs">{funcMap.get(l.funcionario_id)?.telefoneWhatsapp}</span><Button size="icon" variant="outline" title="Enviar cartão por WhatsApp" aria-label={`Enviar cartão de ${funcMap.get(l.funcionario_id)?.nome ?? l.controle}`} disabled={ocupado} onClick={() => prepararEnvio([l])}><Send className="h-4 w-4" /></Button></div> : <span className="text-xs text-muted-foreground">Sem WhatsApp válido</span>}</td>
                 {isDiretor && <td className="p-2">{l.retirado_em && <Button size="icon" variant="ghost" aria-label="Excluir entrega" onClick={() => void excluirEntregue(l)}><Trash2 className="h-4 w-4 text-destructive" /></Button>}</td>}
               </tr>
             ))}
-            {!filtradas.length && <tr><td colSpan={isDiretor ? 7 : 6} className="p-6 text-center text-muted-foreground">Nenhum cartão. Clique em "Gerar cartões dos ativos".</td></tr>}
+            {!filtradas.length && <tr><td colSpan={isDiretor ? 9 : 8} className="p-6 text-center text-muted-foreground">Nenhum cartão. Clique em "Gerar cartões dos ativos".</td></tr>}
           </tbody>
         </table>
         {filtradas.length > 300 && <p className="p-2 text-xs text-muted-foreground">Mostrando 300 de {filtradas.length}. Use a pesquisa ou os filtros.</p>}
       </div>
 
       <LeitorCodigoDialog open={leitor} onOpenChange={setLeitor} onLido={(t) => void lido(t)} />
+      <Dialog open={envioAberto} onOpenChange={v => { if (!enviando) setEnvioAberto(v); }}>
+        <DialogContent className="max-w-xl">
+          <DialogHeader><DialogTitle>Enviar cartões por WhatsApp</DialogTitle></DialogHeader>
+          <p className="text-sm">{lote.length} cartão(ões) · {Object.keys(resultadosEnvio).length} processado(s)</p>
+          <div className="max-h-80 space-y-3 overflow-y-auto">
+            {lote.map(l => <div key={l.id} className="border-b pb-2"><p className="break-words font-medium">{funcMap.get(l.funcionario_id)?.nome ?? "—"}</p><p className="text-xs text-muted-foreground">Controle {l.controle} · {funcMap.get(l.funcionario_id)?.telefoneWhatsapp}</p>{resultadosEnvio[l.id] && <p className={`mt-1 text-sm ${resultadosEnvio[l.id]?.status === "falhou" ? "text-destructive" : "text-muted-foreground"}`}>{resultadosEnvio[l.id]?.mensagem}</p>}</div>)}
+          </div>
+          <div className="flex flex-wrap justify-end gap-2">
+            {enviando ? <Button variant="outline" onClick={() => { pararEnvio.current = true; }}>Interromper após o cartão atual</Button> : <Button variant="outline" onClick={() => setEnvioAberto(false)}>Fechar</Button>}
+            <Button onClick={() => void enviarLote()} disabled={enviando || Object.keys(resultadosEnvio).length > 0}>{enviando ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Send className="mr-2 h-4 w-4" />}{enviando ? "Enviando…" : "Confirmar envio"}</Button>
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!resultado} onOpenChange={(v) => !v && setResultado(null)}>
         <DialogContent className="max-w-sm text-center">

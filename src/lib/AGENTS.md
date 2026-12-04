@@ -10,4 +10,5 @@
 - SS sound monitoring uses scoped query snapshots and opt-in Web Audio with sequential 15-second refreshes only while the filtered screen is open; initial backlog and unchanged urgency never trigger sound, and the alert repeats every 3 minutes only while urgent requests remain open.
 - OS material-usage reports rank by summed quantity of SCO and stock materials via rankingMateriais; category is the alphabetic code prefix (AD, MAT, IT), blanks as SEM CATEGORIA.
 - Christmas-basket cards encode SGM-CESTA:<random hex> and pickups go only through the registrar_retirada_cesta RPC (definer, checks funcionarios module, locks row) so each card is redeemed once by logged-in staff.
+- Christmas-card WhatsApp sends resolve card, employee and WhatsApp phone with the authenticated RLS client, render one PDF server-side and send one request per card; batch UI never automatically retries uncertain sends or records a pickup.
 - Candidate document notifications reuse the registered recruitment destinations after successful saves in both portals; explicit completion is a separate event and messaging failures never undo attachments.

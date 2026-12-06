@@ -30,6 +30,7 @@ import { gerarExcelOrcamento } from "@/lib/gerarExcelOrcamento";
 import MemoriaCalculoTab, { GrupoMemoria } from "@/components/orcamento/MemoriaCalculoTab";
 import ServicosEventuaisTab from "@/components/orcamento/ServicosEventuaisTab";
 import { ehEventualOrcamento, type ItemEventualOrcamento } from "@/lib/eventuaisOrcamento";
+import { filtrarTabelaOrcamento, tabelasOrcamento } from "@/lib/filtroTabelaOrcamento";
 
 interface OrcamentoDialogProps {
   open: boolean;
@@ -83,6 +84,7 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
   const [revisaoMotivo, setRevisaoMotivo] = useState("");
   const [uploading, setUploading] = useState(false);
   const [scoSearch, setScoSearch] = useState("");
+  const [scoTabela, setScoTabela] = useState("");
   const [scoPopoverOpen, setScoPopoverOpen] = useState(false);
   const [matSearch, setMatSearch] = useState("");
   const [matPopoverOpen, setMatPopoverOpen] = useState(false);
@@ -438,11 +440,8 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
     onOpenChange(false);
   };
 
-  const filteredScos = useMemo(() => {
-    if (!scoSearch.trim()) return scos.slice(0, 50);
-    const q = scoSearch.toLowerCase();
-    return scos.filter(s => s.codSco.toLowerCase().includes(q) || s.descricaoSco.toLowerCase().includes(q)).slice(0, 50);
-  }, [scos, scoSearch]);
+  const tabelasSco = useMemo(() => tabelasOrcamento(scos), [scos]);
+  const filteredScos = useMemo(() => filtrarTabelaOrcamento(scos, scoTabela, scoSearch), [scos, scoTabela, scoSearch]);
 
   const filteredMateriais = useMemo(() => {
     if (!matSearch.trim()) return materiais.slice(0, 50);
@@ -560,9 +559,22 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
                     <ChevronsUpDown className="h-4 w-4 ml-2 opacity-50" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[600px] p-0" align="start">
+                <PopoverContent className="w-[760px] max-w-[calc(100vw-2rem)] p-0" align="start">
                   <Command shouldFilter={false}>
-                    <CommandInput placeholder="Buscar por código ou descrição..." value={scoSearch} onValueChange={setScoSearch} />
+                    <div className="flex items-center gap-2 pr-2">
+                      <div className="min-w-0 flex-1">
+                        <CommandInput placeholder="Buscar por código ou descrição..." value={scoSearch} onValueChange={setScoSearch} />
+                      </div>
+                      <Select value={scoTabela || "__todas__"} onValueChange={value => setScoTabela(value === "__todas__" ? "" : value)}>
+                        <SelectTrigger aria-label="Tabela de itens" className="w-32 shrink-0 sm:w-40">
+                          <SelectValue placeholder="Todas as tabelas" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value="__todas__">Todas as tabelas</SelectItem>
+                          {tabelasSco.map(tabela => <SelectItem key={tabela} value={tabela}>{tabela}</SelectItem>)}
+                        </SelectContent>
+                      </Select>
+                    </div>
                     <CommandList>
                       <CommandEmpty>Nenhum item encontrado</CommandEmpty>
                       <CommandGroup>

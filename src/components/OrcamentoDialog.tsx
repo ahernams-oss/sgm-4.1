@@ -28,6 +28,7 @@ import { gerarPdfMemoriaCalculoFotos } from "@/lib/gerarPdfMemoriaCalculoFotos";
 import { useEmpresa } from "@/contexts/EmpresaContext";
 import { gerarExcelOrcamento } from "@/lib/gerarExcelOrcamento";
 import MemoriaCalculoTab, { GrupoMemoria } from "@/components/orcamento/MemoriaCalculoTab";
+import ServicosEventuaisTab from "@/components/orcamento/ServicosEventuaisTab";
 
 interface OrcamentoDialogProps {
   open: boolean;
@@ -505,12 +506,13 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
         )}
 
         <Tabs defaultValue="categoria" className="w-full">
-          <TabsList className="flex w-full overflow-x-auto justify-start gap-1 sm:grid sm:grid-cols-5">
+          <TabsList className="flex w-full overflow-x-auto justify-start gap-1">
             <TabsTrigger value="categoria" className="whitespace-nowrap text-xs sm:text-sm">
               Categoria {categoria ? "✓" : <span className="text-destructive ml-1">*</span>}
             </TabsTrigger>
             <TabsTrigger value="sco" className="whitespace-nowrap text-xs sm:text-sm">Itens SCO ({itensSco.length})</TabsTrigger>
             <TabsTrigger value="materiais" className="whitespace-nowrap text-xs sm:text-sm">Materiais ({itensMateriais.length})</TabsTrigger>
+            <TabsTrigger value="eventuais" className="whitespace-nowrap text-xs sm:text-sm">Serv. Eventuais</TabsTrigger>
             <TabsTrigger value="memoria" className="whitespace-nowrap text-xs sm:text-sm">Memória de Cálculo ({memoriaCalculo.length})</TabsTrigger>
             <TabsTrigger value="anexos" className="whitespace-nowrap text-xs sm:text-sm">Anexos ({anexos.length}/3)</TabsTrigger>
           </TabsList>
@@ -706,6 +708,10 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
                 </Table>
               </div>
             )}
+          </TabsContent>
+
+          <TabsContent value="eventuais" className="space-y-3">
+            <ServicosEventuaisTab clienteId={solicitacao?.clienteId || existingOrcamento?.clienteId || ""} />
           </TabsContent>
 
           {/* Memória de Cálculo Tab */}

@@ -347,9 +347,10 @@ const Usuarios = () => {
         {showForm && (
           <form onSubmit={handleSubmit} className="mb-8 rounded-xl border border-border bg-card p-4 sm:p-6 shadow-sm animate-fade-up">
             <Tabs defaultValue="dados" className="w-full">
-              <TabsList className="mb-6">
+              <TabsList className="mb-6 h-auto flex-wrap justify-start gap-1">
                 <TabsTrigger value="dados">Dados do Usuário</TabsTrigger>
                 <TabsTrigger value="acessos">Acessos por Cliente</TabsTrigger>
+                <TabsTrigger value="fornecedores">Acessos Fornecedores</TabsTrigger>
                 <TabsTrigger value="locais">Acessos por Local</TabsTrigger>
               </TabsList>
 
@@ -456,12 +457,9 @@ const Usuarios = () => {
               </TabsContent>
 
               <TabsContent value="acessos">
-                <p className="text-sm text-muted-foreground mb-4">
-                  Selecione os clientes e fornecedores que este usuário poderá acessar. Ele só verá requisições e funcionários dos clientes marcados.
-                </p>
-                {clientes.length === 0 ? (
+                {clientes.filter(c => c.tipo !== "Fornecedor").length === 0 ? (
                   <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground text-sm">
-                    Nenhum cliente ou fornecedor cadastrado.
+                    Nenhum cliente cadastrado.
                   </div>
                 ) : (
                   <div className="space-y-6">
@@ -511,7 +509,17 @@ const Usuarios = () => {
                         </div>
                       );
                     })()}
+                  </div>
+                )}
+              </TabsContent>
 
+              <TabsContent value="fornecedores">
+                {clientes.filter(c => c.tipo === "Fornecedor").length === 0 ? (
+                  <div className="rounded-lg border border-dashed border-border p-8 text-center text-muted-foreground text-sm">
+                    Nenhum fornecedor cadastrado.
+                  </div>
+                ) : (
+                  <div className="space-y-6">
                     {/* Fornecedores */}
                     {(() => {
                       const lista = clientes.filter(c => c.tipo === "Fornecedor");

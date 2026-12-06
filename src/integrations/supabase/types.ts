@@ -9957,6 +9957,10 @@ export type Database = {
         Returns: boolean
       }
       sgm_cargo_id_protegido: { Args: { _id: string }; Returns: boolean }
+      sgm_clientes_acesso_atual: {
+        Args: Record<PropertyKey, never>
+        Returns: string[]
+      }
       sgm_modulo_exige_perfil: { Args: { _chave: string }; Returns: boolean }
       sgm_normaliza_cargo: { Args: { _nome: string }; Returns: string }
       sgm_tem_permissao: { Args: { _chave: string }; Returns: boolean }

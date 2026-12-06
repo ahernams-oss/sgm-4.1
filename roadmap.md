@@ -1,4 +1,5 @@
 # Tarefas
+- [x] Acrescentar relatório Estrutura — Setores por Pavimento em PDF/Excel, com hierarquia Cliente/Local/Pavimento/Setores e subtotal por pavimento, preservando relatórios existentes e escopo de clientes.
 - [x] Liberação automática de clientes atuais e futuros para Diretor Geral Lasant, com decisão no banco e atualização dos filtros da sessão; demais cargos seguem a seleção, sem alterar permissões de módulos. Nove testes e conferência de privilégios passaram; não testei com login.
 - [x] Enviar cartão da campanha por WhatsApp individual ou em lote para funcionários selecionados, usando somente telefone WhatsApp da ficha, com confirmação, interrupção e resultado por cartão; oito testes e PDF individual conferidos, sem envio real e sem teste com login.
 - [x] Avisar o WhatsApp Seleção nos envios parciais e na conclusão dos documentos pelos dois portais de candidato, sem desfazer documentos salvos em falha de aviso. Nove testes, tipos e build OK; não testei com login nem enviei mensagem real.

@@ -1,7 +1,25 @@
 import { describe, it, expect } from "vitest";
-import { linhasMapeamentoEstrutura, estruturaComContagem } from "./mapeamentoEstrutura";
+import { linhasMapeamentoEstrutura, estruturaComContagem, estruturaPorPavimento } from "./mapeamentoEstrutura";
 
 const loc = (descricao: string, pavimentos: any[]) => ({ descricao, pavimentos } as any);
+
+describe("estruturaPorPavimento", () => {
+  it("conta setores separadamente em cada pavimento", () => {
+    const resultado = estruturaPorPavimento([{ nome: "MGI", locais: [loc("Palácio", [
+      { descricao: "P1", setores: [{ descricao: "S1" }, { descricao: "S2" }] },
+      { descricao: "P2", setores: [{ descricao: "S3" }] },
+      { descricao: "P3", setores: [] },
+    ])] }]);
+    expect(resultado[0]?.locais[0]?.pavimentos.map(p => p.totalSetores)).toEqual([2, 1, 0]);
+  });
+  it("não funde pavimentos homônimos e conta registros sem nome", () => {
+    const resultado = estruturaPorPavimento([{ nome: "MGI", locais: [loc("Palácio", [
+      { descricao: "P1", setores: [{ descricao: "" }] },
+      { descricao: "P1", setores: [{ descricao: "S" }, { descricao: "S" }] },
+    ])] }]);
+    expect(resultado[0]?.locais[0]?.pavimentos.map(p => p.totalSetores)).toEqual([1, 2]);
+  });
+});
 
 describe("estruturaComContagem", () => {
   it("conta setores de todos os pavimentos por local", () => {

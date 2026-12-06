@@ -5,6 +5,21 @@ export interface ClienteEstrutura { nome: string; locais?: LocalCliente[] | null
 
 const cmp = (a: string, b: string) => a.localeCompare(b, "pt-BR", { sensitivity: "base", numeric: true });
 
+/** Preserva a identidade de cada pavimento, mesmo quando as descrições coincidem. */
+export function estruturaPorPavimento(clientes: ClienteEstrutura[]) {
+  return [...clientes].sort((a, b) => cmp(a.nome, b.nome)).map(cliente => ({
+    cliente: cliente.nome || "—",
+    locais: [...(cliente.locais ?? [])].sort((a, b) => cmp(a.descricao, b.descricao)).map(local => ({
+      local: local.descricao || "—",
+      pavimentos: [...(local.pavimentos ?? [])].sort((a, b) => cmp(a.descricao, b.descricao)).map(pavimento => ({
+        pavimento: pavimento.descricao || "—",
+        setores: [...(pavimento.setores ?? [])].sort((a, b) => cmp(a.descricao, b.descricao)).map(setor => setor.descricao || "—"),
+        totalSetores: (pavimento.setores ?? []).length,
+      })),
+    })),
+  }));
+}
+
 export interface GrupoEstrutura {
   cliente: string;
   local: string;

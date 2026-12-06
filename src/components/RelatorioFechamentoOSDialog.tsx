@@ -28,7 +28,7 @@ import type * as XLSXTypes from "xlsx";
 const getXLSX = async () => await import("xlsx");
 
 type Periodo = "semanal" | "quinzenal" | "mensal" | "personalizado";
-type TipoRelatorio = "fechamento_validadas" | "fechamento_local" | "fechamento_categoria" | "fechamento_faturadas" | "fechamento_faturadas_local" | "analitico" | "sintetico" | "financeiro" | "produtividade" | "situacao" | "ciclo_ss" | "ciclo_os" | "fotografico" | "analitico_categoria" | "analitico_local" | "mapeamento_estrutura" | "estrutura_contagem" | "analitico_tipo" | "materiais_geral" | "materiais_local" | "materiais_setor" | "materiais_categoria" | "materiais_unidade";
+type TipoRelatorio = "fechamento_validadas" | "fechamento_local" | "fechamento_categoria" | "fechamento_faturadas" | "fechamento_faturadas_local" | "analitico" | "sintetico" | "financeiro" | "produtividade" | "situacao" | "ciclo_ss" | "ciclo_os" | "fotografico" | "analitico_categoria" | "analitico_local" | "mapeamento_estrutura" | "estrutura_contagem" | "estrutura_pavimento" | "analitico_tipo" | "materiais_geral" | "materiais_local" | "materiais_setor" | "materiais_categoria" | "materiais_unidade";
 
 /** Tipos que travam a situação da OS (Validada/Faturada). */
 const STATUS_FIXO: Partial<Record<TipoRelatorio, string>> = {
@@ -76,6 +76,7 @@ const TIPOS: { value: TipoRelatorio; label: string; desc: string }[] = [
   { value: "ciclo_os", label: "Ciclo de Vida — Ordens de Serviço (OS)", desc: "Tempo entre as situações do workflow até a confirmação/validação, com tempos médios." },
   { value: "mapeamento_estrutura", label: "Mapeamento de Estrutura", desc: "Cliente › Local › Pavimento › Setores cadastrados (usa apenas o filtro de Cliente)." },
   { value: "estrutura_contagem", label: "Estrutura — Contagem de Setores", desc: "Cliente, Local, Pavimento e Setor, com total de setores por local e total geral." },
+  { value: "estrutura_pavimento", label: "Estrutura — Setores por Pavimento", desc: "Cliente › Local › Pavimento › Setores, com total de setores ao final de cada pavimento." },
   { value: "fotografico", label: "Relatório Fotográfico", desc: "Capa institucional, cabeçalho de cada OS e as imagens registradas na OS (somente PDF)." },
 ];
 
@@ -86,7 +87,7 @@ const GRUPOS_RELATORIOS: { value: string; label: string; tipos: TipoRelatorio[] 
   { value: "sinteticos", label: "Sintéticos", tipos: ["sintetico", "financeiro", "produtividade", "situacao"] },
   { value: "ciclos", label: "Ciclos de Vida", tipos: ["ciclo_ss", "ciclo_os"] },
   { value: "materiais", label: "Materiais", tipos: ["materiais_geral", "materiais_local", "materiais_setor", "materiais_categoria", "materiais_unidade"] },
-  { value: "estruturas", label: "Estruturas", tipos: ["mapeamento_estrutura", "estrutura_contagem"] },
+  { value: "estruturas", label: "Estruturas", tipos: ["mapeamento_estrutura", "estrutura_contagem", "estrutura_pavimento"] },
 ];
 
 const fmtBRL = (n: number) => `R$ ${(Number(n) || 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
@@ -1347,16 +1348,19 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
   };
 
   const exportar = async (formato: "pdf" | "excel") => {
-    if (tipo === "estrutura_contagem") {
+    if (tipo === "estrutura_contagem" || tipo === "estrutura_pavimento") {
       const alvo = clienteSel === "todos" ? clientes : clientes.filter(c => c.id === clienteSel);
       if (!alvo.length) { toast.error("Nenhum cliente encontrado."); return; }
       try {
         const { criarPdfEstruturaContagem, criarExcelEstruturaContagem } = await import("@/lib/relatorioEstruturaContagem");
-        if (formato === "pdf") criarPdfEstruturaContagem(alvo, orientacao).save("estrutura_contagem_setores.pdf");
+        const { criarPdfEstruturaPavimento, criarExcelEstruturaPavimento } = await import("@/lib/relatorioEstruturaPavimento");
+        const porPavimento = tipo === "estrutura_pavimento";
+        const nomeArquivo = porPavimento ? "estrutura_setores_por_pavimento" : "estrutura_contagem_setores";
+        if (formato === "pdf") (porPavimento ? criarPdfEstruturaPavimento(alvo, orientacao) : criarPdfEstruturaContagem(alvo, orientacao)).save(`${nomeArquivo}.pdf`);
         else {
-          const buffer = await criarExcelEstruturaContagem(alvo).xlsx.writeBuffer();
+          const buffer = await (porPavimento ? criarExcelEstruturaPavimento(alvo) : criarExcelEstruturaContagem(alvo)).xlsx.writeBuffer();
           const url = URL.createObjectURL(new Blob([new Uint8Array(buffer)], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
-          const link = document.createElement("a"); link.href = url; link.download = "estrutura_contagem_setores.xlsx"; link.click();
+          const link = document.createElement("a"); link.href = url; link.download = `${nomeArquivo}.xlsx`; link.click();
           setTimeout(() => URL.revokeObjectURL(url), 30000);
         }
         toast.success(formato === "pdf" ? "PDF gerado!" : "Excel gerado!"); onOpenChange(false);

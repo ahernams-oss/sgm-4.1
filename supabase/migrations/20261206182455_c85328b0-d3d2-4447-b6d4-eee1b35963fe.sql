@@ -1,0 +1,1 @@
+ALTER FUNCTION public.sgm_clientes_acesso_atual() SECURITY INVOKER;

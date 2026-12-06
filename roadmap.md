@@ -1,4 +1,5 @@
 # Tarefas
+- [x] Liberação automática de clientes atuais e futuros para Diretor Geral Lasant, com decisão no banco e atualização dos filtros da sessão; demais cargos seguem a seleção, sem alterar permissões de módulos. Nove testes e conferência de privilégios passaram; não testei com login.
 - [x] Enviar cartão da campanha por WhatsApp individual ou em lote para funcionários selecionados, usando somente telefone WhatsApp da ficha, com confirmação, interrupção e resultado por cartão; oito testes e PDF individual conferidos, sem envio real e sem teste com login.
 - [x] Avisar o WhatsApp Seleção nos envios parciais e na conclusão dos documentos pelos dois portais de candidato, sem desfazer documentos salvos em falha de aviso. Nove testes, tipos e build OK; não testei com login nem enviei mensagem real.
 - [x] Corrigir envio de WhatsApp para telefones já cadastrados em candidatos, sem liberar destinatários fora do SGM; Lucas validado com telefone simples, formatado e com DDI, número inexistente permanece bloqueado. Não enviei mensagem real nem testei com login.

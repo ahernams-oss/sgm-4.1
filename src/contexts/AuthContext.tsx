@@ -2,8 +2,9 @@ import { createContext, useContext, useState, useEffect, useMemo, useRef, ReactN
 import { useUsuarios, Usuario } from "./UsuariosContext";
 import { useCargos } from "./CargosContext";
 import { supabase } from "@/integrations/supabase/client";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { cargoTemAcessoTotal } from "@/lib/permissoes";
+import { ACESSO_CLIENTES_QK, carregarClientesLiberados } from "@/lib/acessoClientesQuery";
 import { iniciarLoginDigital, concluirLoginDigital } from "@/lib/passkeys";
 
 const STORAGE_KEY = "usuarioLogado";
@@ -114,10 +115,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     return cargo ? cargoTemAcessoTotal(cargo.nome) : false;
   }, [usuarioLogado, cargos]);
 
+  const { data: clientesLiberados } = useQuery({
+    queryKey: [...ACESSO_CLIENTES_QK, usuarioLogado?.id],
+    queryFn: carregarClientesLiberados,
+    enabled: !!usuarioLogado && usuarioLogado.ativo !== false,
+    staleTime: 15_000,
+    refetchInterval: 30_000,
+  });
   const clientesPermitidosIds = useMemo(() => {
-    if (!usuarioLogado) return [];
-    return usuarioLogado.clientesPermitidos;
-  }, [usuarioLogado]);
+    if (!usuarioLogado || usuarioLogado.ativo === false) return [];
+    return clientesLiberados ?? usuarioLogado.clientesPermitidos;
+  }, [usuarioLogado, clientesLiberados]);
 
   const escopoAnterior = useRef<string | null>(null);
   const escopoAtual = JSON.stringify([usuarioLogado?.id, [...clientesPermitidosIds].sort()]);
@@ -125,7 +133,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     if (escopoAnterior.current === escopoAtual) return;
     escopoAnterior.current = escopoAtual;
     // Elimina registros do escopo anterior, inclusive caches de grades desativadas.
-    const filtros = { predicate: (q: { queryKey: readonly unknown[] }) => !["usuarios", "cargos", "perfis_acesso"].includes(String(q.queryKey[0])) };
+    const filtros = { predicate: (q: { queryKey: readonly unknown[] }) => !["usuarios", "cargos", "perfis_acesso", ACESSO_CLIENTES_QK[0]].includes(String(q.queryKey[0])) };
     void queryClient.cancelQueries(filtros).then(() => {
       void queryClient.resetQueries(filtros);
     });

@@ -12,3 +12,4 @@
 - Christmas-basket cards encode SGM-CESTA:<random hex> and pickups go only through the registrar_retirada_cesta RPC (definer, checks funcionarios module, locks row) so each card is redeemed once by logged-in staff.
 - Christmas-card WhatsApp sends resolve card, employee and WhatsApp phone with the authenticated RLS client, render one PDF server-side and send one request per card; batch UI never automatically retries uncertain sends or records a pickup.
 - Candidate document notifications reuse the registered recruitment destinations after successful saves in both portals; explicit completion is a separate event and messaging failures never undo attachments.
+- Client-scope hooks consume effective IDs from the session-scoped invoker RPC, mirrored by the private SQL permission helper; invalidate that query on client changes and exclude it from scope resets to avoid refresh loops and browser-only authorization.

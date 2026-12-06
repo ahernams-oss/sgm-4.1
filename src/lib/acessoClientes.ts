@@ -1,4 +1,4 @@
-/** A permissão de módulo ou o cargo nunca substituem a seleção de clientes. */
+/** Recebe os IDs efetivos da sessão: o banco aplica a exceção exclusiva do Diretor Geral. */
 export function clienteSelecionado(ids: readonly string[], clienteId: string | null | undefined): boolean {
   return !!clienteId && ids.includes(clienteId);
 }

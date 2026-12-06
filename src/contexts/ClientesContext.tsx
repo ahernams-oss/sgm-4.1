@@ -5,6 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useProviderGate, useActivateProvider } from "@/lib/providerGate";
 import { useAuth } from "@/contexts/AuthContext";
 import { filtrarClientesPermitidos } from "@/lib/acessoClientes";
+import { ACESSO_CLIENTES_QK } from "@/lib/acessoClientesQuery";
 
 
 export interface InformacaoFinanceira { id: string; banco: string; agencia: string; conta: string; chavePix: string; }
@@ -200,7 +201,10 @@ export function ClientesProvider({ children }: { children: ReactNode }) {
     staleTime: 5 * 60 * 1000,
     gcTime: 30 * 60 * 1000,
   });
-  const invalidate = () => qc.invalidateQueries({ queryKey: QK });
+  const invalidate = () => Promise.all([
+    qc.invalidateQueries({ queryKey: QK }),
+    qc.invalidateQueries({ queryKey: ACESSO_CLIENTES_QK }),
+  ]);
 
   const addCliente = async (c: Omit<Cliente, "id">) => {
     await insertRow("clientes", clienteToRow(c));

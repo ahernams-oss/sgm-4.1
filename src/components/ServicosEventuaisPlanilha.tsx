@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { FileSpreadsheet, Upload } from "lucide-react";
 import { toast } from "sonner";
@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { conferirEventuais, lerPlanilhaEventuais, type ConferenciaEventual } from "@/lib/servicosEventuaisPlanilha";
+import { baixarModeloEventuais, carregarModeloEventuais } from "@/lib/modeloEventuaisDownload";
 
 type Props = { clienteId: string; contratoId: string; nomeCliente: string; numeroContrato: string; existentes: string[]; podeImportar: boolean; carregando: boolean };
 export default function ServicosEventuaisPlanilha({ clienteId, contratoId, nomeCliente, numeroContrato, existentes, podeImportar, carregando }: Props) {
@@ -16,6 +17,18 @@ export default function ServicosEventuaisPlanilha({ clienteId, contratoId, nomeC
   const [ocupado, setOcupado] = useState(false);
   const [conferencia, setConferencia] = useState<ConferenciaEventual[]>([]);
   const [resultado, setResultado] = useState<string | null>(null);
+  const [modelo, setModelo] = useState<Blob | null>(null);
+  const [preparandoModelo, setPreparandoModelo] = useState(true);
+  const [tentativaModelo, setTentativaModelo] = useState(0);
+  useEffect(() => {
+    const controller = new AbortController();
+    setPreparandoModelo(true);
+    void carregarModeloEventuais(controller.signal)
+      .then(blob => { if (!controller.signal.aborted) setModelo(blob); })
+      .catch(e => { if (!controller.signal.aborted) toast.error(e instanceof Error ? e.message : "Não foi possível carregar a planilha modelo."); })
+      .finally(() => { if (!controller.signal.aborted) setPreparandoModelo(false); });
+    return () => controller.abort();
+  }, [tentativaModelo]);
   const novos = conferencia.filter(c => c.situacao === "Novo");
   const erros = conferencia.filter(c => c.situacao === "Erro").length;
   async function ler(file?: File) {
@@ -42,7 +55,7 @@ export default function ServicosEventuaisPlanilha({ clienteId, contratoId, nomeC
     finally { setOcupado(false); }
   }
   return <>
-    <Button variant="outline" asChild><a href="/downloads/modelo_servicos_eventuais.xlsx" download="modelo_servicos_eventuais.xlsx"><FileSpreadsheet className="mr-2 h-4 w-4" />Planilha modelo</a></Button>
+    <Button variant="outline" disabled={preparandoModelo} onClick={() => { if (modelo) baixarModeloEventuais(modelo); else setTentativaModelo(v => v + 1); }}><FileSpreadsheet className="mr-2 h-4 w-4" />{preparandoModelo ? "Preparando modelo…" : "Planilha modelo"}</Button>
     {podeImportar && <><Button variant="outline" disabled={ocupado || carregando} onClick={() => input.current?.click()}><Upload className="mr-2 h-4 w-4" />{ocupado ? "Processando…" : "Importar planilha"}</Button><input type="file" ref={input} className="hidden" accept=".xlsx" aria-label="Planilha de serviços eventuais" onChange={e => void ler(e.target.files?.[0])} /></>}
     <Dialog open={aberto} onOpenChange={v => { if (!ocupado) setAberto(v); }}><DialogContent className="sm:max-w-4xl"><DialogHeader><DialogTitle>{resultado ? "Resultado da importação" : "Conferir serviços eventuais"}</DialogTitle><DialogDescription>{nomeCliente} · Contrato {numeroContrato}. Itens existentes neste contrato não serão alterados.</DialogDescription></DialogHeader>
       {resultado ? <p role="status">{resultado}</p> : <p className="text-sm">{novos.length} novos · {conferencia.filter(c => c.situacao === "Ignorado").length} ignorados · {erros} com erro</p>}

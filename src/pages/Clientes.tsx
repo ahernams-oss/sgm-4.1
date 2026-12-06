@@ -24,7 +24,7 @@ import ImportClientesFornecedores from "@/components/ImportClientesFornecedores"
 import FaturamentoSection from "@/components/FaturamentoSection";
 import EmpenhoSection from "@/components/EmpenhoSection";
 import LocalPrestacaoContratoFields from "@/components/financeiro/LocalPrestacaoContratoFields";
-import { CAMPOS_BDI_CONTRATO, validarBdisContrato, type CampoBdiContrato } from "@/lib/bdisContrato";
+import { CAMPOS_BDI_CONTRATO, validarBdi, validarBdisContrato, type CampoBdiContrato } from "@/lib/bdisContrato";
 
 import { usePermissao } from "@/hooks/usePermissao";
 
@@ -557,7 +557,7 @@ const Clientes = () => {
             const cbsMunicipalError = validarPercentual(contratoForm.cbsMunicipal, "CBS Municipal");
             const ibsMunicipalError = validarPercentual(contratoForm.ibsMunicipal, "IBS Municipal");
             const descontoLicitacaoError = validarPercentual(contratoForm.descontoLicitacao, "Desconto Licitação");
-            const bdiError = validarPercentual(contratoForm.bdi, "BDI");
+            const bdiError = validarBdi(contratoForm.bdi);
             const bdisErrors = validarBdisContrato(contratoForm);
             setContratoErrors({ cbs: cbsError, ibs: ibsError, cbsMunicipal: cbsMunicipalError, ibsMunicipal: ibsMunicipalError, descontoLicitacao: descontoLicitacaoError, bdi: bdiError, ...bdisErrors });
             if (cbsError || ibsError || cbsMunicipalError || ibsMunicipalError || descontoLicitacaoError || bdiError || Object.keys(bdisErrors).length) { toast.error("Corrija os campos de porcentagem antes de salvar."); return; }
@@ -614,7 +614,7 @@ const Clientes = () => {
                     {contratoErrors.descontoLicitacao && <p className="text-xs text-destructive mt-1">{contratoErrors.descontoLicitacao}</p>}
                   </div>
                   <div>
-                    <Input placeholder="BDI (%)" type="number" step="0.01" value={contratoForm.bdi} onChange={e => { setContratoForm(p => ({ ...p, bdi: e.target.value })); setContratoErrors(prev => ({ ...prev, bdi: validarPercentual(e.target.value, "BDI") })); }} />
+                    <Input placeholder="BDI (%)" type="number" step="0.01" value={contratoForm.bdi} onChange={e => { setContratoForm(p => ({ ...p, bdi: e.target.value })); setContratoErrors(prev => ({ ...prev, bdi: validarBdi(e.target.value) })); }} />
                     {contratoErrors.bdi && <p className="text-xs text-destructive mt-1">{contratoErrors.bdi}</p>}
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 sm:col-span-2 md:col-span-3">

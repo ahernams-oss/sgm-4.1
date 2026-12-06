@@ -6,6 +6,7 @@ import type { OsAssinatura } from "@/contexts/OsAssinaturasContext";
 import { formatNumeroAno } from "@/lib/formatNumero";
 import { supabase } from "@/integrations/supabase/client";
 import { renderOrdemServicoEducacao } from "@/lib/gerarPdfOrdemServicoEducacao";
+import { primeiroBdiInformado } from "@/lib/bdisContrato";
 
 import type { jsPDF } from "jspdf";
 const getJsPDF = async () => (await import("jspdf")).jsPDF;
@@ -347,18 +348,11 @@ export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, 
 
   // ===== MATERIAIS SCO =====
   // BDI: prioriza o contrato do cliente; cai para os.bdi se não houver
-  const parseBdi = (v: any): number => {
-    if (v === null || v === undefined || v === "") return NaN;
-    const n = Number(String(v).replace(",", "."));
-    return isNaN(n) ? NaN : n;
-  };
   const contratoBdi = (() => {
     const contratos = (cliente as any)?.contratos || [];
-    if (contratos.length === 0) return NaN;
-    const ativo = contratos.find((c: any) => parseBdi(c?.bdi) > 0) || contratos[0];
-    return parseBdi(ativo?.bdi);
+    return primeiroBdiInformado(contratos.map((c: any) => c?.bdi));
   })();
-  const bdi = !isNaN(contratoBdi) ? contratoBdi : (Number(os.bdi) || 0);
+  const bdi = contratoBdi ?? primeiroBdiInformado([os.bdi]) ?? 0;
   const totalSCO = (os.materiais || []).reduce((s, m) => s + (Number(m.valorTotal) || 0), 0);
   const bdiSCO = totalSCO * (bdi / 100);
   const totalSCOcomBDI = totalSCO + bdiSCO;
@@ -477,9 +471,7 @@ export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, 
     // Serviços eventuais usam o "BDI Serviços" do contrato; sem ele, mantém o BDI geral.
     const bdiServ = (() => {
       const contratos = (cliente as any)?.contratos || [];
-      const ativo = contratos.find((c: any) => parseBdi(c?.bdiServicos) >= 0 && String(c?.bdiServicos ?? "").trim() !== "");
-      const n = parseBdi(ativo?.bdiServicos);
-      return isNaN(n) ? bdi : n;
+      return primeiroBdiInformado(contratos.map((c: any) => c?.bdiServicos)) ?? bdi;
     })();
     const bdiEv = totalEv * (bdiServ / 100);
     const totalEvComBdi = totalEv + bdiEv;

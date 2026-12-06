@@ -32,6 +32,7 @@ import { enviarWhatsApp } from "@/lib/whatsapp";
 import { formatNumeroAno } from "@/lib/formatNumero";
 import { formatBRLValor } from "@/lib/faturamentoClientes";
 import { matchValorOrcamento } from "@/lib/matchValorOrcamento";
+import { ehEventualOrcamento } from "@/lib/eventuaisOrcamento";
 import { compararSetorCritico } from "@/lib/prioridadeSetorCritico";
 import iconRevisao from "@/assets/icon-revisao.png";
 import iconSetorCritico from "@/assets/icone-setor-critico.png";
@@ -658,7 +659,7 @@ export default function SolicitacaoServicosPage() {
       ss.prioridade === "Urgente" ? "B: URGENTE" : "C: NORMAL";
 
     // Map SCO items from budget to OS materiais format
-    const materiaisSco = (orcamento.itensSco || []).map((item: any) => ({
+    const materiaisSco = (orcamento.itensSco || []).filter(item => !ehEventualOrcamento(item)).map((item: any) => ({
       id: crypto.randomUUID(),
       codigo: item.codSco || item.codigo || "",
       descricao: item.descricao || "",
@@ -677,6 +678,16 @@ export default function SolicitacaoServicosPage() {
       valorUnitario: Number(item.valorUnitario) || 0,
       quantidade: Number(item.quantidade) || 0,
       valorTotal: Number(item.valorTotal) || 0,
+    }));
+
+    const servicosEventuais = (orcamento.itensSco || []).filter(ehEventualOrcamento).map(item => ({
+      id: `eventual:${item.eventualId}`,
+      codigo: item.codSco,
+      descricao: item.descricao,
+      unidade: item.unidade,
+      valorUnitario: item.valorUnitario,
+      quantidade: item.quantidade,
+      valorTotal: item.valorTotal,
     }));
 
     // Copy attachments from budget
@@ -705,6 +716,7 @@ export default function SolicitacaoServicosPage() {
       operador_nome: usuarioLogado?.nome || "",
       materiais: materiaisSco,
       materiais_estoque: materiaisEstoque,
+      servicos_eventuais: servicosEventuais,
       anexos: anexos,
     });
 

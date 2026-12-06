@@ -29,6 +29,7 @@ import { useEmpresa } from "@/contexts/EmpresaContext";
 import { gerarExcelOrcamento } from "@/lib/gerarExcelOrcamento";
 import MemoriaCalculoTab, { GrupoMemoria } from "@/components/orcamento/MemoriaCalculoTab";
 import ServicosEventuaisTab from "@/components/orcamento/ServicosEventuaisTab";
+import { ehEventualOrcamento, type ItemEventualOrcamento } from "@/lib/eventuaisOrcamento";
 
 interface OrcamentoDialogProps {
   open: boolean;
@@ -67,7 +68,8 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
   const { empresa } = useEmpresa();
   const { toast } = useToast();
 
-  const [itensSco, setItensSco] = useState<ItemSco[]>(existingOrcamento?.itensSco || []);
+  const [itensSco, setItensSco] = useState<ItemSco[]>((existingOrcamento?.itensSco || []).filter(item => !ehEventualOrcamento(item)));
+  const [itensEventuais, setItensEventuais] = useState<ItemEventualOrcamento[]>((existingOrcamento?.itensSco || []).filter(ehEventualOrcamento));
   const [itensMateriais, setItensMateriais] = useState<ItemMaterial[]>(existingOrcamento?.itensMateriais || []);
   const [anexos, setAnexos] = useState<{ file?: File; url: string; nome: string }[]>(
     (existingOrcamento?.anexos || []).map((url: string) => ({ url, nome: url.split("/").pop() || "arquivo" }))
@@ -273,7 +275,8 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
 
   const totalSco = useMemo(() => itensSco.reduce((s, i) => s + i.valorTotal, 0), [itensSco]);
   const totalMat = useMemo(() => itensMateriais.reduce((s, i) => s + i.valorTotal, 0), [itensMateriais]);
-  const valorTotal = totalSco + totalMat;
+  const totalEventuais = useMemo(() => itensEventuais.reduce((total, item) => total + item.valorTotal, 0), [itensEventuais]);
+  const valorTotal = totalSco + totalMat + totalEventuais;
 
   const handleAddAnexo = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -311,7 +314,7 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
       toast({ title: "Selecione a Categoria do orçamento", variant: "destructive" });
       return;
     }
-    if (itensSco.length === 0 && itensMateriais.length === 0) {
+    if (itensSco.length === 0 && itensMateriais.length === 0 && itensEventuais.length === 0) {
       toast({ title: "Adicione pelo menos um item ao orçamento", variant: "destructive" });
       return;
     }
@@ -323,7 +326,7 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
       cliente_id: solicitacao?.clienteId || "",
       cliente_nome: solicitacao?.clienteNome || "",
       categoria,
-      itens_sco: itensSco,
+      itens_sco: [...itensSco, ...itensEventuais],
       itens_materiais: itensMateriais,
       anexos: anexosUrls,
       valor_total: valorTotal,
@@ -352,7 +355,7 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
       toast({ title: "Selecione a Categoria do orçamento", variant: "destructive" });
       return;
     }
-    if (itensSco.length === 0 && itensMateriais.length === 0) {
+    if (itensSco.length === 0 && itensMateriais.length === 0 && itensEventuais.length === 0) {
       toast({ title: "Adicione pelo menos um item ao orçamento", variant: "destructive" });
       return;
     }
@@ -364,7 +367,7 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
       cliente_id: solicitacao?.clienteId || "",
       cliente_nome: solicitacao?.clienteNome || "",
       categoria,
-      itens_sco: itensSco,
+      itens_sco: [...itensSco, ...itensEventuais],
       itens_materiais: itensMateriais,
       anexos: anexosUrls,
       valor_total: valorTotal,
@@ -512,7 +515,7 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
             </TabsTrigger>
             <TabsTrigger value="sco" className="whitespace-nowrap text-xs sm:text-sm">Itens SCO ({itensSco.length})</TabsTrigger>
             <TabsTrigger value="materiais" className="whitespace-nowrap text-xs sm:text-sm">Materiais ({itensMateriais.length})</TabsTrigger>
-            <TabsTrigger value="eventuais" className="whitespace-nowrap text-xs sm:text-sm">Serv. Eventuais</TabsTrigger>
+            <TabsTrigger value="eventuais" className="whitespace-nowrap text-xs sm:text-sm">Serv. Eventuais ({itensEventuais.length})</TabsTrigger>
             <TabsTrigger value="memoria" className="whitespace-nowrap text-xs sm:text-sm">Memória de Cálculo ({memoriaCalculo.length})</TabsTrigger>
             <TabsTrigger value="anexos" className="whitespace-nowrap text-xs sm:text-sm">Anexos ({anexos.length}/3)</TabsTrigger>
           </TabsList>
@@ -711,7 +714,7 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
           </TabsContent>
 
           <TabsContent value="eventuais" className="space-y-3">
-            <ServicosEventuaisTab clienteId={solicitacao?.clienteId || existingOrcamento?.clienteId || ""} />
+            <ServicosEventuaisTab clienteId={solicitacao?.clienteId || existingOrcamento?.clienteId || ""} selecionados={itensEventuais} onChange={setItensEventuais} readOnly={isReadOnly} />
           </TabsContent>
 
           {/* Memória de Cálculo Tab */}

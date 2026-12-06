@@ -1,5 +1,6 @@
 import { useState, useMemo, useCallback, useRef, useEffect, type ReactNode } from "react"; // OS page
 import GradeRequerFiltro from "@/components/GradeRequerFiltro";
+import CongelarPrimeiraColuna, { useCongelarPrimeiraColuna } from "@/components/CongelarPrimeiraColuna";
 import { ensureLoadGate, setLoadGate, clearLoadGate } from "@/lib/providerGate";
 import { loadPersistedFilters, usePersistFilters } from "@/lib/persistedFilters";
 import { useColumnOrder } from "@/hooks/useColumnOrder";
@@ -261,6 +262,7 @@ export default function OrdensServicoPage() {
     }
   };
   const [cancelMotivo, setCancelMotivo] = useState("");
+  const { congelada, setCongelada } = useCongelarPrimeiraColuna("os");
   const [cancelStep, setCancelStep] = useState<1 | 2 | 3>(1);
   const [cancelSenha, setCancelSenha] = useState("");
   const [cancelLoading, setCancelLoading] = useState(false);
@@ -1617,10 +1619,11 @@ export default function OrdensServicoPage() {
       )}
 
       {/* Table */}
+      <CongelarPrimeiraColuna id="os-congelar-coluna" checked={congelada} onChange={setCongelada} />
       {temFiltroOs ? (
       <Card>
         <CardContent className="p-0">
-          <Table>
+          <Table className={congelada ? "grade-primeira-coluna-congelada" : undefined}>
             <TableHeader>
               <SortableHeaderRow order={colOrder} onReorder={setColOrder}>
                <TableRow className="hover:bg-table-header/85">
@@ -1728,6 +1731,7 @@ export default function OrdensServicoPage() {
                 return (
                   <TableRow
                     key={os.id}
+                    data-state={selectedIds.has(os.id) ? "selected" : undefined}
                     className={
                       selectedIds.has(os.id)
                         ? "bg-accent"

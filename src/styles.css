@@ -287,6 +287,36 @@
   width: 100%;
 }
 
+/* Freeze the selection column and the first displayed data column together. */
+.grade-primeira-coluna-congelada > :is(thead, tbody) > tr > :is(th, td):nth-child(-n+2):not([colspan]) {
+  position: sticky;
+  left: 0;
+  z-index: 2;
+  background-color: var(--color-card);
+}
+.grade-primeira-coluna-congelada > :is(thead, tbody) > tr > :is(th, td):first-child:not([colspan]) {
+  width: 3rem;
+  min-width: 3rem;
+  max-width: 3rem;
+  padding-left: 1rem;
+  padding-right: 1rem;
+}
+.grade-primeira-coluna-congelada > :is(thead, tbody) > tr > :is(th, td):nth-child(2):not([colspan]) {
+  left: 3rem;
+  border-right: 1px solid var(--color-border);
+}
+.grade-primeira-coluna-congelada > tbody > tr:nth-child(even) > td:nth-child(-n+2):not([colspan]),
+.grade-primeira-coluna-congelada > tbody > tr:hover > td:nth-child(-n+2):not([colspan]) {
+  background-color: var(--color-muted);
+}
+.grade-primeira-coluna-congelada > tbody > tr[data-state=selected] > td:nth-child(-n+2):not([colspan]) {
+  background-color: var(--color-accent);
+}
+.grade-primeira-coluna-congelada > thead > tr > th:nth-child(-n+2):not([colspan]) {
+  z-index: 3;
+  background-color: var(--color-table-header);
+}
+
 @media (min-width: 64rem) {
   .login-card {
     width: min(70rem, calc(100vw - 3rem));

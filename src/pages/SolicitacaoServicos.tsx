@@ -2,6 +2,7 @@ import { useState, useMemo, useRef, useEffect, type ReactNode } from "react";
 import TomadorSelect from "@/components/financeiro/TomadorSelect";
 import ProgramacaoSolicitacao from "@/components/ProgramacaoSolicitacao";
 import AlertaSonoroSolicitacoes from "@/components/AlertaSonoroSolicitacoes";
+import CongelarPrimeiraColuna, { useCongelarPrimeiraColuna } from "@/components/CongelarPrimeiraColuna";
 import { programacaoSolicitacao } from "@/lib/programacaoSolicitacao";
 import BuscaSelect from "@/components/BuscaSelect";
 import GradeRequerFiltro from "@/components/GradeRequerFiltro";
@@ -184,6 +185,7 @@ export default function SolicitacaoServicosPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+  const { congelada, setCongelada } = useCongelarPrimeiraColuna("ss");
   const [batchPrinting, setBatchPrinting] = useState(false);
   const [imagens, setImagens] = useState<{ file?: File; url: string }[]>([]);
   const [uploading, setUploading] = useState(false);
@@ -1491,9 +1493,10 @@ export default function SolicitacaoServicosPage() {
       )}
 
       {/* Table */}
+      <CongelarPrimeiraColuna id="ss-congelar-coluna" checked={congelada} onChange={setCongelada} />
       {temFiltroSs ? (<>
       <div className="border rounded-lg">
-        <Table>
+        <Table className={congelada ? "grade-primeira-coluna-congelada" : undefined}>
           <TableHeader>
             <SortableHeaderRow order={colOrder} onReorder={setColOrder}>
               <TableRow className="hover:bg-table-header/85">
@@ -1635,7 +1638,7 @@ export default function SolicitacaoServicosPage() {
                 },
               };
               return (
-              <TableRow key={s.id} className={selectedIds.has(s.id) ? "bg-accent/50" : (idx % 2 === 1 ? "bg-gray-200/60 hover:bg-gray-200/80" : "bg-white hover:bg-gray-100/60")}>
+              <TableRow key={s.id} data-state={selectedIds.has(s.id) ? "selected" : undefined} className={selectedIds.has(s.id) ? "bg-accent/50" : (idx % 2 === 1 ? "bg-gray-200/60 hover:bg-gray-200/80" : "bg-white hover:bg-gray-100/60")}>
                 <TableCell className="text-center">
                   <Checkbox
                     checked={selectedIds.has(s.id)}

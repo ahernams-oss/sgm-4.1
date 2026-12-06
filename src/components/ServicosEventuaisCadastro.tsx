@@ -16,6 +16,7 @@ import { AlertDialog, AlertDialogContent, AlertDialogHeader, AlertDialogTitle, A
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { contratoEventualValido, numeroEventual, servicoEventualSchema, valoresEventuais } from "@/lib/servicosEventuais";
 import type { Database } from "@/integrations/supabase/types";
+import ServicosEventuaisPlanilha from "@/components/ServicosEventuaisPlanilha";
 
 type Linha = Database["public"]["Tables"]["servicos_eventuais"]["Row"];
 const vazio = { grupo: "", subgrupo: "", item: "", discriminacao: "", unidade: "", quantidade: "", preco_unitario: "", citl_percentual: "", referencia: "" };
@@ -96,7 +97,10 @@ export default function ServicosEventuaisCadastro() {
       {!vinculo ? <p className="text-sm text-muted-foreground">Selecione um cliente e contrato.</p> : <>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="relative w-full sm:max-w-lg"><Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" /><Input aria-label="Buscar serviços eventuais" className="pl-9" placeholder="Buscar por item, grupo, discriminação ou referência..." value={busca} onChange={e => { setBusca(e.target.value); setPagina(1); }} /></div>
-          {tem("sco.criar") && <Button onClick={() => editar()}><Plus className="mr-2 h-4 w-4" />Novo item</Button>}
+          <div className="flex flex-wrap gap-2">
+            <ServicosEventuaisPlanilha key={`${clienteId}:${contratoId}`} clienteId={clienteId} contratoId={contratoId} nomeCliente={cliente?.nome ?? ""} numeroContrato={contratos.find(c => c.id === contratoId)?.numero ?? ""} existentes={linhas.map(l => l.item)} podeImportar={tem("sco.criar")} carregando={isFetching || !!error} />
+            {tem("sco.criar") && <Button onClick={() => editar()}><Plus className="mr-2 h-4 w-4" />Novo item</Button>}
+          </div>
         </div>
         <div className="flex flex-wrap gap-x-8 gap-y-3 border-b border-border pb-4 text-sm"><span><strong>{filtradas.length}</strong> itens</span><span>Total sem CITL: <strong>{moeda(totais.sem)}</strong></span><span>Total com CITL: <strong>{moeda(totais.com)}</strong></span></div>
         {error ? <div role="alert" className="flex items-center gap-3 text-destructive">Não foi possível carregar os serviços.<Button variant="outline" onClick={() => void refetch()}>Tentar novamente</Button></div> : isFetching && !linhas.length ? <p role="status">Carregando serviços...</p> : <div className="overflow-x-auto"><Table className="min-w-[1350px]"><TableHeader><TableRow>{["Item", "Discriminação", "Unidade", "Quantidade", "Preço unitário", "CITL (%)", "Unitário com CITL", "Total sem CITL", "Total com CITL", "Referência", "Ações"].map(t => <TableHead key={t} className="whitespace-nowrap">{t}</TableHead>)}</TableRow></TableHeader><TableBody>

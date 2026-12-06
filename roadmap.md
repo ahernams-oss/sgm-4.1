@@ -1,4 +1,5 @@
 # Tarefas
+- [x] Criar planilha modelo e importação de Serviços Eventuais com conferência, vínculo ao cliente/contrato selecionado e preservação de itens existentes. Treze testes passaram; download Excel e confirmação conferidos com dados simulados, sem gravação real; não testei com login.
 - [x] Acrescentar relatório Estrutura — Setores por Pavimento em PDF/Excel, com hierarquia Cliente/Local/Pavimento/Setores e subtotal por pavimento, preservando relatórios existentes e escopo de clientes.
 - [x] Liberação automática de clientes atuais e futuros para Diretor Geral Lasant, com decisão no banco e atualização dos filtros da sessão; demais cargos seguem a seleção, sem alterar permissões de módulos. Nove testes e conferência de privilégios passaram; não testei com login.
 - [x] Enviar cartão da campanha por WhatsApp individual ou em lote para funcionários selecionados, usando somente telefone WhatsApp da ficha, com confirmação, interrupção e resultado por cartão; oito testes e PDF individual conferidos, sem envio real e sem teste com login.

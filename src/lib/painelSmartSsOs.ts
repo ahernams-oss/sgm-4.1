@@ -1,3 +1,5 @@
+export const INTERVALO_ATUALIZACAO_PAINEL_MS = 600_000;
+
 export type RegistroPainel = {
   id: string; origem: "SS" | "OS"; numero: number; situacao: string;
   descricao: string; local: string; pavimento: string; setor: string;

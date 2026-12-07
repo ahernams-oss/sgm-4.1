@@ -1,8 +1,11 @@
 import { describe, it, expect } from "vitest";
-import { etapaPainel, resumirPainel, filtrarPainel, type RegistroPainel } from "./painelSmartSsOs";
+import { INTERVALO_ATUALIZACAO_PAINEL_MS, etapaPainel, resumirPainel, filtrarPainel, type RegistroPainel } from "./painelSmartSsOs";
 import { temPermissaoNoModulo } from "./permissoes";
 const item = (origem: "SS" | "OS", situacao: string, numero = 1): RegistroPainel => ({ id: `${origem}${numero}`, origem, situacao, numero, descricao: "Inspeção elétrica", local: "Palácio", pavimento: "Térreo", setor: "Sala", prioridade: "Normal", data: "2026-12-06" });
 describe("Painel SMART somente acompanhamento", () => {
+  it("atualiza automaticamente a cada 600 segundos", () => {
+    expect(INTERVALO_ATUALIZACAO_PAINEL_MS).toBe(600 * 1000);
+  });
   it("exige perfil inclusive para Diretor Geral e não reutiliza dashboard", () => {
     expect(temPermissaoNoModulo(true, {}, "painel_smart_ssos", "Diretor Geral Lasant")).toBe(false);
     expect(temPermissaoNoModulo(false, { dashboard_ssos: true }, "painel_smart_ssos")).toBe(false);

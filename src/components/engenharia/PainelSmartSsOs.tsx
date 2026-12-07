@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { carregarPainelSmart } from "@/lib/painelSmartSsOs.functions";
-import { resumirPainel, filtrarPainel, etapaPainel, type RegistroPainel } from "@/lib/painelSmartSsOs";
+import { INTERVALO_ATUALIZACAO_PAINEL_MS, resumirPainel, filtrarPainel, etapaPainel, type RegistroPainel } from "@/lib/painelSmartSsOs";
 import { cn } from "@/lib/utils";
 
 const api = getRouteApi("/engenharia/painel-smart-ssos");
@@ -76,7 +76,7 @@ export default function PainelSmartSsOs() {
     queryKey: ["painel-smart-ssos", usuarioLogado?.id, cliente?.id],
     queryFn: () => carregar({ data: { cliente: cliente!.id } }),
     enabled: autorizado && !!cliente,
-    staleTime: 15_000, refetchInterval: automatico ? 30_000 : false, refetchIntervalInBackground: false,
+    staleTime: 15_000, refetchInterval: automatico ? INTERVALO_ATUALIZACAO_PAINEL_MS : false, refetchIntervalInBackground: false,
   });
   useEffect(() => {
     const atualizar = () => setAgora(new Date().toLocaleTimeString("pt-BR"));
@@ -96,7 +96,7 @@ export default function PainelSmartSsOs() {
     <header className="painel-smart-bloco grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4 p-4 lg:flex">
       <div className="flex min-w-0 flex-1 items-center gap-3"><span className="rounded-xl bg-primary/20 p-3 text-primary"><Activity /></span><div className="min-w-0"><h1 className="text-lg font-bold">Painel SMART SS / OS</h1><p className="mt-1 flex items-center gap-1 text-xs text-muted-foreground"><ShieldCheck className="h-3 w-3" />Somente acompanhamento</p></div></div>
       <div className="hidden min-w-0 flex-1 lg:block"><p className="text-[10px] font-semibold tracking-widest text-muted-foreground">CLIENTE EM FOCO</p><p className="mt-1 line-clamp-2 text-sm font-bold">{cliente?.nome || "Selecione um cliente"}</p></div>
-      <div className="text-right"><time className="text-xl font-bold tabular-nums">{agora || "—"}</time><p className="text-[10px] text-muted-foreground">{automatico ? "Atualização a cada 30s" : "Atualização pausada"}</p></div>
+      <div className="text-right"><time className="text-xl font-bold tabular-nums">{agora || "—"}</time><p className="text-[10px] text-muted-foreground">{automatico ? `Atualização a cada ${INTERVALO_ATUALIZACAO_PAINEL_MS / 1000}s` : "Atualização pausada"}</p></div>
       <div className="col-span-2 flex justify-end gap-2 lg:col-span-1">
         <Button size="icon" variant="outline" aria-label={automatico ? "Pausar atualização" : "Retomar atualização"} onClick={() => setAutomatico(v => !v)}>{automatico ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}</Button>
         <Button size="icon" variant="outline" aria-label="Atualizar painel" disabled={!cliente || query.isFetching} onClick={() => void query.refetch()}><RefreshCw className={cn("h-4 w-4", query.isFetching && "animate-spin")} /></Button>

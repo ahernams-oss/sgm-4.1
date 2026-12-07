@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectTrigger, SelectValue, SelectContent, SelectItem } from "@/components/ui/select";
 import { carregarPainelSmart } from "@/lib/painelSmartSsOs.functions";
-import { INTERVALO_ATUALIZACAO_PAINEL_MS, resumirPainel, filtrarPainel, etapaPainel, type RegistroPainel } from "@/lib/painelSmartSsOs";
+import { agruparCartoesPainel, INTERVALO_ATUALIZACAO_PAINEL_MS, resumirPainel, filtrarPainel, etapaPainel, type RegistroPainel } from "@/lib/painelSmartSsOs";
 import { cn } from "@/lib/utils";
 
 const api = getRouteApi("/engenharia/painel-smart-ssos");
@@ -24,6 +24,7 @@ export function PainelSmartConteudo({ registros, busca, tipo, etapa, pagina, onP
   const encontrados = filtrarPainel(registros, tipo, etapa, busca);
   const paginas = Math.max(1, Math.ceil(encontrados.length / 20));
   const atual = Math.min(pagina, paginas);
+  const visiveis = encontrados.slice((atual - 1) * 20, atual * 20);
   return <>
     <div className="painel-smart-indicadores grid gap-4 lg:grid-cols-2">
       {(["SS", "OS"] as const).map(origem => <section key={origem} className={cn("painel-smart-bloco", origem === "OS" && "painel-smart-os")}>
@@ -47,12 +48,21 @@ export function PainelSmartConteudo({ registros, busca, tipo, etapa, pagina, onP
         <Button variant="outline" size="sm" onClick={() => onFiltro("Todos", "Todas")}>Todas as etapas</Button>
       </div>
       {encontrados.length === 0 ? <p className="py-8 text-center text-muted-foreground">Nenhum registro nos filtros selecionados.</p>
-        : <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">{encontrados.slice((atual - 1) * 20, atual * 20).map(r => <article key={`${r.origem}:${r.id}`} className="rounded-xl border border-border bg-background/50 p-4">
+        : <div className="grid items-start gap-4 lg:grid-cols-2">{(["SS", "OS"] as const).map(origem => <section key={origem} aria-label={origem === "SS" ? "Cartões SS" : "Cartões OS"} className={cn("min-w-0 rounded-xl border border-border p-3 sm:p-4", origem === "OS" && "painel-smart-os")}>
+          <header className="mb-4 flex items-center gap-2 border-b border-border pb-3 text-primary">
+            {origem === "SS" ? <ClipboardList className="h-5 w-5 shrink-0" /> : <Wrench className="h-5 w-5 shrink-0" />}
+            <h3 className="min-w-0 flex-1 font-bold">{origem === "SS" ? "SS — Solicitações de Serviço" : "OS — Ordens de Serviço"}</h3>
+            <span className="text-sm tabular-nums">{visiveis.filter(r => r.origem === origem).length} nesta página</span>
+          </header>
+          {agruparCartoesPainel(visiveis, origem).length === 0 ? <p className="py-6 text-sm text-muted-foreground">Nenhum cartão de {origem} nesta página.</p> : agruparCartoesPainel(visiveis, origem).map(grupo => <section key={grupo.etapa} aria-label={`${origem} — ${grupo.etapa}`} className="mb-4 last:mb-0">
+            <h4 className="mb-3 flex items-center justify-between gap-2 rounded-lg bg-primary/10 px-3 py-2 text-sm font-semibold text-primary"><span>{grupo.etapa}</span><span className="tabular-nums">{grupo.registros.length}</span></h4>
+            <div className="grid gap-3">{grupo.registros.map(r => <article key={`${r.origem}:${r.id}`} className="min-w-0 rounded-xl border border-border bg-background/50 p-4">
           <div className="flex items-start justify-between gap-3"><span className="text-lg font-bold text-primary">{r.origem} {r.numero}</span><span className="rounded-md bg-primary/15 px-2 py-1 text-xs text-primary">{etapaPainel(r)}</span></div>
           <p className="mt-3 line-clamp-3 text-sm font-medium">{r.descricao || "Sem descrição"}</p>
           <p className="mt-3 flex items-start gap-1 text-xs text-muted-foreground"><MapPin className="h-4 w-4 shrink-0" />{[r.local, r.pavimento, r.setor].filter(Boolean).join(" · ") || "Local não informado"}</p>
           <div className="mt-3 flex items-center justify-between gap-2 text-xs text-muted-foreground"><span>{r.prioridade || "Sem prioridade"}</span><span>{r.data.slice(0, 10).split("-").reverse().join("/")}</span></div>
-        </article>)}</div>}
+        </article>)}</div></section>)}
+        </section>)}</div>}
       <footer className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-muted-foreground">
         <span>Página {atual} de {paginas} · máximo de 20 registros</span>
         <div className="flex gap-2"><Button variant="outline" size="sm" disabled={atual <= 1} onClick={() => onPagina(atual - 1)}>Anterior</Button><Button variant="outline" size="sm" disabled={atual >= paginas} onClick={() => onPagina(atual + 1)}>Próxima</Button></div>

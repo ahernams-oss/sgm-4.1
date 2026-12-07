@@ -1,4 +1,5 @@
 # Tarefas
+- [x] Cartões SMART separados em SS à esquerda e OS à direita, agrupados por status; filtros, paginação de 20 e celular conferidos com dados simulados. Cinco testes passaram; não testei com login.
 - [x] Botão Sair e Expandir/Recolher conferidos no navegador com dados simulados, tanto em tela cheia nativa quanto com bloqueio de permissão; não testei com login.
 - [x] Adaptar Painel SMART para modo TV 43 polegadas Full HD, indicadores ampliados e sem rolagem, preservando atualização e acesso. Entrada/saída e encaixe 1920 × 1080 conferidos com dados simulados; não testei com login nem em TV física.
 - [x] Criar Painel SMART SS / OS somente para acompanhamento, com cliente, etapas reais, cartões de até 20 por página, atualização pausável e autorização explícita pelo perfil. 22 testes passaram; computador e celular conferidos com dados simulados; não testei com login.

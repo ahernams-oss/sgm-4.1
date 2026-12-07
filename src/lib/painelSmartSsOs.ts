@@ -19,6 +19,10 @@ export function resumirPainel(registros: RegistroPainel[], origem: "SS" | "OS") 
   const etapas = [...new Set([...(origem === "SS" ? ETAPAS_SS : ETAPAS_OS), ...lista.map(etapaPainel)])];
   return etapas.map(etapa => ({ etapa, total: lista.filter(r => etapaPainel(r) === etapa).length }));
 }
+export function agruparCartoesPainel(registros: RegistroPainel[], origem: "SS" | "OS") {
+  return resumirPainel(registros, origem).filter(e => e.total > 0)
+    .map(e => ({ etapa: e.etapa, registros: registros.filter(r => r.origem === origem && etapaPainel(r) === e.etapa) }));
+}
 export function filtrarPainel(registros: RegistroPainel[], tipo: string, etapa: string, busca: string) {
   const termo = normalizarPainel(busca);
   return registros.filter(r => (tipo === "Todos" || r.origem === tipo)

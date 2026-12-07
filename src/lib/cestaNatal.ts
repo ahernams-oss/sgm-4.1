@@ -84,7 +84,7 @@ export async function criarPdfCartoesCesta(cartoes: CartaoCesta[], campanha: str
       ty += 5 + linhas.length * 4.2 + 2;
     }
     pdf.setFont("helvetica", "normal"); pdf.setFontSize(6); pdf.setTextColor(80);
-    pdf.text("Após esta data, gere um novo cartão. Horário de Brasília.", x + W / 2, y + H - 5, { align: "center" });
+    pdf.text("Após esta data, gere um novo cartão. Horário de Brasília.", x + W / 2, y + H - 2, { align: "center" });
   }
   return pdf;
 }

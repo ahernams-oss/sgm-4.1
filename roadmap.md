@@ -1,4 +1,5 @@
 # Tarefas
+- [x] Adaptar Painel SMART para modo TV 43 polegadas Full HD, indicadores ampliados e sem rolagem, preservando atualização e acesso. Entrada/saída e encaixe 1920 × 1080 conferidos com dados simulados; não testei com login nem em TV física.
 - [x] Criar Painel SMART SS / OS somente para acompanhamento, com cliente, etapas reais, cartões de até 20 por página, atualização pausável e autorização explícita pelo perfil. 22 testes passaram; computador e celular conferidos com dados simulados; não testei com login.
 - [x] Criar planilha modelo e importação de Serviços Eventuais com conferência, vínculo ao cliente/contrato selecionado e preservação de itens existentes. Treze testes passaram; download Excel e confirmação conferidos com dados simulados, sem gravação real; não testei com login.
 - [x] Acrescentar relatório Estrutura — Setores por Pavimento em PDF/Excel, com hierarquia Cliente/Local/Pavimento/Setores e subtotal por pavimento, preservando relatórios existentes e escopo de clientes.

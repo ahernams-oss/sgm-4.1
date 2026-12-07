@@ -25,6 +25,49 @@
 }
 .painel-smart-os { --primary: 170 78% 58%; }
 
+/* TV is an explicit presentation mode; normal desktop/mobile remain unchanged. */
+.painel-smart-tv {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  height: 100dvh;
+  min-height: 0;
+  overflow: auto;
+  border-radius: 0;
+  padding: 24px;
+}
+.painel-smart-tv > header { min-height: 120px; padding: 24px; }
+.painel-smart-tv h1 { font-size: 28px; }
+.painel-smart-tv > header p { font-size: 16px; }
+.painel-smart-tv > header time { font-size: 36px; }
+.painel-smart-tv > header .line-clamp-2 { font-size: 22px; }
+.painel-smart-tv .painel-smart-atualizacao { font-size: 16px; }
+.painel-smart-tv .painel-smart-indicadores { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.painel-smart-tv .painel-smart-indicadores > section { min-width: 0; }
+.painel-smart-tv .painel-smart-indicadores header { padding: 22px; }
+.painel-smart-tv .painel-smart-indicadores h2 { font-size: 24px; }
+.painel-smart-tv .painel-smart-indicadores header > span:last-child { font-size: 52px; }
+.painel-smart-tv .painel-smart-indicadores section > div {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  padding: 20px;
+  gap: 14px;
+}
+.painel-smart-tv .painel-smart-indicadores button {
+  min-height: 150px;
+  padding: 18px;
+  cursor: default;
+}
+.painel-smart-tv .painel-smart-indicadores button > span:first-child {
+  font-size: 20px;
+  line-height: 1.25;
+  min-height: 50px;
+  color: hsl(var(--foreground));
+}
+.painel-smart-tv .painel-smart-indicadores button > span:last-child { font-size: 48px; line-height: 1.1; }
+@media (max-width: 1279px) {
+  .painel-smart-tv .painel-smart-indicadores { grid-template-columns: 1fr; }
+}
+
 @theme inline {
   --font-sans: Inter, system-ui, sans-serif;
 

@@ -59,7 +59,7 @@ const TIPOS: { value: TipoRelatorio; label: string; desc: string }[] = [
   { value: "fechamento_local", label: "Fechamento (Validadas) por Local", desc: "OSs Validadas segmentadas por Local, com resumo dos tipos de OS e gráfico ao final de cada local." },
   { value: "fechamento_categoria", label: "Fechamento por Categoria", desc: "Apenas OSs Validadas, agrupadas por categoria com Nº OS, Setor, Valor e Valor com BDI, totais e gráficos." },
   { value: "fechamento_faturadas", label: "Fechamento (Faturadas)", desc: "Apenas OSs Faturadas — OS, Unidade, Categoria e Valor, com totais e gráfico por categoria (período pela Data de Faturamento)." },
-  { value: "fechamento_faturadas_local", label: "Fechamento (Faturadas) por Local", desc: "OSs Faturadas segmentadas por Local, com resumo dos tipos de OS e gráfico ao final de cada local (período pela Data de Faturamento)." },
+  { value: "fechamento_faturadas_local", label: "Fechamento (Faturadas) por Local", desc: "OSs Faturadas segmentadas por Local, com resumo dos tipos de OS e gráficos de valores por categoria em cada local e no consolidado geral (período pela Data de Faturamento)." },
   { value: "analitico", label: "Analítico (detalhado)", desc: "Lista completa de OSs com nº, cliente, situação, prioridade, datas e descrição." },
   { value: "analitico_categoria", label: "Analítico por Categoria de Serviço", desc: "OSs agrupadas por categoria de serviço, com detalhes, totais e gráfico por categoria." },
   { value: "analitico_local", label: "Analítico por Local", desc: "OSs agrupadas por local, com gráfico das categorias de cada local e gráfico consolidado por categoria ao final." },
@@ -1026,6 +1026,9 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
     const locais = Array.from(locMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
     const totalGeral = ordensFiltradas.reduce((s, o) => s + calcularValorTotalOS(o), 0);
 
+    const categoriasFechamento = (list: OrdemServico[]) =>
+      agruparPorCategoria(list, calcularValorTotalOS).sort((a, b) => b.valor - a.valor);
+
     const tiposDoLocal = (list: OrdemServico[]) => {
       const m = new Map<string, { qtd: number; valor: number }>();
       list.forEach(o => {
@@ -1062,6 +1065,18 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
       const wsR = (await getXLSX()).utils.json_to_sheet(resumo);
       wsR["!cols"] = [{ wch: 30 }, { wch: 24 }, { wch: 8 }, { wch: 14 }];
       (await getXLSX()).utils.book_append_sheet(wb, wsR, "Tipos por Local");
+      if (faturadasLoc) {
+        const XLSX = await getXLSX();
+        const porCategoria = (list: OrdemServico[]) => categoriasFechamento(list).map(c => ({
+          "Categoria": c.nome, "Qtd OS": c.qtd, "Valor com BDI": Number(c.valor.toFixed(2)),
+        }));
+        const wsC = XLSX.utils.json_to_sheet(porCategoria(ordensFiltradas));
+        wsC["!cols"] = [{ wch: 55 }, { wch: 10 }, { wch: 20 }];
+        XLSX.utils.book_append_sheet(wb, wsC, "Categorias Geral");
+        const wsL = XLSX.utils.json_to_sheet(locais.flatMap(([loc, list]) => porCategoria(list).map(c => ({ Local: loc, ...c }))));
+        wsL["!cols"] = [{ wch: 40 }, { wch: 55 }, { wch: 10 }, { wch: 20 }];
+        XLSX.utils.book_append_sheet(wb, wsL, "Categorias por Local");
+      }
       (await getXLSX()).writeFile(wb, `${fileBaseLoc}.xlsx`, { compression: true });
       toast.success("Excel gerado!");
       onOpenChange(false);
@@ -1070,6 +1085,46 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
 
     const doc = new (await getJsPDF())({ compress: true, orientation: orientacao, unit: "mm", format: "a4" });
     const pw = doc.internal.pageSize.getWidth();
+
+    const inserirCategoriasFechamento = async (list: OrdemServico[], local?: string) => {
+      const categorias = categoriasFechamento(list);
+      const total = categorias.reduce((s, c) => s + c.valor, 0);
+      for (let inicio = 0; inicio < categorias.length; inicio += 8) {
+        const bloco = categorias.slice(inicio, inicio + 8);
+        doc.addPage();
+        const y = addHeader(doc, local ? "Categorias por Local" : "Consolidado Geral por Categoria",
+          `${local || clienteNome} — ${list.length} OS — Total com BDI: ${fmtBRL(total)}`,
+          `Período: ${dataIni} a ${dataFimStr} | Categorias ${inicio + 1} a ${inicio + bloco.length} de ${categorias.length}`);
+        (await getAutoTable())(doc, {
+          startY: y,
+          head: [["Categoria", "Qtd OS", "Valor com BDI", "% do valor"]],
+          body: bloco.map((c, i) => [`${inicio + i + 1}. ${c.nome}`, String(c.qtd), fmtBRL(c.valor), total !== 0 ? `${(c.valor * 100 / total).toFixed(2)}%` : "—"]),
+          styles: { fontSize: 8, cellPadding: 2 },
+          headStyles: { fillColor: [30, 58, 107], textColor: 255 },
+          columnStyles: { 1: { halign: "center", cellWidth: 18 }, 2: { halign: "right", cellWidth: 35 }, 3: { halign: "right", cellWidth: 24 } },
+        });
+        let chartY = (doc as any).lastAutoTable.finalY + 12;
+        if (chartY + bloco.length * 12 + 12 > doc.internal.pageSize.getHeight() - 18) {
+          doc.addPage();
+          chartY = addHeader(doc, "Valores por Categoria", local || "Consolidado Geral", "Valores com o BDI salvo em cada O.S.");
+        }
+        doc.setFontSize(10); doc.setFont("helvetica", "bold"); doc.setTextColor(30, 30, 30);
+        doc.text("Gráfico — Valor por categoria (R$, com BDI)", 14, chartY);
+        const largura = pw - 80;
+        const max = Math.max(1, ...categorias.map(c => Math.abs(c.valor)));
+        bloco.forEach((c, i) => {
+          const posY = chartY + 7 + i * 12;
+          doc.setFontSize(8); doc.setFont("helvetica", "normal");
+          doc.text(`${inicio + i + 1}`, 14, posY + 4);
+          doc.setFillColor(...hexToRgb(PIE_COLORS[(inicio + i) % PIE_COLORS.length]));
+          doc.rect(24, posY, Math.abs(c.valor) / max * largura, 6, "F");
+          doc.setTextColor(30, 30, 30);
+          doc.text(fmtBRL(c.valor), pw - 14, posY + 4, { align: "right" });
+        });
+        doc.setFontSize(8);
+        doc.text("Barras na ordem das categorias da tabela acima; valores negativos identificados pelo sinal.", 14, chartY + 10 + bloco.length * 12);
+      }
+    };
 
     if (empresa?.logoUrl) {
       const logo = await loadImg(empresa.logoUrl);
@@ -1163,8 +1218,10 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
       const imgH = (imgW * 520) / 900;
       if (y2 + imgH > ph - 18) { doc.addPage(); y2 = 18; }
       try { doc.addImage(chart, "PNG", (pw - imgW) / 2, y2, imgW, imgH); } catch {}
+      if (faturadasLoc) await inserirCategoriasFechamento(list, loc);
     }
 
+    if (faturadasLoc) await inserirCategoriasFechamento(ordensFiltradas);
     addFooter(doc);
     await adicionarCapaELaminaOS(doc, capaInfo());
     doc.save(`${fileBaseLoc}.pdf`);

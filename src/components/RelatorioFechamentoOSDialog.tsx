@@ -1098,31 +1098,39 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
         (await getAutoTable())(doc, {
           startY: y,
           head: [["Categoria", "Qtd OS", "Valor com BDI", "% do valor"]],
-          body: bloco.map((c, i) => [`${inicio + i + 1}. ${c.nome}`, String(c.qtd), fmtBRL(c.valor), total !== 0 ? `${(c.valor * 100 / total).toFixed(2)}%` : "—"]),
+          body: bloco.map(c => [c.nome, String(c.qtd), fmtBRL(c.valor), total !== 0 ? `${(c.valor * 100 / total).toFixed(2)}%` : "—"]),
           styles: { fontSize: 8, cellPadding: 2 },
           headStyles: { fillColor: [30, 58, 107], textColor: 255 },
           columnStyles: { 1: { halign: "center", cellWidth: 18 }, 2: { halign: "right", cellWidth: 35 }, 3: { halign: "right", cellWidth: 24 } },
         });
         let chartY = (doc as any).lastAutoTable.finalY + 12;
-        if (chartY + bloco.length * 12 + 12 > doc.internal.pageSize.getHeight() - 18) {
+        doc.setFontSize(8); doc.setFont("helvetica", "normal");
+        const rotulos = bloco.map(c => doc.splitTextToSize(c.nome, pw - 28) as string[]);
+        const alturas = rotulos.map(linhas => linhas.length * 4 + 12);
+        if (chartY + alturas.reduce((s, h) => s + h, 0) + 14 > doc.internal.pageSize.getHeight() - 18) {
           doc.addPage();
           chartY = addHeader(doc, "Valores por Categoria", local || "Consolidado Geral", "Valores com o BDI salvo em cada O.S.");
         }
         doc.setFontSize(10); doc.setFont("helvetica", "bold"); doc.setTextColor(30, 30, 30);
         doc.text("Gráfico — Valor por categoria (R$, com BDI)", 14, chartY);
-        const largura = pw - 80;
+        const largura = pw - 70;
         const max = Math.max(1, ...categorias.map(c => Math.abs(c.valor)));
+        let posY = chartY + 7;
         bloco.forEach((c, i) => {
-          const posY = chartY + 7 + i * 12;
+          if (posY + alturas[i] > doc.internal.pageSize.getHeight() - 18) {
+            doc.addPage();
+            posY = addHeader(doc, "Valores por Categoria", local || "Consolidado Geral", "Continuação — valores com BDI");
+          }
           doc.setFontSize(8); doc.setFont("helvetica", "normal");
-          doc.text(`${inicio + i + 1}`, 14, posY + 4);
-          doc.setFillColor(...hexToRgb(PIE_COLORS[(inicio + i) % PIE_COLORS.length]));
-          doc.rect(24, posY, Math.abs(c.valor) / max * largura, 6, "F");
           doc.setTextColor(30, 30, 30);
-          doc.text(fmtBRL(c.valor), pw - 14, posY + 4, { align: "right" });
+          doc.text(rotulos[i], 14, posY + 3);
+          const barraY = posY + rotulos[i].length * 4 + 2;
+          doc.setFillColor(...hexToRgb(PIE_COLORS[(inicio + i) % PIE_COLORS.length]));
+          doc.rect(14, barraY, Math.abs(c.valor) / max * largura, 6, "F");
+          doc.setTextColor(30, 30, 30);
+          doc.text(fmtBRL(c.valor), pw - 14, barraY + 4, { align: "right" });
+          posY += alturas[i];
         });
-        doc.setFontSize(8);
-        doc.text("Barras na ordem das categorias da tabela acima; valores negativos identificados pelo sinal.", 14, chartY + 10 + bloco.length * 12);
       }
     };
 

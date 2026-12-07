@@ -182,7 +182,7 @@ export default function ProntuarioEpis() {
       a.href = URL.createObjectURL(blob);
       a.download = nome;
       a.click();
-      URL.revokeObjectURL(a.href);
+      window.setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     } catch {
       toast.error("Falha ao baixar a foto.");
     }

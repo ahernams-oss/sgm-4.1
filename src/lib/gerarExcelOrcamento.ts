@@ -210,5 +210,5 @@ export async function gerarExcelOrcamento(orc: Orcamento, empresa?: Empresa) {
   a.href = url;
   a.download = `Orcamento_${orc.numero}_SS${orc.solicitacaoNumero}.xlsx`;
   a.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 30000);
 }

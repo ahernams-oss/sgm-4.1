@@ -118,5 +118,5 @@ export async function gerarWordDuda(report: ReportData) {
   a.href = url;
   a.download = `${report.titulo.replace(/\s+/g, "_").toLowerCase()}.docx`;
   a.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 30000);
 }

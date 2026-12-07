@@ -327,7 +327,7 @@ export default function HoleritesProcessados() {
     a.href = url;
     a.download = "holerites-processados.csv";
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 30000);
   };
 
   const cabecalhoOrdenavel = (

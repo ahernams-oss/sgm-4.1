@@ -43,7 +43,7 @@ export function exportarKpisCsv(titulo: string, kpis: KpiExportItem[], contexto?
   a.href = url;
   a.download = `kpis_${slug(titulo)}_${new Date().toISOString().slice(0, 10)}.csv`;
   a.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
 /** Exporta os KPIs em PDF, agrupados quando houver o campo "grupo". */

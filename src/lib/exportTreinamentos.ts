@@ -40,7 +40,7 @@ export function exportarTreinamentosCsv(rows: TreinamentoExportRow[], contexto?:
   a.href = url;
   a.download = `treinamentos_${stamp()}.csv`;
   a.click();
-  URL.revokeObjectURL(url);
+  window.setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 
 export async function exportarTreinamentosPdf(rows: TreinamentoExportRow[], contexto?: string) {

@@ -108,7 +108,7 @@ const MedicoesServicos = () => {
       document.body.appendChild(link);
       link.click();
       link.remove();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 30000);
     } catch (e) {
       toast({ title: "Erro ao baixar anexo", variant: "destructive" });
     }

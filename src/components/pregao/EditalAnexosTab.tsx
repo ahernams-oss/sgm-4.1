@@ -103,7 +103,7 @@ export default function EditalAnexosTab({ pregaoId, podeEditar }: Props) {
       const link = document.createElement("a");
       link.href = url; link.download = a.nome;
       document.body.appendChild(link); link.click(); link.remove();
-      URL.revokeObjectURL(url);
+      window.setTimeout(() => URL.revokeObjectURL(url), 30000);
     } catch {
       window.open(a.url, "_blank");
     }

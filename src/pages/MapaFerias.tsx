@@ -229,7 +229,7 @@ const MapaFerias = () => {
     a.href = url;
     a.download = `mapa-ferias-${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
-    URL.revokeObjectURL(url);
+    window.setTimeout(() => URL.revokeObjectURL(url), 30000);
   };
 
   return (

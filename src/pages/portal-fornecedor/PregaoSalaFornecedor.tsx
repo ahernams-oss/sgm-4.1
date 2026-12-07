@@ -40,7 +40,7 @@ function EditalDownloads({ pregaoId }: { pregaoId: string }) {
       const a = document.createElement("a");
       a.href = u; a.download = nome;
       document.body.appendChild(a); a.click(); a.remove();
-      URL.revokeObjectURL(u);
+      window.setTimeout(() => URL.revokeObjectURL(u), 30000);
     } catch {
       window.open(url, "_blank");
     }

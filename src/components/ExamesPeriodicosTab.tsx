@@ -173,7 +173,7 @@ export function ExamesPeriodicosTab({ funcionarioId, funcionarioNome, funcionari
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
-      window.URL.revokeObjectURL(blobUrl);
+      window.setTimeout(() => URL.revokeObjectURL(blobUrl), 30000);
     } catch (err) {
       console.error("Download error:", err);
       toast.error("Erro ao baixar o ASO.");

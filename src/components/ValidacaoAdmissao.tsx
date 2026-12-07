@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import JSZip from "jszip";
 import { portalCall } from "@/lib/portalClient";
+import { deliverFile, baixarUrlComoArquivo, baixarDataUrlComoArquivo, nomeSeguroArquivo } from "@/lib/downloadArquivo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -135,13 +136,12 @@ export default function ValidacaoAdmissao({ candidato, onExameChange, onDadosBan
 
 
 
-  const criarUrlLocalDocumento = async (id: string) => {
+  const buscarDocumento = async (id: string) => {
     const { url, nome } = await portalCall<{ url: string; nome?: string }>("admin-cand-doc-url", { id });
     if (!url) throw new Error("URL do documento não foi gerada.");
     const res = await fetch(url);
     if (!res.ok) throw new Error("Não foi possível carregar o documento.");
-    const blob = await res.blob();
-    return { objectUrl: URL.createObjectURL(blob), nome };
+    return { blob: await res.blob(), nome };
   };
 
   const abrirDoc = async (id: string) => {
@@ -152,7 +152,8 @@ export default function ValidacaoAdmissao({ candidato, onExameChange, onDadosBan
       preview.document.body.innerHTML = "<p style='font-family: sans-serif; padding: 24px;'>Carregando documento...</p>";
     }
     try {
-      const { objectUrl } = await criarUrlLocalDocumento(id);
+      const { blob } = await buscarDocumento(id);
+      const objectUrl = URL.createObjectURL(blob);
       if (preview) {
         preview.location.href = objectUrl;
       } else {
@@ -168,12 +169,12 @@ export default function ValidacaoAdmissao({ candidato, onExameChange, onDadosBan
       toast.error(e.message);
     }
   };
+
+  /** Salva o documento na pasta de Downloads do computador. */
   const baixarDoc = async (id: string, nome: string) => {
     try {
-      const { objectUrl, nome: nomeServidor } = await criarUrlLocalDocumento(id);
-      const a = document.createElement("a");
-      a.href = objectUrl; a.download = nomeServidor || nome; a.click();
-      URL.revokeObjectURL(objectUrl);
+      const { blob, nome: nomeServidor } = await buscarDocumento(id);
+      await deliverFile(blob, nomeSeguroArquivo(nomeServidor || nome, `documento-${id}`));
     } catch (e: any) { toast.error(e.message); }
   };
 
@@ -211,11 +212,8 @@ export default function ValidacaoAdmissao({ candidato, onExameChange, onDadosBan
       }
       if (!ok) throw new Error("Nenhum documento pôde ser baixado.");
       const zipBlob = await zip.generateAsync({ type: "blob" });
-      const url = URL.createObjectURL(zipBlob);
-      const nomeCand = (candidato.nome || "candidato").replace(/[\\/:*?"<>|]/g, "_");
-      const a = document.createElement("a");
-      a.href = url; a.download = `documentos_${nomeCand}.zip`; a.click();
-      URL.revokeObjectURL(url);
+      const nomeCand = nomeSeguroArquivo(candidato.nome || "candidato", "candidato");
+      await deliverFile(zipBlob, `documentos_${nomeCand}.zip`);
       toast.success(`ZIP gerado com ${ok} documento(s).`, { id: tid });
     } catch (e: any) {
       toast.error(e.message || "Falha ao gerar ZIP.", { id: tid });
@@ -525,10 +523,19 @@ export default function ValidacaoAdmissao({ candidato, onExameChange, onDadosBan
                                 size="sm"
                                 title="Baixar"
                                 onClick={() => {
-                                  const link = document.createElement("a");
-                                  link.href = a.base64 || a.url;
-                                  link.download = a.nome || `pensao-${i + 1}`;
-                                  link.click();
+                                  const conteudo = a.base64 || a.url;
+                                  if (!conteudo) { toast.error("Anexo sem conteúdo."); return; }
+                                  const nome = nomeSeguroArquivo(a.nome || `pensao-${i + 1}`);
+                                  // data URL já está em memória: o clique salva na
+                                  // hora, sem perder a ativação do navegador.
+                                  if (String(conteudo).startsWith("data:")) {
+                                    try {
+                                      baixarDataUrlComoArquivo(String(conteudo), nome);
+                                    } catch (e: any) { toast.error(e.message); }
+                                    return;
+                                  }
+                                  baixarUrlComoArquivo(String(conteudo), nome)
+                                    .catch((e: any) => toast.error(e.message || "Falha ao baixar o anexo."));
                                 }}
                               >
                                 <Download className="h-3.5 w-3.5" />

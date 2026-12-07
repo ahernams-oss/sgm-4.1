@@ -299,7 +299,7 @@ export default function NfesRecebidas() {
       a.href = URL.createObjectURL(blob);
       a.download = `${n.chave}.xml`;
       document.body.appendChild(a); a.click(); a.remove();
-      URL.revokeObjectURL(a.href);
+      window.setTimeout(() => URL.revokeObjectURL(a.href), 30000);
     } catch (e: any) {
       toast.error(e.message || "Erro ao baixar XML");
     }

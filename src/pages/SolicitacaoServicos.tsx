@@ -2093,7 +2093,7 @@ export default function SolicitacaoServicosPage() {
                                     document.body.appendChild(a);
                                     a.click();
                                     document.body.removeChild(a);
-                                    URL.revokeObjectURL(url);
+                                    window.setTimeout(() => URL.revokeObjectURL(url), 30000);
                                   } catch {
                                     window.open(anexo, "_blank");
                                   }

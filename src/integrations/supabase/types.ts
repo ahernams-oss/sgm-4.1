@@ -9890,6 +9890,10 @@ export type Database = {
         | { Args: { _dias?: number }; Returns: number }
         | { Args: { _dias?: number; _lote?: number }; Returns: number }
       arquivar_auditoria_ciclo: { Args: { _dias?: number }; Returns: number }
+      cesta_validade: {
+        Args: { _data: string; _hoje: string }
+        Returns: string
+      }
       current_usuario_id: { Args: Record<PropertyKey, never>; Returns: string }
       destinatario_email_cadastrado: {
         Args: { _email: string }

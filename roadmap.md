@@ -1,4 +1,5 @@
 # Tarefas
+- [x] Gerar campanha por cliente e validar QR somente no dia da retirada em Brasília; regeneração de pendentes troca código sem alterar entregas. 15 testes, regra no banco, PDF e tela simulada computador/celular conferidos; não testei com login nem registrei retirada real.
 - [x] Cartões SMART separados em SS à esquerda e OS à direita, agrupados por status; filtros, paginação de 20 e celular conferidos com dados simulados. Cinco testes passaram; não testei com login.
 - [x] Botão Sair e Expandir/Recolher conferidos no navegador com dados simulados, tanto em tela cheia nativa quanto com bloqueio de permissão; não testei com login.
 - [x] Adaptar Painel SMART para modo TV 43 polegadas Full HD, indicadores ampliados e sem rolagem, preservando atualização e acesso. Entrada/saída e encaixe 1920 × 1080 conferidos com dados simulados; não testei com login nem em TV física.

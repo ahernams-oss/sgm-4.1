@@ -2,6 +2,27 @@ export interface CartaoCesta { codigo: string; controle: number; nome: string; l
 
 const PREFIXO = "SGM-CESTA:";
 
+export function diaBrasiliaCesta(agora = new Date()): string {
+  const partes = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(agora);
+  return ["year", "month", "day"].map(tipo => partes.find(p => p.type === tipo)?.value ?? "").join("-");
+}
+
+export function validadeQrCesta(data: string | null, hoje = diaBrasiliaCesta()) {
+  if (!data) return "sem_data";
+  if (data < hoje) return "expirado";
+  if (data > hoje) return "fora_do_dia";
+  return "valido";
+}
+
+export function novosFuncionariosCesta<T extends { id: string; status: string; clienteId: string }>(funcionarios: T[], existentes: { funcionario_id: string }[], cliente: string) {
+  const ids = new Set(existentes.map(l => l.funcionario_id));
+  return funcionarios.filter(f => f.status === "Ativo" && (!cliente || f.clienteId === cliente) && !ids.has(f.id));
+}
+
+export function pendentesCestaPorCliente<T extends { id: string; funcionario_id: string; retirado_em: string | null }>(cartoes: T[], clientesDosFuncionarios: Map<string, { clienteId: string }>, cliente: string) {
+  return cartoes.filter(l => !l.retirado_em && (!cliente || clientesDosFuncionarios.get(l.funcionario_id)?.clienteId === cliente));
+}
+
 /** Conteúdo gravado no QR do cartão. */
 export const conteudoQrCesta = (codigo: string) => `${PREFIXO}${codigo}`;
 
@@ -53,7 +74,7 @@ export async function criarPdfCartoesCesta(cartoes: CartaoCesta[], campanha: str
     const qr = await QR.toDataURL(conteudoQrCesta(c.codigo), { margin: 1, width: 400, errorCorrectionLevel: "M" });
     pdf.addImage(qr, "PNG", x + 25, y + 29, 40, 40);
     pdf.setFontSize(7); pdf.setTextColor(120); pdf.text(campanha, x + W / 2, y + 73, { align: "center" });
-    const campos: [string, string][] = [["Colaborador:", c.nome], ["Local de trabalho:", c.local], ["Data de retirada:", c.dataRetirada], ["Controle interno:", String(c.controle)]];
+    const campos: [string, string][] = [["Colaborador:", c.nome], ["Local de trabalho:", c.local], ["QR válido somente em:", c.dataRetirada], ["Controle interno:", String(c.controle)]];
     let ty = y + 81;
     for (const [rot, val] of campos) {
       pdf.setTextColor(...azul); pdf.setFont("helvetica", "bold"); pdf.setFontSize(9); pdf.text(rot, x + 10, ty);
@@ -62,6 +83,8 @@ export async function criarPdfCartoesCesta(cartoes: CartaoCesta[], campanha: str
       pdf.text(linhas, x + 10, ty + 4.5);
       ty += 5 + linhas.length * 4.2 + 2;
     }
+    pdf.setFont("helvetica", "normal"); pdf.setFontSize(6); pdf.setTextColor(80);
+    pdf.text("Após esta data, gere um novo cartão. Horário de Brasília.", x + W / 2, y + H - 5, { align: "center" });
   }
   return pdf;
 }

@@ -18,7 +18,7 @@ export const formatBRLValor = (v: number) =>
   v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2 });
 
 /** Valor total da OS = materiais (SCO + estoque) + BDI */
-export const calcularValorTotalOS = (os: OrdemServico): number => {
+export const calcularValorTotalOS = (os: Pick<OrdemServico, "materiais" | "materiaisEstoque" | "bdi">): number => {
   const totalItens =
     (os.materiais || []).reduce((s: number, m: any) => s + (Number(m.valorTotal) || 0), 0) +
     (os.materiaisEstoque || []).reduce((s: number, m: any) => s + (Number(m.valorTotal) || 0), 0);

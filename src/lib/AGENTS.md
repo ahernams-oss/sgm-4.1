@@ -16,3 +16,5 @@
 - Candidate document notifications reuse the registered recruitment destinations after successful saves in both portals; explicit completion is a separate event and messaging failures never undo attachments.
 - Client-scope hooks consume effective IDs from the session-scoped invoker RPC, mirrored by the private SQL permission helper; invalidate that query on client changes and exclude it from scope resets to avoid refresh loops and browser-only authorization.
 - SMART SS/OS monitoring is read-only, uses a separate profile-required module mirrored in SQL, and loads minimal client-filtered paginated rows through an authenticated RLS server function; never infer an OS execution state from dates or linked SS status.
+
+- OS closing reports (validated/invoiced, overall/by location) and grid totals reuse calcularValorTotalOS with the saved order BDI; raw-value columns in category reports remain explicitly separate to avoid confusing net and BDI-inclusive amounts.

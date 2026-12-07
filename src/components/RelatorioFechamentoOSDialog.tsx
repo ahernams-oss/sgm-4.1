@@ -19,6 +19,7 @@ import { agruparPorCategoria, percentuaisOsPorLocal } from "@/lib/relatoriosOsAn
 import { desenharPizzaOsLocal } from "@/lib/graficoPizzaOsLocal";
 import { rankingMateriais } from "@/lib/relatorioMateriaisOs";
 import { addHeader } from "@/lib/cabecalhoRelatoriosOs";
+import { calcularValorTotalOS } from "@/lib/faturamentoClientes";
 
 import type { jsPDF } from "jspdf";
 import { adicionarCapaELaminaOS } from "@/lib/relatorioCapaOS";
@@ -118,8 +119,8 @@ function addFooter(doc: jsPDF) {
 const totalOS = (o: OrdemServico) => {
   const sco = (o.materiais || []).reduce((s, m) => s + (Number(m.valorTotal) || 0), 0);
   const est = (o.materiaisEstoque || []).reduce((s, m) => s + (Number(m.valorTotal) || 0), 0);
-  const bdi = Number(o.bdi) || 0;
-  const total = (sco + est) * (1 + bdi / 100);
+  const bdi = Number(String(o.bdi || 0).replace(",", ".")) || 0;
+  const total = calcularValorTotalOS(o);
   return { sco, est, bdi, total };
 };
 
@@ -411,15 +412,11 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
     const dataIni = fmtData(intervalo.ini.toISOString());
     const dataFimStr = fmtData(intervalo.fim.toISOString());
 
-    // Agregação por categoria (sem BDI)
+    // Mesma base da grade: materiais SCO + estoque com o BDI salvo na O.S.
     const catMap = new Map<string, number>();
     let totalGeral = 0;
-    const totalSemBdi = (o: any) => {
-      const { sco, est } = totalOS(o);
-      return sco + est;
-    };
     ordensFiltradas.forEach(o => {
-      const total = totalSemBdi(o);
+      const total = calcularValorTotalOS(o);
       totalGeral += total;
       const cat = o.categoria || "SEM CATEGORIA";
       catMap.set(cat, (catMap.get(cat) || 0) + total);
@@ -430,7 +427,7 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
 
     if (formato === "excel") {
       const data = ordensFiltradas.map(o => {
-        const total = totalSemBdi(o);
+        const total = calcularValorTotalOS(o);
         return {
           "OS": formatNumeroAno(o.numero, o.createdAt),
           "Unidade": o.clienteNome || "-",
@@ -478,7 +475,7 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
     // Tabela principal
     doc.addPage();
     const rows = ordensFiltradas.map(o => {
-      const total = totalSemBdi(o);
+      const total = calcularValorTotalOS(o);
       return [formatNumeroAno(o.numero, o.createdAt), o.clienteNome || "-", o.categoria || "-", fmtBRL(total)];
     });
     (await getAutoTable())(doc, {
@@ -1018,7 +1015,6 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
       : "TODOS OS CLIENTES";
     const dataIni = fmtData(intervalo.ini.toISOString());
     const dataFimStr = fmtData(intervalo.fim.toISOString());
-    const totalSemBdi = (o: any) => { const { sco, est } = totalOS(o); return sco + est; };
 
     // Agrupa por local
     const locMap = new Map<string, OrdemServico[]>();
@@ -1028,14 +1024,14 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
       locMap.get(loc)!.push(o);
     });
     const locais = Array.from(locMap.entries()).sort((a, b) => a[0].localeCompare(b[0]));
-    const totalGeral = ordensFiltradas.reduce((s, o) => s + totalSemBdi(o), 0);
+    const totalGeral = ordensFiltradas.reduce((s, o) => s + calcularValorTotalOS(o), 0);
 
     const tiposDoLocal = (list: OrdemServico[]) => {
       const m = new Map<string, { qtd: number; valor: number }>();
       list.forEach(o => {
         const t = o.tipoOs?.descricao || "SEM TIPO";
         const cur = m.get(t) || { qtd: 0, valor: 0 };
-        cur.qtd += 1; cur.valor += totalSemBdi(o);
+        cur.qtd += 1; cur.valor += calcularValorTotalOS(o);
         m.set(t, cur);
       });
       return Array.from(m.entries())
@@ -1054,7 +1050,7 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
           "Unidade": o.clienteNome || "-",
           "Tipo de OS": o.tipoOs?.descricao || "-",
           "Categoria": o.categoria || "-",
-          "Valor": Number(totalSemBdi(o).toFixed(2)),
+          "Valor": Number(calcularValorTotalOS(o).toFixed(2)),
         }));
         tiposDoLocal(list).forEach(t => resumo.push({
           "Local": loc, "Tipo de OS": t.nome, "Qtd": t.qtd, "Valor": Number(t.valor.toFixed(2)),
@@ -1102,7 +1098,7 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
       startY: 22,
       head: [["Local", "Qtd OS", "Valor", "%"]],
       body: locais.map(([loc, list]) => {
-        const v = list.reduce((s, o) => s + totalSemBdi(o), 0);
+        const v = list.reduce((s, o) => s + calcularValorTotalOS(o), 0);
         return [loc, String(list.length), fmtBRL(v), `${totalGeral > 0 ? ((v / totalGeral) * 100).toFixed(2) : "0,00"}%`];
       }),
       foot: [["TOTAL", String(ordensFiltradas.length), fmtBRL(totalGeral), "100,00%"]],
@@ -1115,7 +1111,7 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
 
     // Uma seção por local
     for (const [loc, list] of locais) {
-      const totalLocal = list.reduce((s, o) => s + totalSemBdi(o), 0);
+      const totalLocal = list.reduce((s, o) => s + calcularValorTotalOS(o), 0);
       doc.addPage();
       doc.setFont("helvetica", "bold"); doc.setFontSize(13); doc.setTextColor(30, 58, 107);
       doc.text(`Local: ${loc}`, 14, 16);
@@ -1128,7 +1124,7 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
           o.clienteNome || "-",
           o.tipoOs?.descricao || "-",
           o.categoria || "-",
-          fmtBRL(totalSemBdi(o)),
+          fmtBRL(calcularValorTotalOS(o)),
         ]),
         foot: [[{ content: `Nº de OS: ${list.length}`, colSpan: 3 } as any, "Total do Local", fmtBRL(totalLocal)]],
         styles: { fontSize: 8.5, cellPadding: 2 },

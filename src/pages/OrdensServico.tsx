@@ -10,6 +10,7 @@ import { SolicitacaoServico } from "@/contexts/SolicitacoesServicosContext";
 import { useOrcamentos } from "@/contexts/OrcamentosContext";
 import { supabase } from "@/integrations/supabase/client";
 import { formatNumeroAno } from "@/lib/formatNumero";
+import { calcularValorTotalOS } from "@/lib/faturamentoClientes";
 import { useNavigate, useSearchParams, Link } from "@/lib/router-compat";
 import { useOrdensServico, OrdemServico, MaterialOS, ProfissionalOS, AnexoOS, FotoOS, ObservacaoOS, ObservacaoFiscalizacao, TIPOS_OS, TipoOS } from "@/contexts/OrdensServicoContext";
 import { correspondeTipoOs, FILTRO_TIPO_OS_TODOS } from "@/lib/filtroTipoOs";
@@ -954,10 +955,7 @@ export default function OrdensServicoPage() {
 
   // Helper: calc total with BDI
   const calcTotalComBDI = (matSCO: any[], matEstoque: any[], bdi: number) => {
-    const totalItens = matSCO.reduce((s: number, m: any) => s + (Number(m.valorTotal) || 0), 0)
-      + matEstoque.reduce((s: number, m: any) => s + (Number(m.valorTotal) || 0), 0);
-    const safeBdi = isNaN(bdi) ? 0 : bdi;
-    return totalItens * (1 + safeBdi / 100);
+    return calcularValorTotalOS({ materiais: matSCO, materiaisEstoque: matEstoque, bdi });
   };
 
   const getI0Valor = (codSco: string) => {

@@ -14,6 +14,7 @@ export const ACCESS_ROUTES: { perm: string; url: string }[] = [
   { perm: "avaliacoes_desempenho", url: "/avaliacoes-desempenho" },
   { perm: "ferramentas", url: "/patrimonio/ferramentas" },
   { perm: "dashboard_ssos", url: "/engenharia/dashboard" },
+  { perm: "painel_smart_ssos", url: "/engenharia/painel-smart-ssos" },
   { perm: "dashboard_medicoes", url: "/engenharia/dashboard-medicoes" },
   { perm: "plano_manutencao", url: "/engenharia/plano-manutencao" },
   { perm: "base_conhecimento", url: "/engenharia/base-conhecimento" },

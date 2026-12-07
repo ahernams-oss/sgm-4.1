@@ -4,6 +4,27 @@
 
 @custom-variant dark (&:is(.dark *));
 
+.painel-smart.dark {
+  --background: 250 45% 7%;
+  --foreground: 240 20% 96%;
+  --card: 249 40% 10%;
+  --primary: 273 92% 72%;
+  --primary-foreground: 250 45% 7%;
+  --border: 253 28% 23%;
+  --muted: 250 28% 16%;
+  --muted-foreground: 244 18% 72%;
+  --popover: 250 35% 11%;
+  --popover-foreground: 240 20% 96%;
+  background: hsl(var(--background));
+  color: hsl(var(--foreground));
+}
+.painel-smart-bloco {
+  border: 1px solid hsl(var(--border));
+  border-radius: 1rem;
+  background: linear-gradient(135deg, hsl(var(--card)), hsl(var(--background)));
+}
+.painel-smart-os { --primary: 170 78% 58%; }
+
 @theme inline {
   --font-sans: Inter, system-ui, sans-serif;
 

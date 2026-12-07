@@ -113,6 +113,7 @@ const menuItems = [
     group: "Engenharia e Manutenção",
     items: [
       { title: "Dashboard SS / OS", url: "/engenharia/dashboard", icon: BarChart3, perm: "dashboard_ssos" },
+      { title: "Painel SMART SS / OS", url: "/engenharia/painel-smart-ssos", icon: ClipboardCheck, perm: "painel_smart_ssos" },
       
       { title: "Plano de Manutenção", url: "/engenharia/plano-manutencao", icon: Wrench, perm: "plano_manutencao" },
       { title: "Dashboard PLM", url: "/engenharia/dashboard-plm", icon: BarChart3, perm: "plano_manutencao" },

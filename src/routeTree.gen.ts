@@ -14,6 +14,7 @@ import { Route as SplatRouteImport } from './routes/$'
 import { Route as CadastrosServicosEventuaisRouteImport } from './routes/cadastros.servicos-eventuais'
 import { Route as EngenhariaDashboardPlmRouteImport } from './routes/engenharia.dashboard-plm'
 import { Route as EngenhariaOperacaoSmartPlmRouteImport } from './routes/engenharia.operacao-smart-plm'
+import { Route as EngenhariaPainelSmartSsosRouteImport } from './routes/engenharia.painel-smart-ssos'
 import { Route as ObrasPrevisaoTempoRouteImport } from './routes/obras.previsao-tempo'
 import { Route as PmocOperacaoSmartRouteImport } from './routes/pmoc.operacao-smart'
 import { Route as RhCestaNatalRouteImport } from './routes/rh.cesta-natal'
@@ -46,6 +47,12 @@ const EngenhariaOperacaoSmartPlmRoute =
   EngenhariaOperacaoSmartPlmRouteImport.update({
     id: '/engenharia/operacao-smart-plm',
     path: '/engenharia/operacao-smart-plm',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const EngenhariaPainelSmartSsosRoute =
+  EngenhariaPainelSmartSsosRouteImport.update({
+    id: '/engenharia/painel-smart-ssos',
+    path: '/engenharia/painel-smart-ssos',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ObrasPrevisaoTempoRoute = ObrasPrevisaoTempoRouteImport.update({
@@ -86,6 +93,7 @@ export interface FileRoutesByFullPath {
   '/cadastros/servicos-eventuais': typeof CadastrosServicosEventuaisRoute
   '/engenharia/dashboard-plm': typeof EngenhariaDashboardPlmRoute
   '/engenharia/operacao-smart-plm': typeof EngenhariaOperacaoSmartPlmRoute
+  '/engenharia/painel-smart-ssos': typeof EngenhariaPainelSmartSsosRoute
   '/obras/previsao-tempo': typeof ObrasPrevisaoTempoRoute
   '/pmoc/operacao-smart': typeof PmocOperacaoSmartRoute
   '/rh/cesta-natal': typeof RhCestaNatalRoute
@@ -99,6 +107,7 @@ export interface FileRoutesByTo {
   '/cadastros/servicos-eventuais': typeof CadastrosServicosEventuaisRoute
   '/engenharia/dashboard-plm': typeof EngenhariaDashboardPlmRoute
   '/engenharia/operacao-smart-plm': typeof EngenhariaOperacaoSmartPlmRoute
+  '/engenharia/painel-smart-ssos': typeof EngenhariaPainelSmartSsosRoute
   '/obras/previsao-tempo': typeof ObrasPrevisaoTempoRoute
   '/pmoc/operacao-smart': typeof PmocOperacaoSmartRoute
   '/rh/cesta-natal': typeof RhCestaNatalRoute
@@ -113,6 +122,7 @@ export interface FileRoutesById {
   '/cadastros/servicos-eventuais': typeof CadastrosServicosEventuaisRoute
   '/engenharia/dashboard-plm': typeof EngenhariaDashboardPlmRoute
   '/engenharia/operacao-smart-plm': typeof EngenhariaOperacaoSmartPlmRoute
+  '/engenharia/painel-smart-ssos': typeof EngenhariaPainelSmartSsosRoute
   '/obras/previsao-tempo': typeof ObrasPrevisaoTempoRoute
   '/pmoc/operacao-smart': typeof PmocOperacaoSmartRoute
   '/rh/cesta-natal': typeof RhCestaNatalRoute
@@ -128,6 +138,7 @@ export interface FileRouteTypes {
     | '/cadastros/servicos-eventuais'
     | '/engenharia/dashboard-plm'
     | '/engenharia/operacao-smart-plm'
+    | '/engenharia/painel-smart-ssos'
     | '/obras/previsao-tempo'
     | '/pmoc/operacao-smart'
     | '/rh/cesta-natal'
@@ -141,6 +152,7 @@ export interface FileRouteTypes {
     | '/cadastros/servicos-eventuais'
     | '/engenharia/dashboard-plm'
     | '/engenharia/operacao-smart-plm'
+    | '/engenharia/painel-smart-ssos'
     | '/obras/previsao-tempo'
     | '/pmoc/operacao-smart'
     | '/rh/cesta-natal'
@@ -154,6 +166,7 @@ export interface FileRouteTypes {
     | '/cadastros/servicos-eventuais'
     | '/engenharia/dashboard-plm'
     | '/engenharia/operacao-smart-plm'
+    | '/engenharia/painel-smart-ssos'
     | '/obras/previsao-tempo'
     | '/pmoc/operacao-smart'
     | '/rh/cesta-natal'
@@ -168,6 +181,7 @@ export interface RootRouteChildren {
   CadastrosServicosEventuaisRoute: typeof CadastrosServicosEventuaisRoute
   EngenhariaDashboardPlmRoute: typeof EngenhariaDashboardPlmRoute
   EngenhariaOperacaoSmartPlmRoute: typeof EngenhariaOperacaoSmartPlmRoute
+  EngenhariaPainelSmartSsosRoute: typeof EngenhariaPainelSmartSsosRoute
   ObrasPrevisaoTempoRoute: typeof ObrasPrevisaoTempoRoute
   PmocOperacaoSmartRoute: typeof PmocOperacaoSmartRoute
   RhCestaNatalRoute: typeof RhCestaNatalRoute
@@ -211,6 +225,13 @@ declare module '@tanstack/react-router' {
       path: '/engenharia/operacao-smart-plm'
       fullPath: '/engenharia/operacao-smart-plm'
       preLoaderRoute: typeof EngenhariaOperacaoSmartPlmRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/engenharia/painel-smart-ssos': {
+      id: '/engenharia/painel-smart-ssos'
+      path: '/engenharia/painel-smart-ssos'
+      fullPath: '/engenharia/painel-smart-ssos'
+      preLoaderRoute: typeof EngenhariaPainelSmartSsosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/obras/previsao-tempo': {
@@ -264,6 +285,7 @@ const rootRouteChildren: RootRouteChildren = {
   CadastrosServicosEventuaisRoute: CadastrosServicosEventuaisRoute,
   EngenhariaDashboardPlmRoute: EngenhariaDashboardPlmRoute,
   EngenhariaOperacaoSmartPlmRoute: EngenhariaOperacaoSmartPlmRoute,
+  EngenhariaPainelSmartSsosRoute: EngenhariaPainelSmartSsosRoute,
   ObrasPrevisaoTempoRoute: ObrasPrevisaoTempoRoute,
   PmocOperacaoSmartRoute: PmocOperacaoSmartRoute,
   RhCestaNatalRoute: RhCestaNatalRoute,

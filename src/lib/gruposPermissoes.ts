@@ -4,7 +4,7 @@ import type { GrupoPermissao } from "@/contexts/PerfisAcessoContext";
 const MENUS_PERMISSOES: { grupo: string; chaves: string[] }[] = [
   { grupo: "Gestão de Pessoas", chaves: ["dashboard_gp", "requisicao_colaboradores", "processos_seletivos", "funcionarios", "epi_recebimento_facial", "epis_devolucoes", "mapa_funcionarios", "avaliacoes_desempenho", "rh_treinamentos", "rh_solicitacoes_portal", "rh_relatorios", "rh_holerites"] },
   { grupo: "Patrimônio", chaves: ["ferramentas"] },
-  { grupo: "Engenharia e Manutenção", chaves: ["dashboard_ssos", "plano_manutencao", "base_conhecimento"] },
+  { grupo: "Engenharia e Manutenção", chaves: ["dashboard_ssos", "painel_smart_ssos", "plano_manutencao", "base_conhecimento"] },
   { grupo: "Solicitações de Serviço", chaves: ["solicitacao_servicos"] },
   { grupo: "Ordens de Serviço", chaves: ["ordem_servico", "os_assinatura"] },
   { grupo: "Obras", chaves: ["dashboard_medicoes", "rdo", "cronograma", "boletim_medicao", "eventograma", "contratos_terceiros", "medicoes", "bim"] },

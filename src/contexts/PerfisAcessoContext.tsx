@@ -460,6 +460,11 @@ const MODULOS_CADASTRADOS: GrupoPermissao[] = [
         ],
       },
       {
+        key: "painel_smart_ssos",
+        label: "Painel SMART SS / OS",
+        acoes: [{ key: "painel_smart_ssos.visualizar", label: "Acompanhar Painel SMART SS / OS" }],
+      },
+      {
         key: "dashboard_medicoes",
         label: "Dashboard Medições",
         acoes: [

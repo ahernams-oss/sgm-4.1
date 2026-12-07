@@ -1,5 +1,27 @@
 export interface CartaoCesta { codigo: string; controle: number; nome: string; local: string; dataRetirada: string; }
 
+interface ClienteOpcaoCesta {
+  id: string;
+  tipo: "Cliente" | "Fornecedor";
+  nome: string;
+  nomeFantasia?: string;
+  codigo?: number;
+  cnpj?: string;
+}
+
+/** O seletor da campanha lista somente clientes e permite localizar pelos dados cadastrais. */
+export function opcoesClientesCesta<T extends ClienteOpcaoCesta>(clientes: T[]) {
+  const opcoes = clientes
+    .filter(cliente => cliente.tipo === "Cliente")
+    .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
+    .map(cliente => ({
+      id: cliente.id,
+      descricao: `${cliente.codigo ? `${cliente.codigo} — ` : ""}${cliente.nome}`,
+      textoBusca: `${cliente.codigo ?? ""} ${cliente.nome} ${cliente.nomeFantasia ?? ""} ${cliente.cnpj ?? ""}`,
+    }));
+  return [{ id: "", descricao: "Todos os clientes acessíveis", textoBusca: "todos clientes acessíveis" }, ...opcoes];
+}
+
 const PREFIXO = "SGM-CESTA:";
 
 export function diaBrasiliaCesta(agora = new Date()): string {

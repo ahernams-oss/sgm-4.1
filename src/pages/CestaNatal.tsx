@@ -12,10 +12,11 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { usePermissao } from "@/hooks/usePermissao";
 import LeitorCodigoDialog from "@/components/LeitorCodigoDialog";
-import { codigoDoQr, gerarPdfCartoesCesta, diaBrasiliaCesta, validadeQrCesta, novosFuncionariosCesta, pendentesCestaPorCliente, type CartaoCesta } from "@/lib/cestaNatal";
+import { codigoDoQr, gerarPdfCartoesCesta, diaBrasiliaCesta, validadeQrCesta, novosFuncionariosCesta, pendentesCestaPorCliente, opcoesClientesCesta, type CartaoCesta } from "@/lib/cestaNatal";
 import { telefoneWhatsappCesta, type ResultadoEnvioCesta } from "@/lib/cestaWhatsapp";
 import { enviarCartaoCesta } from "@/lib/cestaWhatsapp.functions";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
+import BuscaSelect from "@/components/BuscaSelect";
 
 interface Linha { id: string; funcionario_id: string; codigo: string; controle: number; data_retirada: string | null; retirado_em: string | null; entregue_por_nome: string | null; }
 interface Resultado { status: "ok" | "ja_retirada" | "invalido" | "sem_permissao" | "expirado" | "fora_do_dia" | "sem_data"; nome?: string; controle?: number; retirado_em?: string; entregue_por?: string | null; data_retirada?: string | null; }
@@ -98,8 +99,11 @@ export default function CestaNatal() {
     }
     setEnviando(false); setOcupado(false);
   }
-  const clientesDisponiveis = useMemo(() => [...clientes].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")), [clientes]);
+  const opcoesCliente = useMemo(() => opcoesClientesCesta(clientes), [clientes]);
   const pendentesDoCliente = pendentesCestaPorCliente(linhas, funcMap, clienteFiltro);
+  useEffect(() => {
+    if (clienteFiltro && !opcoesCliente.some(opcao => opcao.id === clienteFiltro)) setClienteFiltro("");
+  }, [clienteFiltro, opcoesCliente]);
 
   function dataValida() {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dataRetirada) || dataRetirada < diaBrasiliaCesta()) {
@@ -201,7 +205,7 @@ export default function CestaNatal() {
 
       <div className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-3 sm:items-end">
         <div><Label htmlFor="campanha">Campanha</Label><Input id="campanha" disabled={enviando} value={campanha} onChange={(e) => setCampanha(e.target.value)} /></div>
-        <div><Label htmlFor="cliente-campanha">Cliente para gerar e filtrar</Label><select id="cliente-campanha" className="h-10 w-full rounded-md border bg-background px-2 text-sm" disabled={ocupado} value={clienteFiltro} onChange={e => setClienteFiltro(e.target.value)}><option value="">Todos os clientes acessíveis</option>{clientesDisponiveis.map(c => <option key={c.id} value={c.id}>{c.nome}</option>)}</select></div>
+        <div><Label>Cliente para gerar e filtrar</Label><BuscaSelect label="Cliente para gerar e filtrar" value={clienteFiltro} onValueChange={setClienteFiltro} options={opcoesCliente} disabled={ocupado} placeholder="Todos os clientes acessíveis" placeholderBusca="Buscar por código, nome, nome fantasia ou CNPJ..." /></div>
         <div><Label htmlFor="data-retirada">Data de retirada / validade do QR</Label><Input id="data-retirada" type="date" min={hoje} disabled={ocupado} value={dataRetirada} onChange={(e) => setDataRetirada(e.target.value)} /></div>
         <Button onClick={gerar} disabled={ocupado}>{clienteFiltro ? "Gerar cartões dos ativos do cliente" : "Gerar cartões dos ativos"}</Button>
         <Button variant="outline" onClick={atualizarData} disabled={ocupado || !pendentesDoCliente.length}>Regenerar QR dos pendentes ({pendentesDoCliente.length})</Button>

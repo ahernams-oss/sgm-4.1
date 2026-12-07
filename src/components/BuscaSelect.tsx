@@ -7,17 +7,28 @@ import { cn } from "@/lib/utils";
 
 const norm = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 
-export default function BuscaSelect({ value, onValueChange, options, placeholder = "Selecione...", disabled, label }: {
-  value: string; onValueChange: (id: string) => void; options: { id: string; descricao: string }[];
-  placeholder?: string; disabled?: boolean; label?: string;
+export interface OpcaoBuscaSelect { id: string; descricao: string; textoBusca?: string; }
+
+export function filtrarOpcoesBusca(options: OpcaoBuscaSelect[], busca: string) {
+  const termos = norm(busca).split(/\s+/).filter(Boolean);
+  return options.filter(o => {
+    const texto = norm(`${o.descricao || ""} ${o.textoBusca || ""}`);
+    const textoCompacto = texto.replace(/[^a-z0-9]/g, "");
+    return termos.every(termo => {
+      const termoCompacto = termo.replace(/[^a-z0-9]/g, "");
+      return texto.includes(termo) || (termoCompacto.length > 0 && textoCompacto.includes(termoCompacto));
+    });
+  });
+}
+
+export default function BuscaSelect({ value, onValueChange, options, placeholder = "Selecione...", placeholderBusca = "Digite para buscar...", disabled, label }: {
+  value: string; onValueChange: (id: string) => void; options: OpcaoBuscaSelect[];
+  placeholder?: string; placeholderBusca?: string; disabled?: boolean; label?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [busca, setBusca] = useState("");
   const selected = options.find(o => o.id === value);
-  const resultados = useMemo(() => {
-    const termos = norm(busca).split(/\s+/).filter(Boolean);
-    return options.filter(o => { const t = norm(o.descricao || ""); return termos.every(x => t.includes(x)); });
-  }, [options, busca]);
+  const resultados = useMemo(() => filtrarOpcoesBusca(options, busca), [options, busca]);
   return (
     <Popover open={open} onOpenChange={n => { setOpen(n); setBusca(""); }}>
       <PopoverTrigger asChild>
@@ -28,7 +39,7 @@ export default function BuscaSelect({ value, onValueChange, options, placeholder
       </PopoverTrigger>
       <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] p-0 pointer-events-auto">
         <Command shouldFilter={false}>
-          <CommandInput placeholder="Digite para buscar..." value={busca} onValueChange={setBusca} />
+          <CommandInput placeholder={placeholderBusca} value={busca} onValueChange={setBusca} />
           <CommandList className="max-h-72">
             <CommandEmpty>Nada encontrado.</CommandEmpty>
             <CommandGroup>

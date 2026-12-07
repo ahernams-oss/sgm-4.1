@@ -3,6 +3,8 @@ import { loadPersistedFilters, usePersistFilters } from "@/lib/persistedFilters"
 import { useOrdensServico, OrdemServico } from "@/contexts/OrdensServicoContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useClientes } from "@/contexts/ClientesContext";
+import BuscaSelect from "@/components/BuscaSelect";
+import { opcoesClientesFaturamentoLote } from "@/lib/buscaClientesFaturamentoLote";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
 import { formatNumeroAno } from "@/lib/formatNumero";
 import { somarOrdensSelecionadas } from "@/lib/faturamentoClientes";
@@ -14,9 +16,6 @@ import { Label } from "@/components/ui/label";
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import {
-  Select, SelectContent, SelectItem, SelectTrigger, SelectValue,
-} from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { Checkbox } from "@/components/ui/checkbox";
 import {
@@ -122,11 +121,7 @@ export default function FaturarLoteOs() {
   };
 
   const clientesUnicos = useMemo(
-    () =>
-      (clientes || [])
-        .filter((c: any) => (c.tipo || "Cliente") === "Cliente")
-        .map((c: any) => [c.id, c.nome] as [string, string])
-        .sort((a, b) => a[1].localeCompare(b[1], "pt-BR")),
+    () => opcoesClientesFaturamentoLote(clientes || []),
     [clientes]
   );
 
@@ -227,17 +222,16 @@ export default function FaturarLoteOs() {
             />
           </div>
         </div>
-        <div className="w-[260px]">
+        <div className="w-full sm:w-[360px]">
           <Label className="text-xs">Cliente</Label>
-          <Select value={filterCliente} onValueChange={(v) => { setFilterCliente(v); setPage(1); }}>
-            <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">Todos os Clientes</SelectItem>
-              {clientesUnicos.map(([id, nome]) => (
-                <SelectItem key={id} value={id}>{nome}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <BuscaSelect
+            label="Cliente"
+            value={filterCliente}
+            onValueChange={(v) => { setFilterCliente(v); setPage(1); }}
+            options={clientesUnicos}
+            placeholder="Todos os Clientes"
+            placeholderBusca="Buscar por código, nome, nome fantasia ou CNPJ..."
+          />
         </div>
         <div className="w-[180px]">
           <Label className="text-xs">Data da Validação (início)</Label>

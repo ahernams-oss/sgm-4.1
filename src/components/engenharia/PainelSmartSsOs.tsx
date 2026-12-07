@@ -83,22 +83,37 @@ export default function PainelSmartSsOs() {
   useEffect(() => {
     const atualizar = () => setAgora(new Date().toLocaleTimeString("pt-BR"));
     atualizar(); const timer = setInterval(atualizar, 1000);
-    const fullscreen = () => setCheio(document.fullscreenElement === raiz.current);
+    const fullscreen = () => {
+      const ativo = document.fullscreenElement === raiz.current;
+      setCheio(ativo);
+      if (!ativo) setModoTv(false);
+    };
     document.addEventListener("fullscreenchange", fullscreen);
     return () => { clearInterval(timer); document.removeEventListener("fullscreenchange", fullscreen); };
   }, []);
   const mudar = (patch: Partial<typeof search>) => { void navigate({ to: ".", search: prev => ({ ...prev, pagina: 1, ...patch }), replace: true }); };
+  const sair = async () => {
+    setCheio(false);
+    setModoTv(false);
+    if (document.fullscreenElement === raiz.current) {
+      try { await document.exitFullscreen(); } catch { /* The normal layout is already restored. */ }
+    }
+  };
+  const expandir = async () => {
+    setCheio(true);
+    try { await raiz.current?.requestFullscreen(); }
+    catch { /* Keep the viewport expansion when native fullscreen is blocked in preview. */ }
+  };
   const telaCheia = async () => {
-    try { if (document.fullscreenElement) await document.exitFullscreen(); else await raiz.current?.requestFullscreen(); }
-    catch { setCheio(v => !v); }
+    if (cheio) await sair();
+    else await expandir();
   };
   const alternarTv = async () => {
     if (modoTv) {
-      setModoTv(false);
-      if (document.fullscreenElement === raiz.current) await document.exitFullscreen().catch(() => {});
+      await sair();
     } else {
       setModoTv(true);
-      await raiz.current?.requestFullscreen().catch(() => {});
+      await expandir();
     }
   };
   const registros = cliente && autorizado ? query.data ?? [] : [];
@@ -109,10 +124,11 @@ export default function PainelSmartSsOs() {
       <div className="hidden min-w-0 flex-1 lg:block"><p className="text-[10px] font-semibold tracking-widest text-muted-foreground">CLIENTE EM FOCO</p><p className="mt-1 line-clamp-2 text-sm font-bold">{cliente?.nome || "Selecione um cliente"}</p></div>
       <div className="text-right"><time className="text-xl font-bold tabular-nums">{agora || "—"}</time><p className="text-[10px] text-muted-foreground">{automatico ? `Atualização a cada ${INTERVALO_ATUALIZACAO_PAINEL_MS / 1000}s` : "Atualização pausada"}</p></div>
       <div className="col-span-2 flex justify-end gap-2 lg:col-span-1">
-        <Button variant="outline" disabled={!cliente} onClick={() => void alternarTv()}><Tv className="h-4 w-4" />{modoTv ? "Sair do modo TV" : "Modo TV"}</Button>
+        <Button variant="outline" disabled={!cliente} aria-pressed={modoTv} onClick={() => void alternarTv()}><Tv className="h-4 w-4" />Modo TV</Button>
+        {(cheio || modoTv) && <Button variant="outline" onClick={() => void sair()}>Sair</Button>}
         <Button size="icon" variant="outline" aria-label={automatico ? "Pausar atualização" : "Retomar atualização"} onClick={() => setAutomatico(v => !v)}>{automatico ? <Pause className="h-4 w-4" /> : <Play className="h-4 w-4" />}</Button>
         <Button size="icon" variant="outline" aria-label="Atualizar painel" disabled={!cliente || query.isFetching} onClick={() => void query.refetch()}><RefreshCw className={cn("h-4 w-4", query.isFetching && "animate-spin")} /></Button>
-        <Button size="icon" variant="outline" aria-label={cheio ? "Sair da tela cheia" : "Tela cheia"} onClick={() => void telaCheia()}>{cheio ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</Button>
+        <Button size="icon" variant="outline" title={cheio ? "Recolher painel" : "Expandir painel"} aria-label={cheio ? "Recolher painel" : "Expandir painel"} onClick={() => void telaCheia()}>{cheio ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}</Button>
       </div>
     </header>
     {!modoTv && <section className="painel-smart-bloco space-y-3 p-4">

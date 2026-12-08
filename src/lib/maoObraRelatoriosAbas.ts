@@ -1,5 +1,5 @@
 import type { ConfigMaoObra, ApontamentoMaoObra } from './maoObra';
-import { horasContratadas, horasPorPosto, centavos } from './maoObra';
+import { horasContratadas, horasPorPosto, centavos, nomeMesAnoMaoObra } from './maoObra';
 import { itemCatalogoRelatorio, descricaoRelatorio, type FechamentoMaoObra } from './maoObraRelatorio';
 import { inicioConteudoMaoObra, finalizarPdfMaoObra } from './maoObraCabecalhoPdf';
 
@@ -10,11 +10,9 @@ export interface RelatorioAba { aba: string; tabelas: TabelaRelatorio[] }
 export interface CabecalhoRelatorio { cliente: string; contrato: string; competencia: string }
 
 const dataBr = (iso: string) => iso.slice(0, 10).split('-').reverse().join('/');
-/** Período civil da competência (AAAA-MM-01), usado no cabeçalho como no modelo. */
+/** Período do relatório: sempre Mês/Ano, ex.: Novembro/2026. */
 export function periodoCompetencia(competencia: string) {
-  const [a, m] = competencia.split('-').map(Number);
-  const ultimo = new Date(Date.UTC(a, m, 0)).getUTCDate();
-  return `${String(1).padStart(2, '0')}/${String(m).padStart(2, '0')}/${a} A ${ultimo}/${String(m).padStart(2, '0')}/${a}`;
+  return nomeMesAnoMaoObra(competencia);
 }
 const custoUnitario = (c: ConfigMaoObra, valorHora: number) => centavos(valorHora * (1 + c.bdi / 100));
 

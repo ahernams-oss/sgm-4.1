@@ -7,7 +7,7 @@ describe('relatório de fechamento no modelo da planilha', () => {
     expect(r.tabelas[0].linhas[0][7]).toBe(166033.8);
     expect(r.tabelas[0].totais?.at(-1)?.valor).toBe(355422.19);
   });
-  it('período cobre o mês inteiro', () => { expect(periodoCompetencia('2026-09-01')).toBe('01/09/2026 A 30/09/2026'); });
+  it('período do relatório é sempre Mês/Ano', () => { expect(periodoCompetencia('2026-09-01')).toBe('Setembro/2026'); });
   it('não exibe a marca (desonerado) do catálogo nas descrições', () => {
     const c = { ...config, postos: [{ ...config.postos[0], descricao: 'Bombeiro Hidráulico (inclusive encargos sociais).(desonerado)' }] };
     const r = relatorioFechamento({ configuracao: c, medicao: { id: '', competencia: '2026-09-01', situacao: 'aprovada', revisao: 0, apontamentos: [], resumo: { horas: 0, valor: 0, postos: [] } }, ordens: [], valorMaoObra: 0, valorOs: 0, total: 0 }, '2026-09-01');

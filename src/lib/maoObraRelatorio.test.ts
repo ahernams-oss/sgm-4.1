@@ -22,7 +22,7 @@ describe('Cabeçalho do fechamento de mão de obra',()=>{
  it('não mostra o BDI na linha de identificação',()=>{
   const linha=detalheFechamentoMaoObra(fechamento,1);
   expect(linha).not.toContain('BDI');
-  expect(linha).toContain('Competência: 2026-11');
+  expect(linha).toContain('Competência: Novembro/2026');
   expect(linha).toContain('Fechamento versão 1');
  });
 });

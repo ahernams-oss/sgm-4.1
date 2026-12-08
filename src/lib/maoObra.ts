@@ -1,0 +1,29 @@
+import { z } from 'zod';
+export const postoSchema = z.object({ id:z.string().uuid(), catalogoId:z.string().uuid(), funcao:z.string().trim().min(1).max(200), codigo:z.string().max(100), descricao:z.string().max(1000), tabela:z.string().max(100), quantidade:z.number().int().positive(), horas:z.number().positive().max(1000000), valorHora:z.number().nonnegative() });
+export const configMaoObraSchema = z.object({ modalidade:z.enum(['horas','fixa']), baseHoras:z.enum(['mensal','vigencia']), mes:z.number().int().min(1).max(12), ano:z.number().int().min(2000).max(2200), bdi:z.number().max(100), parcela:z.number().nonnegative(), postos:z.array(postoSchema).min(1).max(200) });
+export const apontamentoSchema = z.object({id:z.string().uuid(),funcionarioId:z.string().uuid(),funcionarioNome:z.string().max(200),postoId:z.string().uuid(),localId:z.string().uuid(),localNome:z.string().max(500),data:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),horas:z.number().positive().max(744)});
+export type ConfigMaoObra=z.infer<typeof configMaoObraSchema>;
+export type PostoMaoObra=z.infer<typeof postoSchema>;
+export type ApontamentoMaoObra=z.infer<typeof apontamentoSchema>;
+export interface ResumoMaoObra { horas:number; valor:number; postos:{id:string;funcao:string;contratadas:number;utilizadas:number;valor:number}[] }
+export interface MedicaoMaoObra { id:string;competencia:string;situacao:string;revisao:number;apontamentos:ApontamentoMaoObra[];resumo:ResumoMaoObra }
+export const centavos=(n:number)=>Math.round((n+Number.EPSILON)*100)/100;
+export function resumirMaoObra(c:ConfigMaoObra,apontamentos:ApontamentoMaoObra[]):ResumoMaoObra {
+ const postos=c.postos.map(p=>{const utilizadas=apontamentos.filter(a=>a.postoId===p.id).reduce((s,a)=>s+a.horas,0);return {id:p.id,funcao:p.funcao,contratadas:p.quantidade*p.horas,utilizadas,valor:centavos(utilizadas*p.valorHora*(1+c.bdi/100))};});
+ return {postos,horas:postos.reduce((s,p)=>s+p.utilizadas,0),valor:c.modalidade==='fixa'?centavos(c.parcela*(1+c.bdi/100)):centavos(postos.reduce((s,p)=>s+p.valor,0))};
+}
+export function saldosMaoObra(c:ConfigMaoObra,medicoes:Pick<MedicaoMaoObra,'competencia'|'situacao'|'resumo'>[],competencia:string){
+ return c.postos.map(p=>{const aprovadas=medicoes.filter(m=>['aprovada','fechada'].includes(m.situacao));const usadas=(lista:typeof aprovadas)=>lista.reduce((s,m)=>s+(m.resumo.postos.find(x=>x.id===p.id)?.utilizadas??0),0);const mes=usadas(aprovadas.filter(m=>m.competencia===competencia));const acumuladas=usadas(aprovadas);const contratadas=p.quantidade*p.horas;return {id:p.id,funcao:p.funcao,contratadas,mes,acumuladas,saldo:contratadas-(c.baseHoras==='mensal'?mes:acumuladas)};});
+}
+export function validarAcaoMaoObra(acao:string,situacao:string,permissoes:Record<string,boolean>,justificativa:string,excedente=false){
+ const chave=acao==='enviar'||acao==='salvar'?'apontar':acao;
+ if(!permissoes[`mao_obra.${chave}`]) return 'Você não possui autorização para esta ação.';
+ if(acao==='aprovar'&&situacao!=='aguardando')return 'A medição precisa estar aguardando aprovação.';
+ if(acao==='fechar'&&situacao!=='aprovada')return 'Somente medições aprovadas entram no fechamento.';
+ if(acao==='salvar'&&situacao!=='rascunho')return 'Reabra a medição antes de editar.';
+ if(acao==='reabrir'&&situacao==='fechada'&&!permissoes['mao_obra.reabrir_fechamento'])return 'Você não possui autorização para reabrir o fechamento.';
+ if((acao==='reabrir'||acao==='aprovar'&&excedente)&&justificativa.trim().length<5)return 'Informe uma justificativa de ao menos 5 caracteres.';
+ if(acao==='aprovar'&&excedente&&!permissoes['mao_obra.excedentes'])return 'Horas excedentes exigem autorização específica.';
+ return null;
+}
+export const STATUS_MAO_OBRA:Record<string,string>={rascunho:'Rascunho',aguardando:'Aguardando aprovação',aprovada:'Aprovada',fechada:'Fechada'};

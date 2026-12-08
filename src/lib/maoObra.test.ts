@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {resumirMaoObra,saldosMaoObra,validarAcaoMaoObra,configMaoObraSchema,type ConfigMaoObra,type ApontamentoMaoObra} from './maoObra';
+import {resumirMaoObra,saldosMaoObra,validarAcaoMaoObra,configMaoObraSchema,horasContratadas,horasPorPosto,postoComTotal,postoComHorasPorPosto,type ConfigMaoObra,type ApontamentoMaoObra} from './maoObra';
 import {temPermissao} from './permissoes';
 const c:ConfigMaoObra={modalidade:'horas',baseHoras:'vigencia',mes:6,ano:2026,bdi:18,parcela:1000,postos:[{id:'p',catalogoId:'i',codigo:'1',descricao:'Eletricista',tabela:'SINAPI',funcao:'Eletricista',quantidade:2,horas:100,valorHora:10}]};
 const a=[{id:'a',funcionarioId:'f',funcionarioNome:'Pessoa',postoId:'p',localId:'l',localNome:'Local',data:'2026-06-01',horas:40}] as ApontamentoMaoObra[];
@@ -9,6 +9,10 @@ describe('Mão de obra fixa por contrato',()=>{
  it('BDI negativo aplica desconto',()=>expect(resumirMaoObra({...c,bdi:-10},a).valor).toBe(360));
  it('parcela fixa independe das horas e preserva consumo',()=>{const r=resumirMaoObra({...c,modalidade:'fixa'},a);expect(r.valor).toBe(1180);expect(r.horas).toBe(40);});
  it('horas contratadas multiplicam a quantidade de postos',()=>expect(resumirMaoObra(c,a).postos[0].contratadas).toBe(200));
+ it('total de horas editado substitui a multiplicação',()=>{const t={...c,postos:[postoComTotal(c.postos[0],150)]};expect(resumirMaoObra(t,a).postos[0].contratadas).toBe(150);expect(saldosMaoObra(t,[{...m,resumo:resumirMaoObra(t,a)}],m.competencia)[0].saldo).toBe(110);});
+ it('editar o total mantém as horas por posto coerentes',()=>{const t=postoComTotal(c.postos[0],150);expect(horasContratadas(t)).toBe(150);expect(horasPorPosto(t)).toBe(75);});
+ it('editar as horas por posto atualiza o total',()=>{const t=postoComHorasPorPosto(c.postos[0],80);expect(horasContratadas(t)).toBe(160);expect(horasPorPosto(t)).toBe(80);});
+ it('configuração aceita total de horas e rejeita total zero',()=>{expect(configMaoObraSchema.safeParse({...c,postos:[{...c.postos[0],horasTotal:150}]}).success).toBe(true);expect(configMaoObraSchema.safeParse({...c,postos:[{...c.postos[0],horasTotal:0}]}).success).toBe(false);});
  it('aprovação baixa horas e reabertura as devolve',()=>{expect(saldosMaoObra(c,[m],m.competencia)[0].saldo).toBe(160);expect(saldosMaoObra(c,[{...m,situacao:'rascunho'}],m.competencia)[0].saldo).toBe(200);});
  it('aguardando aprovação não consome saldo',()=>expect(saldosMaoObra(c,[{...m,situacao:'aguardando'}],m.competencia)[0].saldo).toBe(200));
  it('base mensal não baixa de outro mês; vigência acumula',()=>{const meses=[m,{...m,competencia:'2026-07-01'}];expect(saldosMaoObra({...c,baseHoras:'mensal'},meses,m.competencia)[0]).toMatchObject({mes:40,acumuladas:80,saldo:160});expect(saldosMaoObra(c,meses,m.competencia)[0].saldo).toBe(120);});

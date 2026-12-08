@@ -11,10 +11,14 @@ export function itemCatalogoRelatorio(config:ConfigMaoObra,posto:{id?:string;fun
  const item=candidatos.length===1?candidatos[0]:undefined;
  return {codigo:item?.codigo??'Não identificado',descricao:item?.descricao?descricaoRelatorio(item.descricao):'Item do catálogo não identificado'};
 }
+/** Linha de identificação do fechamento no cabeçalho do PDF/Excel. */
+export function detalheFechamentoMaoObra(s:FechamentoMaoObra,versao:number) {
+ return `Competência: ${s.medicao.competencia.slice(0,7)} | ${versao?`Fechamento versão ${versao}`:`Medição: ${STATUS_MAO_OBRA[s.medicao.situacao]}`} | Cobrança: ${s.configuracao.modalidade==='horas'?'Horas utilizadas':'Parcela mensal fixa'}`;
+}
 export async function prepararRelatoriosMaoObra(s:FechamentoMaoObra,cliente:string,contrato:string,versao:number){
  const [{jsPDF},{default:autoTable},ExcelJS]=await Promise.all([import('jspdf'),import('jspdf-autotable'),import('exceljs')]);
  const doc=new jsPDF({orientation:'landscape',format:'a4'});
- const cabecalho={titulo:'Mão de Obra e Medições',cliente,contrato,detalhe:`Competência: ${s.medicao.competencia.slice(0,7)} | ${versao?`Fechamento versão ${versao}`:`Medição: ${STATUS_MAO_OBRA[s.medicao.situacao]}`} | Cobrança: ${s.configuracao.modalidade==='horas'?'Horas utilizadas':'Parcela mensal fixa'} | BDI: ${s.configuracao.bdi}%`};
+ const cabecalho={titulo:'Mão de Obra e Medições',cliente,contrato,detalhe:detalheFechamentoMaoObra(s,versao)};
  const inicio=inicioConteudoMaoObra(doc,cabecalho);
  const tabela=(opcoes:Parameters<typeof autoTable>[1])=>autoTable(doc,{...opcoes,margin:{top:inicio,bottom:16,left:14,right:14}});
  const moeda=(n:number)=>Number(n).toLocaleString('pt-BR',{style:'currency',currency:'BRL'});

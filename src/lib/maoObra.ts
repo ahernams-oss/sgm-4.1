@@ -1,10 +1,9 @@
 import { z } from 'zod';
 export const postoSchema = z.object({ id:z.string().uuid(), catalogoId:z.string().uuid(), funcao:z.string().trim().min(1).max(200), codigo:z.string().max(100), descricao:z.string().max(1000), tabela:z.string().max(100), quantidade:z.number().int().positive(), horas:z.number().positive().max(1000000), horasTotal:z.number().positive().max(1000000).optional(), valorHora:z.number().nonnegative() });
 export const configMaoObraSchema = z.object({ modalidade:z.enum(['horas','fixa']), baseHoras:z.enum(['mensal','vigencia']), mes:z.number().int().min(1).max(12), ano:z.number().int().min(2000).max(2200), bdi:z.number().max(100), parcela:z.number().nonnegative(), postos:z.array(postoSchema).min(1).max(200) });
-export const apontamentoSchema = z.object({id:z.string().uuid(),funcionarioId:z.string().uuid(),funcionarioNome:z.string().max(200),postoId:z.string().uuid(),localId:z.string().uuid(),localNome:z.string().max(500),data:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),horas:z.number().positive()});
-export function validarApontamentoMaoObra(a:{funcionarioSelecionado:boolean;postoSelecionado:boolean;localSelecionado:boolean;horas:number;data:string;competencia:string;inicio:string;fim:string}) {
- if(!a.funcionarioSelecionado)return 'Selecione um funcionário na pesquisa.';
- if(!a.postoSelecionado)return 'Selecione um posto de trabalho.';
+export const apontamentoSchema = z.object({id:z.string().uuid(),funcionarioId:z.string().uuid().optional(),funcionarioNome:z.string().max(200).optional(),postoId:z.string().uuid(),localId:z.string().uuid(),localNome:z.string().max(500),data:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),horas:z.number().positive()});
+export function validarApontamentoMaoObra(a:{postoSelecionado:boolean;localSelecionado:boolean;horas:number;data:string;competencia:string;inicio:string;fim:string}) {
+ if(!a.postoSelecionado)return 'Selecione um código SCO da configuração de postos.';
  if(!a.localSelecionado)return 'Selecione o local do apontamento.';
  if(!Number.isFinite(a.horas)||a.horas<=0)return 'Informe horas utilizadas maiores que zero.';
  if(!/^\d{4}-\d{2}-\d{2}$/.test(a.data)||a.data.slice(0,7)!==a.competencia.slice(0,7))return 'A data do apontamento deve estar dentro do mês da competência selecionada.';
@@ -14,6 +13,7 @@ export function validarApontamentoMaoObra(a:{funcionarioSelecionado:boolean;post
 export type ConfigMaoObra=z.infer<typeof configMaoObraSchema>;
 export type PostoMaoObra=z.infer<typeof postoSchema>;
 export type ApontamentoMaoObra=z.infer<typeof apontamentoSchema>;
+export const opcoesPostosMaoObra=(postos:PostoMaoObra[])=>postos.map(p=>({id:p.id,descricao:`${p.codigo} — ${p.descricao}`,textoBusca:`${p.tabela} ${p.funcao}`}));
 export const horasContratadas=(p:PostoMaoObra)=>p.horasTotal??p.quantidade*p.horas;
 export const horasPorPosto=(p:PostoMaoObra)=>Number((horasContratadas(p)/p.quantidade).toFixed(4));
 export const postoComTotal=(p:PostoMaoObra,total:number):PostoMaoObra=>({...p,horasTotal:total});

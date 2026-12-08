@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {validarApontamentoMaoObra,apontamentoSchema,resumirMaoObra,saldosMaoObra,validarAcaoMaoObra,configMaoObraSchema,horasContratadas,horasPorPosto,postoComTotal,postoComHorasPorPosto,type ConfigMaoObra,type ApontamentoMaoObra} from './maoObra';
+import {validarApontamentoMaoObra,opcoesPostosMaoObra,apontamentoSchema,resumirMaoObra,saldosMaoObra,validarAcaoMaoObra,configMaoObraSchema,horasContratadas,horasPorPosto,postoComTotal,postoComHorasPorPosto,type ConfigMaoObra,type ApontamentoMaoObra} from './maoObra';
 import {temPermissao} from './permissoes';
 const c:ConfigMaoObra={modalidade:'horas',baseHoras:'vigencia',mes:6,ano:2026,bdi:18,parcela:1000,postos:[{id:'p',catalogoId:'i',codigo:'1',descricao:'Eletricista',tabela:'SINAPI',funcao:'Eletricista',quantidade:2,horas:100,valorHora:10}]};
 const a=[{id:'a',funcionarioId:'f',funcionarioNome:'Pessoa',postoId:'p',localId:'l',localNome:'Local',data:'2026-06-01',horas:40}] as ApontamentoMaoObra[];
@@ -38,10 +38,18 @@ describe('Permissões, excedentes e correções',()=>{
 });
 
 describe('Validação específica de apontamentos',()=>{
- const entrada={funcionarioSelecionado:true,postoSelecionado:true,localSelecionado:true,horas:220,data:'2026-11-01',competencia:'2026-11-01',inicio:'2026-01-01',fim:'2026-12-31'};
+ const entrada={postoSelecionado:true,localSelecionado:true,horas:220,data:'2026-11-01',competencia:'2026-11-01',inicio:'2026-01-01',fim:'2026-12-31'};
  it('permite as 2220 horas confirmadas pelo usuário no formulário e salvamento',()=>{expect(validarApontamentoMaoObra({...entrada,horas:2220})).toBeNull();expect(apontamentoSchema.shape.horas.safeParse(2220).success).toBe(true);});
  it('aceita 220 horas no mês e vigência selecionados',()=>expect(validarApontamentoMaoObra(entrada)).toBeNull());
  it('não limita horas ao antigo teto de 744 e preserva consumo e excedente',()=>{expect(validarApontamentoMaoObra({...entrada,horas:745})).toBeNull();const resumo=resumirMaoObra(c,[{...a[0],horas:2220}]);expect(resumo.horas).toBe(2220);expect(saldosMaoObra(c,[{...m,resumo}],m.competencia)[0].saldo).toBe(-2020);expect(validarAcaoMaoObra('aprovar','aguardando',{'mao_obra.aprovar':true},'Motivo válido',true)).toContain('autorização específica');});
  it('distingue mês incorreto de vigência incorreta',()=>{expect(validarApontamentoMaoObra({...entrada,data:'2026-10-01'})).toContain('mês da competência');expect(validarApontamentoMaoObra({...entrada,inicio:'2026-11-02'})).toContain('vigência');});
- it('identifica seleção ausente e horas inválidas',()=>{expect(validarApontamentoMaoObra({...entrada,funcionarioSelecionado:false})).toContain('funcionário');expect(validarApontamentoMaoObra({...entrada,postoSelecionado:false})).toContain('posto');expect(validarApontamentoMaoObra({...entrada,localSelecionado:false})).toContain('local');for(const horas of [0,-1,NaN,Infinity])expect(validarApontamentoMaoObra({...entrada,horas})).toContain('maiores que zero');});
+ it('identifica seleção ausente e horas inválidas',()=>{expect(validarApontamentoMaoObra({...entrada,postoSelecionado:false})).toContain('código SCO');expect(validarApontamentoMaoObra({...entrada,localSelecionado:false})).toContain('local');for(const horas of [0,-1,NaN,Infinity])expect(validarApontamentoMaoObra({...entrada,horas})).toContain('maiores que zero');});
+});
+
+describe('Apontamento por código SCO configurado',()=>{
+ const entrada={id:'00000000-0000-4000-8000-000000000001',postoId:'00000000-0000-4000-8000-000000000002',localId:'00000000-0000-4000-8000-000000000003',localNome:'Local',data:'2026-06-01',horas:2220};
+ it('salva sem funcionário e mantém horas utilizadas',()=>{const r=apontamentoSchema.parse(entrada);expect(r).toEqual(entrada);expect(resumirMaoObra({...c,postos:[{...c.postos[0],id:entrada.postoId}]},[r]).horas).toBe(2220);});
+ it('preserva vínculos de funcionários nos apontamentos legados',()=>{const legado={...entrada,funcionarioId:'00000000-0000-4000-8000-000000000004',funcionarioNome:'Pessoa'};expect(apontamentoSchema.parse(legado)).toEqual(legado);});
+ it('seleciona por posto configurado usando código e descrição originais, não função editada',()=>{const posto={...c.postos[0],funcao:'Rótulo editado'};expect(opcoesPostosMaoObra([posto])).toEqual([{id:'p',descricao:'1 — Eletricista',textoBusca:'SINAPI Rótulo editado'}]);expect(opcoesPostosMaoObra([])).toEqual([]);});
+ it('não une postos distintos que usam o mesmo código SCO',()=>{const opcoes=opcoesPostosMaoObra([c.postos[0],{...c.postos[0],id:'outro'}]);expect(opcoes.map(o=>o.id)).toEqual(['p','outro']);});
 });

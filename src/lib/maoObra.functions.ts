@@ -22,7 +22,7 @@ export const executarMaoObra=createServerFn({method:'POST'}).middleware([sessaoM
  const {data:result,error}=await context.supabase.rpc('mao_obra_executar',{_cliente:data.clienteId,_contrato:data.contratoId,_acao:data.acao,_revisao:data.revisao,_dados:{competencia:data.competencia,configuracao:data.configuracao,apontamentos:data.apontamentos,justificativa:data.justificativa,osIds:data.osIds}});
  if(error)throw new Error(error.message);return result;
 });
-export const pesquisarMaoObra=createServerFn({method:'POST'}).middleware([sessaoMaoObra,requireSupabaseAuth]).inputValidator(d=>base.extend({tipo:z.enum(['catalogo','funcionarios','os','versao','historico']),busca:z.string().max(150).default(''),tabela:z.string().max(100).default(''),mes:z.number().int().min(1).max(12).default(1),ano:z.number().int().min(2000).max(2200).default(2026),pagina:z.number().int().min(0).default(0),versaoId:z.string().uuid().optional()}).parse(d)).handler(async({data,context})=>{
+export const pesquisarMaoObra=createServerFn({method:'POST'}).middleware([sessaoMaoObra,requireSupabaseAuth]).inputValidator(d=>base.extend({tipo:z.enum(['catalogo','os','versao','historico']),busca:z.string().max(150).default(''),tabela:z.string().max(100).default(''),mes:z.number().int().min(1).max(12).default(1),ano:z.number().int().min(2000).max(2200).default(2026),pagina:z.number().int().min(0).default(0),versaoId:z.string().uuid().optional()}).parse(d)).handler(async({data,context})=>{
  const {data:ok}=await context.supabase.rpc('mao_obra_permitido',{_acao:'visualizar',_cliente:data.clienteId});if(!ok)throw new Error('Acesso não autorizado.');
  const busca=data.busca.replace(/[%_(),]/g,' ').trim();
  if(data.tipo==='historico'){
@@ -33,9 +33,6 @@ export const pesquisarMaoObra=createServerFn({method:'POST'}).middleware([sessao
  const {data:b}=await context.supabase.from('mao_obra_contratos').select('id').eq('cliente_id',data.clienteId).eq('contrato_id',data.contratoId).single();
  if(!b||!data.versaoId)throw new Error('Versão não encontrada.');
  const {data:h,error}=await context.supabase.from('mao_obra_historico').select('snapshot,versao').eq('id',data.versaoId).eq('bloco_id',b.id).eq('acao','fechar').single();if(error)throw new Error('Versão não encontrada.');return {tipo:'versao' as const,valor:h};
- }
- if(data.tipo==='funcionarios'){
- let q=context.supabase.from('funcionarios').select('id,nome').eq('cliente_id',data.clienteId).order('nome').range(data.pagina*50,data.pagina*50+49);if(busca)q=q.ilike('nome',`%${busca}%`);const {data:r,error}=await q;if(error)throw new Error('Não foi possível pesquisar funcionários.');return {tipo:'funcionarios' as const,valor:r??[]};
  }
  if(data.tipo==='os'){
  const {data:r,error}=await context.supabase.rpc('mao_obra_ordens',{_cliente:data.clienteId,_competencia:data.competencia,_busca:busca,_pagina:data.pagina});if(error)throw new Error('Não foi possível pesquisar O.S. faturadas.');return {tipo:'os' as const,valor:r};

@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {itemCatalogoRelatorio,descricaoRelatorio,detalheFechamentoMaoObra,type FechamentoMaoObra} from './maoObraRelatorio';
+import {itemCatalogoRelatorio,descricaoRelatorio,detalheFechamentoMaoObra,prepararRelatoriosMaoObra,type FechamentoMaoObra} from './maoObraRelatorio';
 import type {ConfigMaoObra} from './maoObra';
 const config:ConfigMaoObra={modalidade:'horas',baseHoras:'mensal',mes:11,ano:2026,bdi:0,parcela:0,postos:[{id:'p',catalogoId:'c',codigo:'MO 01.001.0010',descricao:'Eletricista de instalação e manutenção — descrição original SCO',tabela:'SCO',funcao:'Nome editado da função',quantidade:1,horas:2200,valorHora:25.52}]};
 describe('Identificação do catálogo nos relatórios de mão de obra',()=>{
@@ -23,5 +23,17 @@ describe('Cabeçalho do fechamento de mão de obra',()=>{
   expect(linha).not.toContain('BDI');
   expect(linha).toContain('Competência: 2026-11');
   expect(linha).toContain('Fechamento versão 1');
+ });
+});
+describe('Bloco de apontamentos fora do relatório de fechamento',()=>{
+ it('não gera a aba de apontamentos no Excel do fechamento',async()=>{
+  const s:FechamentoMaoObra={...fechamento,medicao:{...fechamento.medicao,apontamentos:[{id:'a',postoId:'p',localId:'l',localNome:'ACADEMIA - IRAJÁ',data:'2026-11-01',horas:555}]}};
+  const {pdf,excel}=await prepararRelatoriosMaoObra(s,'Cliente X','021/2026',1);
+  expect(pdf).toBeInstanceOf(Blob);
+  const [{default:ExcelJS}]=await Promise.all([import('exceljs')]);
+  const wb=new ExcelJS.Workbook();
+  await wb.xlsx.load(Buffer.from(await excel.arrayBuffer()));
+  expect(wb.worksheets.map(w=>w.name)).not.toContain('Apontamentos');
+  expect(wb.worksheets.map(w=>w.name)).toContain('Postos');
  });
 });

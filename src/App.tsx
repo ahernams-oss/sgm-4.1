@@ -71,6 +71,7 @@ const OAuthConsent = lazy(() => import("@/pages/OAuthConsent"));
 const Index = lazy(() => import("./pages/Index.tsx"));
 const Home = lazy(() => import("./pages/Home.tsx"));
 const OsSmartPage = lazy(() => import("./pages/OsSmart"));
+const MaoObraMedicoesPage = lazy(() => import("./pages/MaoObraMedicoes"));
 const CestaNatal = lazy(() => import("./pages/CestaNatal.tsx"));
 const PrevisaoTempo = lazy(() => import("./pages/PrevisaoTempo.tsx"));
 const Dashboard = lazy(() => import("./pages/Dashboard.tsx"));
@@ -457,6 +458,7 @@ function ProtectedAppRoutes() {
             </RotaProtegida>
           }
         />
+        <Route path="/engenharia/mao-obra-medicoes" element={<RotaProtegida perm="os_mao_obra.visualizar"><MaoObraMedicoesPage /></RotaProtegida>} />
         <Route path="/engenharia/rdo" element={<RotaProtegida perm="rdo"><RdoPage /></RotaProtegida>} />
         <Route path="/engenharia/cronograma" element={<RotaProtegida perm="cronograma"><CronogramaPage /></RotaProtegida>} />
         <Route path="/engenharia/eventograma" element={<RotaProtegida perm="eventograma"><EventogramaPage /></RotaProtegida>} />

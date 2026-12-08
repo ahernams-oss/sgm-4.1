@@ -24,16 +24,16 @@ function CampoHoras({label,value,onChange,disabled=false,className=''}:{label:st
  useEffect(()=>{setTexto(atual=>Object.is(interpretarHorasMaoObra(atual),value)?atual:formatar(value));},[value]);
  return <Input aria-label={label} type="text" inputMode="decimal" maxLength={30} value={texto} disabled={disabled} className={className} aria-invalid={texto!==''&&!Number.isFinite(interpretarHorasMaoObra(texto))} onChange={e=>{setTexto(e.target.value);onChange(interpretarHorasMaoObra(e.target.value));}}/>;
 }
-export default function MaoObraMedicoes({cliente,contrato}:{cliente:Cliente;contrato:Contrato}){
+export default function MaoObraMedicoes({cliente,contrato,prefixoPermissao='mao_obra'}:{cliente:Cliente;contrato:Contrato;prefixoPermissao?:'mao_obra'|'os_mao_obra'}){
  const {tem,usuarioLogado}=usePermissao();const [competencia,setCompetencia]=useState(()=>`${(contrato.dataInicio||new Date().toISOString()).slice(0,7)}-01`);const queryClient=useQueryClient();
  const consultar=useServerFn(consultarMaoObra),executar=useServerFn(executarMaoObra),pesquisar=useServerFn(pesquisarMaoObra);
  const base={clienteId:cliente.id,contratoId:contrato.id,competencia};const key=['mao-obra',usuarioLogado?.id,cliente.id,contrato.id,competencia];
- const q=useQuery({queryKey:key,queryFn:()=>consultar({data:base}),enabled:tem('mao_obra.visualizar'),staleTime:30000});
+ const q=useQuery({queryKey:key,queryFn:()=>consultar({data:base}),enabled:tem(`${prefixoPermissao}.visualizar`),staleTime:30000});
  const mutation=useMutation({mutationFn:(data:ExecutarMaoObraInput)=>executar({data}),onSuccess:async()=>{await queryClient.invalidateQueries({queryKey:['mao-obra']});toast.success('Mão de obra atualizada.');},onError:e=>toast.error(e instanceof Error?e.message:'Não foi possível salvar.')});
- if(!tem('mao_obra.visualizar'))return null;
+ if(!tem(`${prefixoPermissao}.visualizar`))return null;
  if(q.isPending)return <p className="p-4">Carregando mão de obra e medições…</p>;
  if(q.isError)return <div className="p-4 text-destructive">{q.error.message}<Button variant="outline" onClick={()=>q.refetch()}>Tentar novamente</Button></div>;
- return <MaoObraMedicoesView key={`${competencia}:${q.data?.bloco?.revisao}:${q.data?.medicao?.revisao}`} clienteNome={cliente.nome} contratoNumero={contrato.numero} inicio={contrato.dataInicio} fim={contrato.dataFim} competencia={competencia} setCompetencia={setCompetencia} dados={q.data as unknown as DadosMaoObra} permissoes={Object.fromEntries(acoes.map(a=>[`mao_obra.${a}`,tem(`mao_obra.${a}`)]))} locais={cliente.locais.map(l=>({id:l.id,descricao:l.descricao}))} ocupado={mutation.isPending} executar={async(d)=>{await mutation.mutateAsync({...base,...d} as ExecutarMaoObraInput);}} pesquisar={async(tipo,busca,tabela,mes,ano,pagina,versaoId)=>{
+ return <MaoObraMedicoesView key={`${competencia}:${q.data?.bloco?.revisao}:${q.data?.medicao?.revisao}`} clienteNome={cliente.nome} contratoNumero={contrato.numero} inicio={contrato.dataInicio} fim={contrato.dataFim} competencia={competencia} setCompetencia={setCompetencia} dados={q.data as unknown as DadosMaoObra} permissoes={Object.fromEntries(acoes.map(a=>[`mao_obra.${a}`,tem(`${prefixoPermissao}.${a}`)]))} locais={cliente.locais.map(l=>({id:l.id,descricao:l.descricao}))} ocupado={mutation.isPending} executar={async(d)=>{await mutation.mutateAsync({...base,...d} as ExecutarMaoObraInput);}} pesquisar={async(tipo,busca,tabela,mes,ano,pagina,versaoId)=>{
  const r=await pesquisar({data:{...base,tipo,busca,tabela,mes,ano,pagina,versaoId}});
  if(r.tipo==='versao'||r.tipo==='historico')return r.valor;
  if(r.tipo==='os')return (r.valor as unknown as {id:string;numero:number;local_descricao:string;valor:number}[]).map(o=>({id:o.id,descricao:`O.S. ${o.numero} — ${o.local_descricao}`,numero:o.numero,local:o.local_descricao,valor:o.valor}));

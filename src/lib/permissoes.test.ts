@@ -15,7 +15,7 @@ describe("restrições administrativas por cargo", () => {
 });
 
 describe("Gerencial exige perfil", () => {
-  for (const modulo of ["monitor_tv", "gerencial_dashboard", "gerencial_relatorios", "gerencial_multidim", "gerencial_mapa_clientes"]) {
+  for (const modulo of ["os_mao_obra", "monitor_tv", "gerencial_dashboard", "gerencial_relatorios", "gerencial_multidim", "gerencial_mapa_clientes"]) {
     it(`${modulo} não é liberado automaticamente pelo cargo`, () => {
       expect(temPermissaoNoModulo(true, {}, modulo, "Diretor Geral Lasant")).toBe(false);
       expect(temPermissao(true, {}, `${modulo}.visualizar`, "Diretor Geral Lasant")).toBe(false);
@@ -23,6 +23,13 @@ describe("Gerencial exige perfil", () => {
       expect(temPermissao(true, { [`${modulo}.visualizar`]: true }, `${modulo}.exportar_pdf`)).toBe(false);
     });
   }
+  it("o submenu de mão de obra não libera o cadastro de clientes", () => {
+    const permissoes = { "os_mao_obra.visualizar": true };
+    expect(temPermissaoNoModulo(false, permissoes, "os_mao_obra")).toBe(true);
+    expect(temPermissaoNoModulo(false, permissoes, "clientes")).toBe(false);
+    expect(temPermissao(false, permissoes, "clientes.editar")).toBe(false);
+    expect(temPermissao(false, permissoes, "os_mao_obra.aprovar")).toBe(false);
+  });
   it("preserva acesso do Diretor à administração e dos coordenadores aos demais módulos", () => {
     expect(temPermissaoNoModulo(true, {}, "usuarios", "Diretor Geral Lasant")).toBe(true);
     expect(temPermissaoNoModulo(true, {}, "perfis_acesso", "Diretor Geral Lasant")).toBe(true);

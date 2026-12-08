@@ -20,6 +20,7 @@ export const ACCESS_ROUTES: { perm: string; url: string }[] = [
   { perm: "base_conhecimento", url: "/engenharia/base-conhecimento" },
   { perm: "solicitacao_servicos", url: "/engenharia/solicitacao-servicos" },
   { perm: "ordem_servico", url: "/engenharia/ordem-servico" },
+  { perm: "os_mao_obra.visualizar", url: "/engenharia/mao-obra-medicoes" },
   { perm: "rdo", url: "/engenharia/rdo" },
   { perm: "cronograma", url: "/engenharia/cronograma" },
   { perm: "eventograma", url: "/engenharia/eventograma" },

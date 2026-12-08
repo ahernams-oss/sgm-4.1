@@ -531,6 +531,21 @@ const MODULOS_CADASTRADOS: GrupoPermissao[] = [
         ],
       },
       {
+        key: "os_mao_obra",
+        label: "Ordens de Serviço › Mão de Obra e Medições",
+        acoes: [
+          { key: "os_mao_obra.visualizar", label: "Acessar o submenu Mão de Obra e Medições" },
+          { key: "os_mao_obra.configurar", label: "Configurar modalidade, horas e postos" },
+          { key: "os_mao_obra.apontar", label: "Informar horas e enviar medição" },
+          { key: "os_mao_obra.aprovar", label: "Aprovar medição mensal" },
+          { key: "os_mao_obra.excedentes", label: "Autorizar horas excedentes com justificativa" },
+          { key: "os_mao_obra.reabrir", label: "Reabrir medição com justificativa" },
+          { key: "os_mao_obra.reabrir_fechamento", label: "Autorizar reabertura após fechamento" },
+          { key: "os_mao_obra.fechar", label: "Gerar fechamento e nova versão" },
+          { key: "os_mao_obra.exportar", label: "Exportar PDF e Excel" },
+        ],
+      },
+      {
         key: "medicoes",
         label: "Medições de Serviços",
         acoes: [

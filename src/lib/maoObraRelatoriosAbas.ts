@@ -1,6 +1,6 @@
 import type { ConfigMaoObra, ApontamentoMaoObra } from './maoObra';
 import { horasContratadas, horasPorPosto, centavos } from './maoObra';
-import { itemCatalogoRelatorio, type FechamentoMaoObra } from './maoObraRelatorio';
+import { itemCatalogoRelatorio, descricaoRelatorio, type FechamentoMaoObra } from './maoObraRelatorio';
 import { inicioConteudoMaoObra, finalizarPdfMaoObra } from './maoObraCabecalhoPdf';
 
 export type Celula = string | number;
@@ -19,7 +19,7 @@ export function periodoCompetencia(competencia: string) {
 const custoUnitario = (c: ConfigMaoObra, valorHora: number) => centavos(valorHora * (1 + c.bdi / 100));
 
 export function relatorioConfiguracao(c: ConfigMaoObra): RelatorioAba {
-  const linhas = c.postos.map((p, i) => { const unit = custoUnitario(c, p.valorHora); return [i + 1, p.codigo, p.descricao || p.funcao, p.tabela, p.quantidade, 'h', horasPorPosto(p), horasContratadas(p), unit, centavos(unit * horasContratadas(p))]; });
+  const linhas = c.postos.map((p, i) => { const unit = custoUnitario(c, p.valorHora); return [i + 1, p.codigo, descricaoRelatorio(p.descricao || p.funcao), p.tabela, p.quantidade, 'h', horasPorPosto(p), horasContratadas(p), unit, centavos(unit * horasContratadas(p))]; });
   const total = centavos(linhas.reduce((s, l) => s + Number(l[9]), 0));
   return { aba: 'Configuração e postos', tabelas: [{ titulo: 'MÃO DE OBRA — CONFIGURAÇÃO E POSTOS', colunas: ['Item', 'Código', 'Função', 'Tabela', 'Postos', 'Unidade', 'Horas/posto', 'Quant', 'Custo Unitário', 'Custo Total'], moeda: [8, 9], linhas, totais: [
     { rotulo: `Total de Mão de Obra - ${c.baseHoras === 'mensal' ? 'Mensal' : 'Vigência'}`, valor: total, moeda: true, tipo: 'subtotal' },
@@ -30,7 +30,7 @@ export function relatorioConfiguracao(c: ConfigMaoObra): RelatorioAba {
 
 export function relatorioMedicao(c: ConfigMaoObra, apontamentos: ApontamentoMaoObra[], valorMes: number): RelatorioAba {
   const linhas = apontamentos.map((a, i) => { const it = itemCatalogoRelatorio(c, { id: a.postoId }); return [i + 1, it.codigo, it.descricao, a.localNome, dataBr(a.data), a.horas]; });
-  const sint = c.postos.map((p, i) => { const h = apontamentos.filter(a => a.postoId === p.id).reduce((s, a) => s + a.horas, 0); const unit = custoUnitario(c, p.valorHora); return [i + 1, p.codigo, p.descricao || p.funcao, 'h', h, unit, centavos(h * unit)]; });
+  const sint = c.postos.map((p, i) => { const h = apontamentos.filter(a => a.postoId === p.id).reduce((s, a) => s + a.horas, 0); const unit = custoUnitario(c, p.valorHora); return [i + 1, p.codigo, descricaoRelatorio(p.descricao || p.funcao), 'h', h, unit, centavos(h * unit)]; });
   const horas = apontamentos.reduce((s, a) => s + a.horas, 0);
   return { aba: 'Medição mensal', tabelas: [
     { titulo: 'MÃO DE OBRA SINTÉTICA — MEDIÇÃO DO MÊS', colunas: ['Item', 'Código', 'Função', 'Unidade', 'Quant', 'Custo Unitário', 'Custo Total'], moeda: [5, 6], linhas: sint, totais: [
@@ -52,7 +52,7 @@ export function relatorioSaldo(c: ConfigMaoObra, saldos: NonNullable<FechamentoM
 
 export function relatorioFechamento(s: FechamentoMaoObra, competencia: string): RelatorioAba {
   const c = s.configuracao;
-  const linhas = c.postos.map((p, i) => { const unit = custoUnitario(c, p.valorHora); return [i + 1, p.codigo, p.descricao || p.funcao, p.quantidade, 'h', horasContratadas(p), unit, centavos(unit * horasContratadas(p))]; });
+  const linhas = c.postos.map((p, i) => { const unit = custoUnitario(c, p.valorHora); return [i + 1, p.codigo, descricaoRelatorio(p.descricao || p.funcao), p.quantidade, 'h', horasContratadas(p), unit, centavos(unit * horasContratadas(p))]; });
   const contratado = centavos(linhas.reduce((t, l) => t + Number(l[7]), 0));
   return { aba: 'Fechamento e versões', tabelas: [
     { titulo: 'MÃO DE OBRA SINTÉTICA', colunas: ['Item', 'Código', 'Função', 'Postos', 'Unidade', 'Quant', 'Custo Unitário', 'Custo Total'], moeda: [6, 7], linhas, totais: [

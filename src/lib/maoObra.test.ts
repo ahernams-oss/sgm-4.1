@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {resumirMaoObra,saldosMaoObra,validarAcaoMaoObra,configMaoObraSchema,horasContratadas,horasPorPosto,postoComTotal,postoComHorasPorPosto,type ConfigMaoObra,type ApontamentoMaoObra} from './maoObra';
+import {validarApontamentoMaoObra,apontamentoSchema,resumirMaoObra,saldosMaoObra,validarAcaoMaoObra,configMaoObraSchema,horasContratadas,horasPorPosto,postoComTotal,postoComHorasPorPosto,type ConfigMaoObra,type ApontamentoMaoObra} from './maoObra';
 import {temPermissao} from './permissoes';
 const c:ConfigMaoObra={modalidade:'horas',baseHoras:'vigencia',mes:6,ano:2026,bdi:18,parcela:1000,postos:[{id:'p',catalogoId:'i',codigo:'1',descricao:'Eletricista',tabela:'SINAPI',funcao:'Eletricista',quantidade:2,horas:100,valorHora:10}]};
 const a=[{id:'a',funcionarioId:'f',funcionarioNome:'Pessoa',postoId:'p',localId:'l',localNome:'Local',data:'2026-06-01',horas:40}] as ApontamentoMaoObra[];
@@ -35,4 +35,13 @@ describe('Permissões, excedentes e correções',()=>{
  it('reaberta exige nova aprovação antes de fechar',()=>expect(validarAcaoMaoObra('fechar','rascunho',perms,'')).toContain('aprovadas'));
  it('ação sem autorização é bloqueada',()=>expect(validarAcaoMaoObra('aprovar','aguardando',{},'')).toContain('autorização'));
  it('configuração rejeita BDI acima de 100',()=>expect(configMaoObraSchema.safeParse({...c,bdi:101}).success).toBe(false));
+});
+
+describe('Validação específica de apontamentos',()=>{
+ const entrada={funcionarioSelecionado:true,postoSelecionado:true,localSelecionado:true,horas:220,data:'2026-11-01',competencia:'2026-11-01',inicio:'2026-01-01',fim:'2026-12-31'};
+ it('explica a rejeição das 2220 horas sem atribuir erro aos campos preenchidos',()=>expect(validarApontamentoMaoObra({...entrada,horas:2220})).toContain('744 horas por apontamento'));
+ it('aceita 220 horas no mês e vigência selecionados',()=>expect(validarApontamentoMaoObra(entrada)).toBeNull());
+ it('preserva o limite de 744 compartilhado com a validação de salvamento',()=>{expect(validarApontamentoMaoObra({...entrada,horas:744})).toBeNull();expect(validarApontamentoMaoObra({...entrada,horas:745})).toContain('744');expect(apontamentoSchema.shape.horas.safeParse(744).success).toBe(true);expect(apontamentoSchema.shape.horas.safeParse(745).success).toBe(false);});
+ it('distingue mês incorreto de vigência incorreta',()=>{expect(validarApontamentoMaoObra({...entrada,data:'2026-10-01'})).toContain('mês da competência');expect(validarApontamentoMaoObra({...entrada,inicio:'2026-11-02'})).toContain('vigência');});
+ it('identifica seleção ausente e horas inválidas',()=>{expect(validarApontamentoMaoObra({...entrada,funcionarioSelecionado:false})).toContain('funcionário');expect(validarApontamentoMaoObra({...entrada,postoSelecionado:false})).toContain('posto');expect(validarApontamentoMaoObra({...entrada,localSelecionado:false})).toContain('local');for(const horas of [0,-1,NaN,Infinity])expect(validarApontamentoMaoObra({...entrada,horas})).toContain('maiores que zero');});
 });

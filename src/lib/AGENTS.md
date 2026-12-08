@@ -20,3 +20,5 @@
 - OS closing reports (validated/invoiced, overall/by location) and grid totals reuse calcularValorTotalOS with the saved order BDI; raw-value columns in category reports remain explicitly separate to avoid confusing net and BDI-inclusive amounts.
 
 - Contract labor lives in separate client-scoped tables; explicit mao_obra profile grants govern every transactional action. Approval consumes hours, reopening releases them, and immutable closing snapshots/version history contain explicit invoiced OS selections without OS writes. Catalog hourly prices are frozen from the selected I0 reference; configuration locks after the first measurement to preserve historical calculations.
+
+- Labor entry feedback uses validarApontamentoMaoObra and the schema limit constant to distinguish selection, hours, competence and validity failures without conflating contracted totals with monthly entries.

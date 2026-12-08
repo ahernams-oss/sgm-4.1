@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {validarApontamentoMaoObra,opcoesPostosMaoObra,apontamentoSchema,resumirMaoObra,saldosMaoObra,validarAcaoMaoObra,configMaoObraSchema,horasContratadas,horasPorPosto,postoComTotal,postoComHorasPorPosto,type ConfigMaoObra,type ApontamentoMaoObra} from './maoObra';
+import {interpretarHorasMaoObra,validarApontamentoMaoObra,opcoesPostosMaoObra,apontamentoSchema,resumirMaoObra,saldosMaoObra,validarAcaoMaoObra,configMaoObraSchema,horasContratadas,horasPorPosto,postoComTotal,postoComHorasPorPosto,type ConfigMaoObra,type ApontamentoMaoObra} from './maoObra';
 import {temPermissao} from './permissoes';
 const c:ConfigMaoObra={modalidade:'horas',baseHoras:'vigencia',mes:6,ano:2026,bdi:18,parcela:1000,postos:[{id:'p',catalogoId:'i',codigo:'1',descricao:'Eletricista',tabela:'SINAPI',funcao:'Eletricista',quantidade:2,horas:100,valorHora:10}]};
 const a=[{id:'a',funcionarioId:'f',funcionarioNome:'Pessoa',postoId:'p',localId:'l',localNome:'Local',data:'2026-06-01',horas:40}] as ApontamentoMaoObra[];
@@ -52,4 +52,11 @@ describe('Apontamento por código SCO configurado',()=>{
  it('preserva vínculos de funcionários nos apontamentos legados',()=>{const legado={...entrada,funcionarioId:'00000000-0000-4000-8000-000000000004',funcionarioNome:'Pessoa'};expect(apontamentoSchema.parse(legado)).toEqual(legado);});
  it('seleciona por posto configurado usando código e descrição originais, não função editada',()=>{const posto={...c.postos[0],funcao:'Rótulo editado'};expect(opcoesPostosMaoObra([posto])).toEqual([{id:'p',descricao:'1 — Eletricista',textoBusca:'SINAPI Rótulo editado'}]);expect(opcoesPostosMaoObra([])).toEqual([]);});
  it('não une postos distintos que usam o mesmo código SCO',()=>{const opcoes=opcoesPostosMaoObra([c.postos[0],{...c.postos[0],id:'outro'}]);expect(opcoes.map(o=>o.id)).toEqual(['p','outro']);});
+});
+
+describe('Horas decimais e edição de apontamentos',()=>{
+ it('aceita vírgula decimal sem perder a parte fracionária',()=>{expect(interpretarHorasMaoObra('555,5')).toBe(555.5);expect(interpretarHorasMaoObra('2.220,75')).toBe(2220.75);expect(interpretarHorasMaoObra('185.25')).toBe(185.25);});
+ it('rejeita texto inválido e horas não positivas',()=>{for(const v of ['', '0', '-1', '1,2,3', '12abc', 'Infinity'])expect(Number.isNaN(interpretarHorasMaoObra(v))).toBe(true);});
+ it('editar horas recalcula total e valor e mantém os demais dados',()=>{const editado={...a[0],horas:interpretarHorasMaoObra('555,5')};expect(resumirMaoObra(c,[editado]).horas).toBe(555.5);expect(resumirMaoObra(c,[editado]).valor).toBe(6554.9);expect(editado.postoId).toBe(a[0].postoId);expect(editado.localId).toBe(a[0].localId);expect(apontamentoSchema.shape.horas.safeParse(editado.horas).success).toBe(true);});
+ it('edição continua exigindo rascunho e permissão',()=>{expect(validarAcaoMaoObra('salvar','aprovada',{'mao_obra.apontar':true},'')).toContain('Reabra');expect(validarAcaoMaoObra('salvar','rascunho',{},'')).toContain('autorização');});
 });

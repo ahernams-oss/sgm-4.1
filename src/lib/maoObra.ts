@@ -1,7 +1,14 @@
 import { z } from 'zod';
-export const postoSchema = z.object({ id:z.string().uuid(), catalogoId:z.string().uuid(), funcao:z.string().trim().min(1).max(200), codigo:z.string().max(100), descricao:z.string().max(1000), tabela:z.string().max(100), quantidade:z.number().int().positive(), horas:z.number().positive().max(1000000), horasTotal:z.number().positive().max(1000000).optional(), valorHora:z.number().nonnegative() });
+export const postoSchema = z.object({ id:z.string().uuid(), catalogoId:z.string().uuid(), funcao:z.string().trim().min(1).max(200), codigo:z.string().max(100), descricao:z.string().max(1000), tabela:z.string().max(100), quantidade:z.number().int().positive(), horas:z.number().finite().positive().max(1000000), horasTotal:z.number().finite().positive().max(1000000).optional(), valorHora:z.number().nonnegative() });
 export const configMaoObraSchema = z.object({ modalidade:z.enum(['horas','fixa']), baseHoras:z.enum(['mensal','vigencia']), mes:z.number().int().min(1).max(12), ano:z.number().int().min(2000).max(2200), bdi:z.number().max(100), parcela:z.number().nonnegative(), postos:z.array(postoSchema).min(1).max(200) });
-export const apontamentoSchema = z.object({id:z.string().uuid(),funcionarioId:z.string().uuid().optional(),funcionarioNome:z.string().max(200).optional(),postoId:z.string().uuid(),localId:z.string().uuid(),localNome:z.string().max(500),data:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),horas:z.number().positive()});
+export const apontamentoSchema = z.object({id:z.string().uuid(),funcionarioId:z.string().uuid().optional(),funcionarioNome:z.string().max(200).optional(),postoId:z.string().uuid(),localId:z.string().uuid(),localNome:z.string().max(500),data:z.string().regex(/^\d{4}-\d{2}-\d{2}$/),horas:z.number().finite().positive()});
+// Normalize decimal input before sending numbers through the shared server schema.
+export function interpretarHorasMaoObra(texto:string):number {
+ const v=texto.trim();
+ if(!/^(?:\d+(?:[.,]\d*)?|\d{1,3}(?:\.\d{3})+,\d+)$/.test(v))return NaN;
+ const n=Number(v.includes(',')?v.replace(/\./g,'').replace(',','.'):v);
+ return Number.isFinite(n)&&n>0?n:NaN;
+}
 export function validarApontamentoMaoObra(a:{postoSelecionado:boolean;localSelecionado:boolean;horas:number;data:string;competencia:string;inicio:string;fim:string}) {
  if(!a.postoSelecionado)return 'Selecione um código SCO da configuração de postos.';
  if(!a.localSelecionado)return 'Selecione o local do apontamento.';

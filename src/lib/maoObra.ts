@@ -50,3 +50,29 @@ export const STATUS_MAO_OBRA:Record<string,string>={rascunho:'Rascunho',aguardan
 
 export const executarMaoObraSchema=z.object({clienteId:z.string().uuid(),contratoId:z.string().uuid(),competencia:z.string().regex(/^\d{4}-\d{2}-01$/),acao:z.enum(["configurar","salvar","enviar","aprovar","reabrir","fechar"]),revisao:z.number().int().nonnegative(),configuracao:configMaoObraSchema.optional(),apontamentos:z.array(apontamentoSchema).max(1000).optional(),justificativa:z.string().max(2000).default(""),osIds:z.array(z.string().uuid()).max(1000).default([])});
 export type ExecutarMaoObraInput=z.infer<typeof executarMaoObraSchema>;
+
+// O banco aceita no máximo 1000 O.S. em um fechamento (executarMaoObraSchema e mao_obra_executar).
+export const LIMITE_OS_FECHAMENTO = 1000;
+export const PAGINA_OS_FECHAMENTO = 20;
+
+// Reúne todas as O.S. da pesquisa, página por página, sem repetir as que já estavam selecionadas.
+export async function coletarTodasOsFechamento<T extends { id: string }>(
+  selecionadas: T[],
+  buscarPagina: (pagina: number) => Promise<T[]>,
+  limite = LIMITE_OS_FECHAMENTO,
+  tamanhoPagina = PAGINA_OS_FECHAMENTO,
+): Promise<{ selecionadas: T[]; adicionadas: number; atingiuLimite: boolean }> {
+  const vistas = new Set(selecionadas.map(o => o.id));
+  const encontradas: T[] = [];
+  let pagina = 0;
+  let atingiuLimite = false;
+  for (;;) {
+    const linhas = await buscarPagina(pagina);
+    for (const o of linhas) if (!vistas.has(o.id)) { vistas.add(o.id); encontradas.push(o); }
+    if (selecionadas.length + encontradas.length >= limite) { atingiuLimite = true; break; }
+    if (linhas.length < tamanhoPagina) break;
+    pagina++;
+  }
+  const incluidas = encontradas.slice(0, Math.max(0, limite - selecionadas.length));
+  return { selecionadas: [...selecionadas, ...incluidas], adicionadas: incluidas.length, atingiuLimite };
+}

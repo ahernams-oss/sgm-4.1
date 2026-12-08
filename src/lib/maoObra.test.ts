@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {interpretarHorasMaoObra,validarApontamentoMaoObra,opcoesPostosMaoObra,apontamentoSchema,resumirMaoObra,saldosMaoObra,validarAcaoMaoObra,configMaoObraSchema,horasContratadas,horasPorPosto,postoComTotal,postoComHorasPorPosto,type ConfigMaoObra,type ApontamentoMaoObra} from './maoObra';
+import {interpretarHorasMaoObra,validarApontamentoMaoObra,opcoesPostosMaoObra,apontamentoSchema,resumirMaoObra,saldosMaoObra,validarAcaoMaoObra,configMaoObraSchema,horasContratadas,horasPorPosto,postoComTotal,postoComHorasPorPosto,coletarTodasOsFechamento,LIMITE_OS_FECHAMENTO,type ConfigMaoObra,type ApontamentoMaoObra} from './maoObra';
 import {temPermissao} from './permissoes';
 const c:ConfigMaoObra={modalidade:'horas',baseHoras:'vigencia',mes:6,ano:2026,bdi:18,parcela:1000,postos:[{id:'p',catalogoId:'i',codigo:'1',descricao:'Eletricista',tabela:'SINAPI',funcao:'Eletricista',quantidade:2,horas:100,valorHora:10}]};
 const a=[{id:'a',funcionarioId:'f',funcionarioNome:'Pessoa',postoId:'p',localId:'l',localNome:'Local',data:'2026-06-01',horas:40}] as ApontamentoMaoObra[];
@@ -59,4 +59,12 @@ describe('Horas decimais e edição de apontamentos',()=>{
  it('rejeita texto inválido e horas não positivas',()=>{for(const v of ['', '0', '-1', '1,2,3', '12abc', 'Infinity'])expect(Number.isNaN(interpretarHorasMaoObra(v))).toBe(true);});
  it('editar horas recalcula total e valor e mantém os demais dados',()=>{const editado={...a[0],horas:interpretarHorasMaoObra('555,5')};expect(resumirMaoObra(c,[editado]).horas).toBe(555.5);expect(resumirMaoObra(c,[editado]).valor).toBe(6554.9);expect(editado.postoId).toBe(a[0].postoId);expect(editado.localId).toBe(a[0].localId);expect(apontamentoSchema.shape.horas.safeParse(editado.horas).success).toBe(true);});
  it('edição continua exigindo rascunho e permissão',()=>{expect(validarAcaoMaoObra('salvar','aprovada',{'mao_obra.apontar':true},'')).toContain('Reabra');expect(validarAcaoMaoObra('salvar','rascunho',{},'')).toContain('autorização');});
+});
+
+describe('Seleção de todas as O.S. no fechamento',()=>{
+ const pagina=(p:number,n:number)=>Array.from({length:n},(_,i)=>({id:`p${p}o${i}`}));
+ it('seleciona com um clique todas as O.S. das páginas da pesquisa',async()=>{const r=await coletarTodasOsFechamento([] as {id:string}[],async p=>p===0?pagina(0,20):p===1?pagina(1,5):[]);expect(r.adicionadas).toBe(25);expect(r.selecionadas).toHaveLength(25);expect(r.atingiuLimite).toBe(false);});
+ it('não repete uma O.S. já selecionada',async()=>{const r=await coletarTodasOsFechamento([{id:'a'},{id:'b'}],async()=>[{id:'a'},{id:'b'},{id:'c'}]);expect(r.adicionadas).toBe(1);expect(r.selecionadas.map(o=>o.id)).toEqual(['a','b','c']);});
+ it('para no limite de O.S. do fechamento e avisa',async()=>{const r=await coletarTodasOsFechamento([] as {id:string}[],async p=>pagina(p,20),50);expect(r.selecionadas).toHaveLength(50);expect(r.adicionadas).toBe(50);expect(r.atingiuLimite).toBe(true);});
+ it('usa o mesmo limite de O.S. aceito pelo banco',()=>expect(LIMITE_OS_FECHAMENTO).toBe(1000));
 });

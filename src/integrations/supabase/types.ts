@@ -10074,6 +10074,15 @@ export type Database = {
         }
         Returns: Json
       }
+      mao_obra_ordens: {
+        Args: {
+          _busca: string
+          _cliente: string
+          _competencia: string
+          _pagina: number
+        }
+        Returns: Json
+      }
       mao_obra_permitido: {
         Args: { _acao: string; _cliente: string }
         Returns: boolean

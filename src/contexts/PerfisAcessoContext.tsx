@@ -332,6 +332,21 @@ const MODULOS_CADASTRADOS: GrupoPermissao[] = [
     grupo: "Cadastros",
     modulos: [
       {
+        key: "mao_obra",
+        label: "Clientes › Contratos › Mão de Obra e Medições",
+        acoes: [
+          { key: "mao_obra.visualizar", label: "Visualizar mão de obra e medições" },
+          { key: "mao_obra.configurar", label: "Configurar modalidade, horas e postos" },
+          { key: "mao_obra.apontar", label: "Informar horas e enviar medição" },
+          { key: "mao_obra.aprovar", label: "Aprovar medição mensal" },
+          { key: "mao_obra.excedentes", label: "Autorizar horas excedentes com justificativa" },
+          { key: "mao_obra.reabrir", label: "Reabrir medição com justificativa" },
+          { key: "mao_obra.reabrir_fechamento", label: "Autorizar reabertura após fechamento" },
+          { key: "mao_obra.fechar", label: "Gerar fechamento e nova versão" },
+          { key: "mao_obra.exportar", label: "Exportar PDF e Excel" },
+        ],
+      },
+      {
         key: "clientes",
         label: "Clientes",
         acoes: [

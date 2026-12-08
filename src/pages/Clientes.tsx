@@ -23,6 +23,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import ImportClientesFornecedores from "@/components/ImportClientesFornecedores";
 import FaturamentoSection from "@/components/FaturamentoSection";
 import EmpenhoSection from "@/components/EmpenhoSection";
+import MaoObraMedicoes from "@/components/contratos/MaoObraMedicoes";
 import LocalPrestacaoContratoFields from "@/components/financeiro/LocalPrestacaoContratoFields";
 import { CAMPOS_BDI_CONTRATO, validarBdi, validarBdisContrato, type CampoBdiContrato } from "@/lib/bdisContrato";
 
@@ -157,7 +158,7 @@ const Clientes = () => {
   const podeCriarContrato = contratosTotal || tem("clientes.contratos_criar");
   const podeEditarContrato = contratosTotal || tem("clientes.contratos_editar");
   const podeExcluirContrato = contratosTotal || tem("clientes.contratos_excluir");
-  const podeVerContratos = contratosTotal || podeCriarContrato || podeEditarContrato || podeExcluirContrato || tem("clientes.contratos_visualizar");
+  const podeVerContratos = tem("mao_obra.visualizar") || contratosTotal || podeCriarContrato || podeEditarContrato || podeExcluirContrato || tem("clientes.contratos_visualizar");
   const [editingId, setEditingId] = useState<string | null>(null);
   const [editingData, setEditingData] = useState<FormData | undefined>(undefined);
   const [search, setSearch] = useState("");
@@ -174,6 +175,7 @@ const Clientes = () => {
   const [editingContratoId, setEditingContratoId] = useState<string | null>(null);
   const [salvandoContrato, setSalvandoContrato] = useState(false);
   const [faturamentoContratoId, setFaturamentoContratoId] = useState<string | null>(null);
+  const [maoObraContratoId, setMaoObraContratoId] = useState<string | null>(null);
   const [empenhoContratoId, setEmpenhoContratoId] = useState<string | null>(null);
 
 
@@ -802,7 +804,8 @@ const Clientes = () => {
                           <p className="text-muted-foreground">Meta 2: {ct.meta2 ? `R$ ${ct.meta2}` : "—"}</p>
                           <p className="text-muted-foreground">Meta 3: {ct.meta3 ? `R$ ${ct.meta3}` : "—"}</p>
                         </div>
-                        <div className="flex gap-1 shrink-0">
+                        <div className="flex flex-wrap gap-1 shrink-0">
+                          {tem("mao_obra.visualizar") && <Button variant="outline" size="sm" onClick={() => setMaoObraContratoId(maoObraContratoId === ct.id ? null : ct.id)}>Mão de Obra e Medições</Button>}
                           <Button variant="outline" size="sm" type="button" onClick={() => setEmpenhoContratoId(empenhoContratoId === ct.id ? null : ct.id)} className="text-xs gap-1" title="Empenhos">
                             <Landmark className="h-3.5 w-3.5" /> Empenho
                           </Button>
@@ -815,6 +818,7 @@ const Clientes = () => {
                           </Button>)}
                         </div>
                       </div>
+                      {maoObraContratoId === ct.id && <MaoObraMedicoes key={`${cliente.id}:${ct.id}`} cliente={cliente} contrato={ct} />}
                       {empenhoContratoId === ct.id && (
                         <EmpenhoSection
                           empenhos={ct.empenhos || []}

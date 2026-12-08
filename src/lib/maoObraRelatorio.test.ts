@@ -1,4 +1,5 @@
-import {describe,it,expect} from 'vitest';
+import {describe,it,expect,vi} from 'vitest';
+vi.mock('./maoObraCapasPdf',()=>({adicionarCapasFechamento:async(pdf:Blob)=>pdf}));
 import {itemCatalogoRelatorio,descricaoRelatorio,detalheFechamentoMaoObra,prepararRelatoriosMaoObra,type FechamentoMaoObra} from './maoObraRelatorio';
 import type {ConfigMaoObra} from './maoObra';
 const config:ConfigMaoObra={modalidade:'horas',baseHoras:'mensal',mes:11,ano:2026,bdi:0,parcela:0,postos:[{id:'p',catalogoId:'c',codigo:'MO 01.001.0010',descricao:'Eletricista de instalação e manutenção — descrição original SCO',tabela:'SCO',funcao:'Nome editado da função',quantidade:1,horas:2200,valorHora:25.52}]};

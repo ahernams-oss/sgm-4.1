@@ -1,6 +1,7 @@
 import type { ConfigMaoObra, MedicaoMaoObra } from './maoObra';
 import { STATUS_MAO_OBRA, horasContratadas, horasPorPosto } from './maoObra';
 import { inicioConteudoMaoObra, finalizarPdfMaoObra } from './maoObraCabecalhoPdf';
+import { adicionarCapasFechamento } from './maoObraCapasPdf';
 export interface FechamentoMaoObra { configuracao:ConfigMaoObra;medicao:MedicaoMaoObra;ordens:{id:string;numero:number;local:string;valor:number}[];valorMaoObra:number;valorOs:number;total:number;saldos?:{id?:string;funcao:string;contratadas:number;mes:number;acumuladas:number;saldo:number}[] }
 /** Remove dos relatórios a marca "(desonerado)" que o catálogo traz no fim da descrição. */
 export function descricaoRelatorio(descricao:string) {
@@ -32,5 +33,5 @@ export async function prepararRelatoriosMaoObra(s:FechamentoMaoObra,cliente:stri
  if(s.saldos?.length){const sh=wb.addWorksheet('Saldo de horas');sh.addRow(['Código SCO','Descrição do catálogo','Contratadas','Utilizadas no mês','Acumuladas','Saldo']);s.saldos.forEach(p=>{const item=itemCatalogoRelatorio(s.configuracao,p);sh.addRow([item.codigo,item.descricao,p.contratadas,p.mes,p.acumuladas,p.saldo]);});sh.columns.forEach(c=>{c.width=26;});}
  const os=wb.addWorksheet('OS extras');os.addRow(['Número','Local','Valor com BDI (R$)']);s.ordens.forEach(o=>os.addRow([o.numero,o.local,o.valor]));
  [po,os].forEach(sheet=>{sheet.columns.forEach(col=>{col.width=26;});sheet.eachRow(row=>{row.alignment={vertical:'top',wrapText:true};});if(sheet===po)sheet.getColumn(1).width=85;sheet.views=[{state:'frozen',ySplit:1}];sheet.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}};sheet.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF1E4155'}};});wb.eachSheet(sheet=>sheet.eachRow(row=>{row.font={...row.font,name:'Arial'};}));
- const bytes=await wb.xlsx.writeBuffer();return {pdf:doc.output('blob'),excel:new Blob([bytes as BlobPart],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})};
+ const bytes=await wb.xlsx.writeBuffer();return {pdf:await adicionarCapasFechamento(doc.output('blob')),excel:new Blob([bytes as BlobPart],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'})};
 }

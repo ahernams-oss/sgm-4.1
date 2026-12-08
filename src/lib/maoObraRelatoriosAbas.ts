@@ -1,6 +1,7 @@
 import type { ConfigMaoObra, ApontamentoMaoObra } from './maoObra';
 import { horasContratadas, horasPorPosto, centavos } from './maoObra';
 import { itemCatalogoRelatorio, type FechamentoMaoObra } from './maoObraRelatorio';
+import { inicioConteudoMaoObra, finalizarPdfMaoObra } from './maoObraCabecalhoPdf';
 
 export type Celula = string | number;
 export interface TotalRelatorio { rotulo: string; valor: number; moeda?: boolean; tipo?: 'subtotal' | 'geral' | 'destaque' }
@@ -70,24 +71,16 @@ export function relatorioHistorico(h: { acao: string; usuario_nome: string; just
 
 const fmt = (v: Celula, moeda: boolean) => typeof v === 'number' ? (moeda ? `R$ ${v.toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}` : v.toLocaleString('pt-BR', { maximumFractionDigits: 2 })) : v;
 
-async function carregarLogo(): Promise<string | null> {
-  if (typeof document === 'undefined') return null;
-  return new Promise(ok => { const img = new Image(); img.onload = () => { const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; cv.getContext('2d')?.drawImage(img, 0, 0); ok(cv.toDataURL('image/png')); }; img.onerror = () => ok(null); img.src = '/Logo_Lasant.png'; });
-}
-
 const PROPONENTE = 'PROPONENTE: LASANT CONSTRUÇÕES LTDA';
 const titulosCab = (r: RelatorioAba, h: CabecalhoRelatorio) => ['PLANILHA DE COMPOSIÇÃO DE CUSTOS DE MÃO DE OBRA', `${r.aba.toUpperCase()} — CONTRATO ${h.contrato}`, h.cliente.toUpperCase(), `PERÍODO ${periodoCompetencia(h.competencia)}`];
 
 /** PDF paisagem e Excel no formato da planilha de composição de custos (cabeçalho com logo, grade e totais destacados). */
 export async function gerarRelatorioAba(r: RelatorioAba, h: CabecalhoRelatorio) {
-  const [{ jsPDF }, { default: autoTable }, ExcelJS, logo] = await Promise.all([import('jspdf'), import('jspdf-autotable'), import('exceljs'), carregarLogo()]);
-  const doc = new jsPDF({ orientation: 'landscape' }); const W = doc.internal.pageSize.getWidth();
-  doc.setLineWidth(0.3); doc.rect(14, 12, W - 28, 24);
-  if (logo) doc.addImage(logo, 'PNG', 18, 15, 32, 18);
-  doc.setFont('helvetica', 'bold'); doc.setFontSize(8);
-  titulosCab(r, h).forEach((t, i) => doc.text(t, W / 2, 18 + i * 4.6, { align: 'center' }));
-  doc.setFont('helvetica', 'normal'); doc.setFontSize(7); doc.text(PROPONENTE, 14, 40);
-  let y = 43;
+  const [{ jsPDF }, { default: autoTable }, ExcelJS] = await Promise.all([import('jspdf'), import('jspdf-autotable'), import('exceljs')]);
+  const doc = new jsPDF({ orientation: 'landscape', format: 'a4' });
+  const cabecalho = { titulo: 'Mão de Obra e Medições', contrato: h.contrato, cliente: h.cliente, detalhe: `${r.aba} — Período ${periodoCompetencia(h.competencia)}` };
+  const inicio = inicioConteudoMaoObra(doc, cabecalho);
+  let y = inicio;
   const grade = { lineColor: [0, 0, 0] as [number, number, number], lineWidth: 0.2 };
   for (const t of r.tabelas) {
     const n = t.colunas.length; const moeda = new Set(t.moeda ?? []);
@@ -95,11 +88,11 @@ export async function gerarRelatorioAba(r: RelatorioAba, h: CabecalhoRelatorio) 
     if (!t.linhas.length) corpo.push([{ content: 'Nenhum registro.', colSpan: n, styles: { halign: 'center', fontStyle: 'italic' } }]);
     (t.totais ?? []).forEach(tt => { const fill = tt.tipo === 'geral' ? [252, 228, 214] : tt.tipo === 'destaque' ? [255, 255, 0] : [242, 242, 242];
       corpo.push([{ content: tt.rotulo, colSpan: n - 1, styles: { halign: 'center', fontStyle: 'bold', fillColor: fill } }, { content: fmt(tt.valor, !!tt.moeda), styles: { halign: 'right', fontStyle: 'bold', fillColor: fill } }]); });
-    autoTable(doc, { startY: y, margin: { left: 14, right: 14 }, theme: 'grid', head: [[{ content: t.titulo, colSpan: n, styles: { halign: 'center' } }], t.colunas], body: corpo,
+    autoTable(doc, { startY: y, margin: { top: inicio, bottom: 16, left: 14, right: 14 }, theme: 'grid', head: [[{ content: t.titulo, colSpan: n, styles: { halign: 'center' } }], t.colunas], body: corpo,
       styles: { fontSize: 7, cellPadding: 2, valign: 'middle', textColor: [0, 0, 0], ...grade }, headStyles: { fillColor: [255, 255, 255], textColor: [0, 0, 0], fontStyle: 'bold', halign: 'center', ...grade } });
     y = (doc as any).lastAutoTable.finalY + 8;
   }
-  const pags = doc.getNumberOfPages(); for (let i = 1; i <= pags; i++) { doc.setPage(i); doc.setFontSize(7); doc.text(`Gerado em ${new Date().toLocaleString('pt-BR')} — Página ${i}/${pags}`, W - 14, doc.internal.pageSize.getHeight() - 6, { align: 'right' }); }
+  await finalizarPdfMaoObra(doc, cabecalho);
 
   const wb = new ExcelJS.Workbook(); const ws = wb.addWorksheet(r.aba.slice(0, 31));
   const largura = Math.max(...r.tabelas.map(t => t.colunas.length));

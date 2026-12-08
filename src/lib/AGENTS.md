@@ -26,4 +26,4 @@
 - Labor PDF/Excel resolve catalog code and original description from the snapshot configuration by posto ID (unique function fallback for legacy balances), never employee names or edited function labels; legacy employee links remain unchanged.
 
 - Labor entries select configured posto IDs with original catalog code/description, never require an employee; optional legacy employee links survive saves. RPC and trigger validate contract posto and client location so removing employee selection does not broaden access.
-- Labor tab reports (configuração, medição, saldo, fechamento, histórico) share maoObraRelatoriosAbas: landscape cost-composition layout with logo header, grid and highlighted totals, matching the client's reference sheet; data builders are pure and tested.
+- Labor tab reports share maoObraRelatoriosAbas with grid and highlighted totals; all labor PDFs, including saved closing versions, use A4 landscape and maoObraCabecalhoPdf to repeat the standard Lasant header/footer with reserved table margins, preventing overlap on continuation pages.

@@ -1,0 +1,3 @@
+REVOKE ALL ON public.mao_obra_contratos,public.mao_obra_medicoes,public.mao_obra_historico FROM anon,authenticated;
+GRANT SELECT ON public.mao_obra_contratos,public.mao_obra_medicoes,public.mao_obra_historico TO authenticated;
+DO $$ DECLARE d text; BEGIN SELECT pg_get_functiondef('sgm_private.mao_obra_executar(uuid,uuid,text,jsonb,integer)'::regprocedure) INTO d; d:=replace(d,'mao_obra_medicoes.competencia=competencia','mao_obra_medicoes.competencia=(_dados->>''competencia'')::date'); EXECUTE d; END $$;

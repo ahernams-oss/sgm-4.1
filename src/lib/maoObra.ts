@@ -27,3 +27,6 @@ export function validarAcaoMaoObra(acao:string,situacao:string,permissoes:Record
  return null;
 }
 export const STATUS_MAO_OBRA:Record<string,string>={rascunho:'Rascunho',aguardando:'Aguardando aprovação',aprovada:'Aprovada',fechada:'Fechada'};
+
+export const executarMaoObraSchema=z.object({clienteId:z.string().uuid(),contratoId:z.string().uuid(),competencia:z.string().regex(/^\d{4}-\d{2}-01$/),acao:z.enum(["configurar","salvar","enviar","aprovar","reabrir","fechar"]),revisao:z.number().int().nonnegative(),configuracao:configMaoObraSchema.optional(),apontamentos:z.array(apontamentoSchema).max(1000).optional(),justificativa:z.string().max(2000).default(""),osIds:z.array(z.string().uuid()).max(1000).default([])});
+export type ExecutarMaoObraInput=z.infer<typeof executarMaoObraSchema>;

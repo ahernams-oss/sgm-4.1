@@ -1,0 +1,33 @@
+import {describe,it,expect} from 'vitest';
+import {resumirMaoObra,saldosMaoObra,validarAcaoMaoObra,configMaoObraSchema,type ConfigMaoObra,type ApontamentoMaoObra} from './maoObra';
+import {temPermissao} from './permissoes';
+const c:ConfigMaoObra={modalidade:'horas',baseHoras:'vigencia',mes:6,ano:2026,bdi:18,parcela:1000,postos:[{id:'p',catalogoId:'i',codigo:'1',descricao:'Eletricista',tabela:'SINAPI',funcao:'Eletricista',quantidade:2,horas:100,valorHora:10}]};
+const a=[{id:'a',funcionarioId:'f',funcionarioNome:'Pessoa',postoId:'p',localId:'l',localNome:'Local',data:'2026-06-01',horas:40}] as ApontamentoMaoObra[];
+const m={competencia:'2026-06-01',situacao:'aprovada',resumo:resumirMaoObra(c,a)};
+describe('Mão de obra fixa por contrato',()=>{
+ it('cobra horas efetivas pela tabela e BDI',()=>expect(resumirMaoObra(c,a).valor).toBe(472));
+ it('BDI negativo aplica desconto',()=>expect(resumirMaoObra({...c,bdi:-10},a).valor).toBe(360));
+ it('parcela fixa independe das horas e preserva consumo',()=>{const r=resumirMaoObra({...c,modalidade:'fixa'},a);expect(r.valor).toBe(1180);expect(r.horas).toBe(40);});
+ it('horas contratadas multiplicam a quantidade de postos',()=>expect(resumirMaoObra(c,a).postos[0].contratadas).toBe(200));
+ it('aprovação baixa horas e reabertura as devolve',()=>{expect(saldosMaoObra(c,[m],m.competencia)[0].saldo).toBe(160);expect(saldosMaoObra(c,[{...m,situacao:'rascunho'}],m.competencia)[0].saldo).toBe(200);});
+ it('aguardando aprovação não consome saldo',()=>expect(saldosMaoObra(c,[{...m,situacao:'aguardando'}],m.competencia)[0].saldo).toBe(200));
+ it('base mensal não baixa de outro mês; vigência acumula',()=>{const meses=[m,{...m,competencia:'2026-07-01'}];expect(saldosMaoObra({...c,baseHoras:'mensal'},meses,m.competencia)[0]).toMatchObject({mes:40,acumuladas:80,saldo:160});expect(saldosMaoObra(c,meses,m.competencia)[0].saldo).toBe(120);});
+ it('fechada continua consumindo horas',()=>expect(saldosMaoObra(c,[{...m,situacao:'fechada'}],m.competencia)[0].saldo).toBe(160));
+ it('excedente autorizado permanece visível como saldo negativo',()=>expect(saldosMaoObra(c,[{...m,resumo:resumirMaoObra(c,[{...a[0],horas:210}])}],m.competencia)[0].saldo).toBe(-10));
+ it('não altera apontamentos ao calcular',()=>{const antes=JSON.stringify(a);resumirMaoObra(c,a);expect(JSON.stringify(a)).toBe(antes);});
+});
+describe('Permissões, excedentes e correções',()=>{
+ const perms={'mao_obra.aprovar':true,'mao_obra.reabrir':true,'mao_obra.fechar':true,'mao_obra.apontar':true};
+ it('cargo de acesso total não substitui autorização específica',()=>expect(temPermissao(true,{},'mao_obra.aprovar')).toBe(false));
+ it('perfil explicitamente autorizado pode aprovar',()=>expect(temPermissao(true,perms,'mao_obra.aprovar')).toBe(true));
+ it('excedente não é liberado só por aprovação comum',()=>expect(validarAcaoMaoObra('aprovar','aguardando',perms,'Motivo válido',true)).toContain('autorização específica'));
+ it('excedente exige justificativa',()=>expect(validarAcaoMaoObra('aprovar','aguardando',{...perms,'mao_obra.excedentes':true},'',true)).toContain('justificativa'));
+ it('permite excedente com permissão e motivo',()=>expect(validarAcaoMaoObra('aprovar','aguardando',{...perms,'mao_obra.excedentes':true},'Motivo válido',true)).toBeNull());
+ it('reabertura antes do fechamento exige justificativa',()=>expect(validarAcaoMaoObra('reabrir','aprovada',perms,'')).toContain('justificativa'));
+ it('reabertura após fechamento exige permissão própria',()=>expect(validarAcaoMaoObra('reabrir','fechada',perms,'Motivo válido')).toContain('reabrir o fechamento'));
+ it('permite reabrir fechamento com ambas permissões e motivo',()=>expect(validarAcaoMaoObra('reabrir','fechada',{...perms,'mao_obra.reabrir_fechamento':true},'Motivo válido')).toBeNull());
+ it('somente aprovada entra no fechamento',()=>{expect(validarAcaoMaoObra('fechar','rascunho',perms,'')).toContain('aprovadas');expect(validarAcaoMaoObra('fechar','aprovada',perms,'')).toBeNull();});
+ it('não permite editar diretamente uma medição aprovada',()=>expect(validarAcaoMaoObra('salvar','aprovada',perms,'')).toContain('Reabra'));
+ it('reaberta exige nova aprovação antes de fechar',()=>expect(validarAcaoMaoObra('fechar','rascunho',perms,'')).toContain('aprovadas'));
+ it('configuração rejeita BDI acima de 100',()=>expect(configMaoObraSchema.safeParse({...c,bdi:101}).success).toBe(false));
+});

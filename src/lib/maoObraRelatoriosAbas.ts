@@ -75,7 +75,7 @@ async function carregarLogo(): Promise<string | null> {
   return new Promise(ok => { const img = new Image(); img.onload = () => { const cv = document.createElement('canvas'); cv.width = img.width; cv.height = img.height; cv.getContext('2d')?.drawImage(img, 0, 0); ok(cv.toDataURL('image/png')); }; img.onerror = () => ok(null); img.src = '/Logo_Lasant.png'; });
 }
 
-const PROPONENTE = 'PROPONENTE: LASANT CONSTRUÇÕES LTDA-ME';
+const PROPONENTE = 'PROPONENTE: LASANT CONSTRUÇÕES LTDA';
 const titulosCab = (r: RelatorioAba, h: CabecalhoRelatorio) => ['PLANILHA DE COMPOSIÇÃO DE CUSTOS DE MÃO DE OBRA', `${r.aba.toUpperCase()} — CONTRATO ${h.contrato}`, h.cliente.toUpperCase(), `PERÍODO ${periodoCompetencia(h.competencia)}`];
 
 /** PDF paisagem e Excel no formato da planilha de composição de custos (cabeçalho com logo, grade e totais destacados). */

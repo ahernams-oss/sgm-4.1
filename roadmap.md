@@ -1,5 +1,5 @@
 # Tarefas
-- [ ] Permitir apontamento mensal de 2.220 horas na mão de obra, alinhando formulário e salvamento e preservando aprovações de excedentes.
+- [x] Permitir apontamento mensal de 2.220 horas na mão de obra, alinhando formulário e salvamento e preservando aprovações de excedentes. 32 testes e tela com salvamento simulado conferidos; função do banco sem limite antigo, autorização preservada. Não testei com login nem gravei apontamento real.
 - [x] Mão de Obra e Medições nos contratos: postos e preços I0, apontamentos, saldo, aprovações e permissões explícitas, excedentes justificados, reaberturas e versões imutáveis do fechamento com seleção de O.S. sem alterá-las. 41 testes, cálculos e proteção sem sessão no banco, tela simulada computador/celular e PDF/Excel com saldo conferidos; não testei com login nem gravei medições reais. Perfis precisam autorizar as novas ações.
 - [x] Gerar campanha por cliente e validar QR somente no dia da retirada em Brasília; regeneração de pendentes troca código sem alterar entregas. 15 testes, regra no banco, PDF e tela simulada computador/celular conferidos; não testei com login nem registrei retirada real.
 - [x] Cartões SMART separados em SS à esquerda e OS à direita, agrupados por status; filtros, paginação de 20 e celular conferidos com dados simulados. Cinco testes passaram; não testei com login.

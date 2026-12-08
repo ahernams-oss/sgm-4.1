@@ -39,9 +39,9 @@ describe('Permissões, excedentes e correções',()=>{
 
 describe('Validação específica de apontamentos',()=>{
  const entrada={funcionarioSelecionado:true,postoSelecionado:true,localSelecionado:true,horas:220,data:'2026-11-01',competencia:'2026-11-01',inicio:'2026-01-01',fim:'2026-12-31'};
- it('explica a rejeição das 2220 horas sem atribuir erro aos campos preenchidos',()=>expect(validarApontamentoMaoObra({...entrada,horas:2220})).toContain('744 horas por apontamento'));
+ it('permite as 2220 horas confirmadas pelo usuário no formulário e salvamento',()=>{expect(validarApontamentoMaoObra({...entrada,horas:2220})).toBeNull();expect(apontamentoSchema.shape.horas.safeParse(2220).success).toBe(true);});
  it('aceita 220 horas no mês e vigência selecionados',()=>expect(validarApontamentoMaoObra(entrada)).toBeNull());
- it('preserva o limite de 744 compartilhado com a validação de salvamento',()=>{expect(validarApontamentoMaoObra({...entrada,horas:744})).toBeNull();expect(validarApontamentoMaoObra({...entrada,horas:745})).toContain('744');expect(apontamentoSchema.shape.horas.safeParse(744).success).toBe(true);expect(apontamentoSchema.shape.horas.safeParse(745).success).toBe(false);});
+ it('não limita horas ao antigo teto de 744 e preserva consumo e excedente',()=>{expect(validarApontamentoMaoObra({...entrada,horas:745})).toBeNull();const resumo=resumirMaoObra(c,[{...a[0],horas:2220}]);expect(resumo.horas).toBe(2220);expect(saldosMaoObra(c,[{...m,resumo}],m.competencia)[0].saldo).toBe(-2020);expect(validarAcaoMaoObra('aprovar','aguardando',{'mao_obra.aprovar':true},'Motivo válido',true)).toContain('autorização específica');});
  it('distingue mês incorreto de vigência incorreta',()=>{expect(validarApontamentoMaoObra({...entrada,data:'2026-10-01'})).toContain('mês da competência');expect(validarApontamentoMaoObra({...entrada,inicio:'2026-11-02'})).toContain('vigência');});
  it('identifica seleção ausente e horas inválidas',()=>{expect(validarApontamentoMaoObra({...entrada,funcionarioSelecionado:false})).toContain('funcionário');expect(validarApontamentoMaoObra({...entrada,postoSelecionado:false})).toContain('posto');expect(validarApontamentoMaoObra({...entrada,localSelecionado:false})).toContain('local');for(const horas of [0,-1,NaN,Infinity])expect(validarApontamentoMaoObra({...entrada,horas})).toContain('maiores que zero');});
 });

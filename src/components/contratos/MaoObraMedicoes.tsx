@@ -20,7 +20,7 @@ export default function MaoObraMedicoes({cliente,contrato}:{cliente:Cliente;cont
  const {tem,usuarioLogado}=usePermissao();const [competencia,setCompetencia]=useState(()=>`${(contrato.dataInicio||new Date().toISOString()).slice(0,7)}-01`);const queryClient=useQueryClient();
  const consultar=useServerFn(consultarMaoObra),executar=useServerFn(executarMaoObra),pesquisar=useServerFn(pesquisarMaoObra);
  const base={clienteId:cliente.id,contratoId:contrato.id,competencia};const key=['mao-obra',usuarioLogado?.id,cliente.id,contrato.id,competencia];
- const q=useQuery({queryKey:key,queryFn:()=>consultar({data:base}),enabled:tem('mao_obra.visualizar'),staleTime:Infinity});
+ const q=useQuery({queryKey:key,queryFn:()=>consultar({data:base}),enabled:tem('mao_obra.visualizar'),staleTime:30000});
  const mutation=useMutation({mutationFn:(data:ExecutarMaoObraInput)=>executar({data}),onSuccess:async()=>{await queryClient.invalidateQueries({queryKey:['mao-obra']});toast.success('Mão de obra atualizada.');},onError:e=>toast.error(e instanceof Error?e.message:'Não foi possível salvar.')});
  if(!tem('mao_obra.visualizar'))return null;
  if(q.isPending)return <p className="p-4">Carregando mão de obra e medições…</p>;
@@ -53,7 +53,7 @@ export function MaoObraMedicoesView(p:Props){
  const field=(label:string,value:string|number,onChange:(v:string)=>void,type='text',disabled=false)=><label className="grid gap-1 text-sm">{label}<Input aria-label={label} type={type} value={value} onChange={e=>onChange(e.target.value)} disabled={disabled||p.ocupado}/></label>;
  const numeros=(v:string)=>Number(v.replace(',','.'));
  const configBloqueada=dados.medicoes.length>0||!pode('configurar');
- const relatorio=versao?.snapshot??{configuracao:config,medicao:dados.medicao??{id:'',competencia,situacao:'rascunho',revisao:0,apontamentos,resumo},ordens:selecionadas.map(o=>({id:o.id,numero:o.numero??0,local:o.local??'',valor:o.valor??0})),valorMaoObra:resumo.valor,valorOs:selecionadas.reduce((s,o)=>s+(o.valor??0),0),total:resumo.valor+selecionadas.reduce((s,o)=>s+(o.valor??0),0)};
+ const relatorio=versao?.snapshot??{saldos,configuracao:config,medicao:dados.medicao??{id:'',competencia,situacao:'rascunho',revisao:0,apontamentos,resumo},ordens:selecionadas.map(o=>({id:o.id,numero:o.numero??0,local:o.local??'',valor:o.valor??0})),valorMaoObra:resumo.valor,valorOs:selecionadas.reduce((s,o)=>s+(o.valor??0),0),total:resumo.valor+selecionadas.reduce((s,o)=>s+(o.valor??0),0)};
  return <section className="rounded-lg border border-border bg-card p-4 my-4 space-y-4" aria-label="Mão de Obra e Medições">
  <div className="flex flex-wrap justify-between gap-3"><div><h3 className="text-lg font-semibold">Mão de Obra e Medições</h3><p className="text-sm text-muted-foreground">Mão de obra fixa — Contrato {p.contratoNumero}. O.S. extras permanecem separadas.</p></div>{field('Competência',competencia.slice(0,7),v=>{if(v)p.setCompetencia(v+'-01');},'month')}</div>
  {erroAcao&&<p role="alert" className="text-sm text-destructive">{erroAcao}</p>}

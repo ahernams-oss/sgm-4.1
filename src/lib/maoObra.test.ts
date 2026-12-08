@@ -29,5 +29,6 @@ describe('Permissões, excedentes e correções',()=>{
  it('somente aprovada entra no fechamento',()=>{expect(validarAcaoMaoObra('fechar','rascunho',perms,'')).toContain('aprovadas');expect(validarAcaoMaoObra('fechar','aprovada',perms,'')).toBeNull();});
  it('não permite editar diretamente uma medição aprovada',()=>expect(validarAcaoMaoObra('salvar','aprovada',perms,'')).toContain('Reabra'));
  it('reaberta exige nova aprovação antes de fechar',()=>expect(validarAcaoMaoObra('fechar','rascunho',perms,'')).toContain('aprovadas'));
+ it('ação sem autorização é bloqueada',()=>expect(validarAcaoMaoObra('aprovar','aguardando',{},'')).toContain('autorização'));
  it('configuração rejeita BDI acima de 100',()=>expect(configMaoObraSchema.safeParse({...c,bdi:101}).success).toBe(false));
 });

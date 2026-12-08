@@ -10091,6 +10091,10 @@ export type Database = {
         Args: { _apontamentos: Json; _config: Json }
         Returns: Json
       }
+      mao_obra_saldos: {
+        Args: { _bloco: string; _competencia: string }
+        Returns: Json
+      }
       pmoc_duplicar_plano: {
         Args: { _plano_id: string; _titulo: string }
         Returns: Json

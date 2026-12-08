@@ -5109,6 +5109,148 @@ export type Database = {
         }
         Relationships: []
       }
+      mao_obra_contratos: {
+        Row: {
+          cliente_id: string
+          configuracao: NonNullable<Json>
+          contrato_id: string
+          created_at: string
+          id: string
+          revisao: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          cliente_id: string
+          configuracao: NonNullable<Json>
+          contrato_id: string
+          created_at?: string
+          id?: string
+          revisao?: number
+          updated_at?: string
+        }
+        Update: {
+          cliente_id?: string
+          configuracao?: NonNullable<Json>
+          contrato_id?: string
+          created_at?: string
+          id?: string
+          revisao?: number
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mao_obra_contratos_cliente_id_fkey"
+            columns: ["cliente_id"]
+            isOneToOne: false
+            referencedRelation: "clientes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mao_obra_historico: {
+        Row: {
+          acao: string
+          bloco_id: string
+          created_at: string
+          id: string
+          justificativa: string
+          medicao_id: string | null
+          snapshot: NonNullable<Json>
+          updated_at: string
+          usuario_id: string
+          usuario_nome: string
+          versao: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          acao: string
+          bloco_id: string
+          created_at?: string
+          id?: string
+          justificativa?: string
+          medicao_id?: string | null
+          snapshot: NonNullable<Json>
+          updated_at?: string
+          usuario_id: string
+          usuario_nome: string
+          versao?: number | null
+        }
+        Update: {
+          acao?: string
+          bloco_id?: string
+          created_at?: string
+          id?: string
+          justificativa?: string
+          medicao_id?: string | null
+          snapshot?: NonNullable<Json>
+          updated_at?: string
+          usuario_id?: string
+          usuario_nome?: string
+          versao?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mao_obra_historico_bloco_id_fkey"
+            columns: ["bloco_id"]
+            isOneToOne: false
+            referencedRelation: "mao_obra_contratos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "mao_obra_historico_medicao_id_fkey"
+            columns: ["medicao_id"]
+            isOneToOne: false
+            referencedRelation: "mao_obra_medicoes"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mao_obra_medicoes: {
+        Row: {
+          apontamentos: NonNullable<Json>
+          bloco_id: string
+          competencia: string
+          created_at: string
+          id: string
+          resumo: NonNullable<Json>
+          revisao: number
+          situacao: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          apontamentos?: NonNullable<Json>
+          bloco_id: string
+          competencia: string
+          created_at?: string
+          id?: string
+          resumo?: NonNullable<Json>
+          revisao?: number
+          situacao?: string
+          updated_at?: string
+        }
+        Update: {
+          apontamentos?: NonNullable<Json>
+          bloco_id?: string
+          competencia?: string
+          created_at?: string
+          id?: string
+          resumo?: NonNullable<Json>
+          revisao?: number
+          situacao?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mao_obra_medicoes_bloco_id_fkey"
+            columns: ["bloco_id"]
+            isOneToOne: false
+            referencedRelation: "mao_obra_contratos"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       materiais_servicos: {
         Row: {
           categoria_id: string | null
@@ -9921,6 +10063,24 @@ export type Database = {
           tipo: string
           titulo: string
         }[]
+      }
+      mao_obra_executar: {
+        Args: {
+          _acao: string
+          _cliente: string
+          _contrato: string
+          _dados: Json
+          _revisao: number
+        }
+        Returns: Json
+      }
+      mao_obra_permitido: {
+        Args: { _acao: string; _cliente: string }
+        Returns: boolean
+      }
+      mao_obra_resumo: {
+        Args: { _apontamentos: Json; _config: Json }
+        Returns: Json
       }
       pmoc_duplicar_plano: {
         Args: { _plano_id: string; _titulo: string }

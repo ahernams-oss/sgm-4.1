@@ -18,7 +18,7 @@ import { enviarCartaoCesta } from "@/lib/cestaWhatsapp.functions";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
 import BuscaSelect from "@/components/BuscaSelect";
 
-interface Linha { id: string; funcionario_id: string; codigo: string; controle: number; data_retirada: string | null; retirado_em: string | null; entregue_por_nome: string | null; }
+interface Linha { id: string; funcionario_id: string; codigo: string; controle: number; data_retirada: string | null; local_retirada?: string | null; retirado_em: string | null; entregue_por_nome: string | null; }
 interface Resultado { status: "ok" | "ja_retirada" | "invalido" | "sem_permissao" | "expirado" | "fora_do_dia" | "sem_data"; nome?: string; controle?: number; retirado_em?: string; entregue_por?: string | null; data_retirada?: string | null; }
 
 const db = supabase as unknown as { from: (t: string) => any; rpc: (f: string, a: Record<string, unknown>) => any };
@@ -32,6 +32,7 @@ export default function CestaNatal() {
   const { isDiretor } = usePermissao();
   const [campanha, setCampanha] = useState(`Natal ${new Date().getFullYear()}`);
   const [dataRetirada, setDataRetirada] = useState("");
+  const [localRetirada, setLocalRetirada] = useState("");
   const [hoje, setHoje] = useState("");
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [busca, setBusca] = useState("");
@@ -56,7 +57,7 @@ export default function CestaNatal() {
   const carregar = useCallback(async () => {
     const todas: Linha[] = [];
     for (let de = 0; ; de += 1000) {
-      const { data, error } = await db.from("cestas_natal").select("id,funcionario_id,codigo,controle,data_retirada,retirado_em,entregue_por_nome").eq("campanha", campanha.trim()).order("controle").range(de, de + 999);
+      const { data, error } = await db.from("cestas_natal").select("id,funcionario_id,codigo,controle,data_retirada,local_retirada,retirado_em,entregue_por_nome").eq("campanha", campanha.trim()).order("controle").range(de, de + 999);
       if (error) { toast.error("Não foi possível carregar os cartões."); return; }
       todas.push(...(data as Linha[]));
       if ((data as Linha[]).length < 1000) break;
@@ -112,6 +113,8 @@ export default function CestaNatal() {
     return true;
   }
 
+  function nomeLocalRetirada() { return localRetirada ? (cliMap.get(localRetirada) ?? null) : null; }
+
   async function gerar() {
     if (!campanha.trim()) { toast.error("Informe o nome da campanha."); return; }
     if (!dataValida()) return;
@@ -120,7 +123,7 @@ export default function CestaNatal() {
     setOcupado(true);
     try {
       for (let i = 0; i < novos.length; i += 500) {
-        const lote = novos.slice(i, i + 500).map((f) => ({ campanha: campanha.trim(), funcionario_id: f.id, data_retirada: dataRetirada }));
+        const lote = novos.slice(i, i + 500).map((f) => ({ campanha: campanha.trim(), funcionario_id: f.id, data_retirada: dataRetirada, local_retirada: nomeLocalRetirada() }));
         const { error } = await db.from("cestas_natal").upsert(lote, { onConflict: "campanha,funcionario_id", ignoreDuplicates: true });
         if (error) throw error;
       }
@@ -136,7 +139,7 @@ export default function CestaNatal() {
     if (!window.confirm(`Regenerar ${ids.length} cartões pendentes de ${clienteFiltro ? cliMap.get(clienteFiltro) : "todos os clientes acessíveis"} para ${fmtData(dataRetirada)}? Os QR Codes anteriores deixarão de funcionar. Cartões já retirados serão preservados. Baixe ou envie os novos cartões após concluir.`)) return;
     setOcupado(true);
     for (let i = 0; i < ids.length; i += 300) {
-      const { error } = await db.from("cestas_natal").update({ data_retirada: dataRetirada }).in("id", ids.slice(i, i + 300)).is("retirado_em", null);
+      const { error } = await db.from("cestas_natal").update({ data_retirada: dataRetirada, ...(localRetirada ? { local_retirada: nomeLocalRetirada() } : {}) }).in("id", ids.slice(i, i + 300)).is("retirado_em", null);
       if (error) { toast.error("Não foi possível renovar todos os cartões. Atualize a lista antes de baixar ou enviar."); setOcupado(false); await carregar(); return; }
     }
     toast.success("QR Codes regenerados. Baixe ou envie os novos cartões; os anteriores não são mais válidos.");
@@ -167,7 +170,7 @@ export default function CestaNatal() {
   }
 
   async function baixarPdf() {
-    const cartoes: CartaoCesta[] = filtradas.map((l) => ({ codigo: l.codigo, controle: l.controle, nome: funcMap.get(l.funcionario_id)?.nome ?? "—", local: localDe(l.funcionario_id), dataRetirada: fmtData(l.data_retirada) }));
+    const cartoes: CartaoCesta[] = filtradas.map((l) => ({ codigo: l.codigo, controle: l.controle, nome: funcMap.get(l.funcionario_id)?.nome ?? "—", cpf: funcMap.get(l.funcionario_id)?.cpf ?? "", local: localDe(l.funcionario_id), localRetirada: l.local_retirada ?? "", dataRetirada: fmtData(l.data_retirada) }));
     if (!cartoes.length) { toast.info("Nenhum cartão no filtro atual."); return; }
     setOcupado(true);
     try { await gerarPdfCartoesCesta(cartoes, campanha.trim()); } catch { toast.error("Não foi possível gerar o PDF."); } finally { setOcupado(false); }
@@ -206,7 +209,8 @@ export default function CestaNatal() {
       <div className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-3 sm:items-end">
         <div><Label htmlFor="campanha">Campanha</Label><Input id="campanha" disabled={enviando} value={campanha} onChange={(e) => setCampanha(e.target.value)} /></div>
         <div><Label>Cliente para gerar e filtrar</Label><BuscaSelect label="Cliente para gerar e filtrar" value={clienteFiltro} onValueChange={setClienteFiltro} options={opcoesCliente} disabled={ocupado} placeholder="Todos os clientes acessíveis" placeholderBusca="Buscar por código, nome, nome fantasia ou CNPJ..." /></div>
-        <div><Label htmlFor="data-retirada">Data de retirada / validade do QR</Label><Input id="data-retirada" type="date" min={hoje} disabled={ocupado} value={dataRetirada} onChange={(e) => setDataRetirada(e.target.value)} /></div>
+        <div><Label>Local de retirada</Label><BuscaSelect label="Local de retirada" value={localRetirada} onValueChange={setLocalRetirada} options={opcoesCliente.filter(o => o.id)} disabled={ocupado} placeholder="Selecione o cliente de retirada" placeholderBusca="Buscar cliente..." /></div>
+        <div><Label htmlFor="data-retirada">Data de retirada do kit</Label><Input id="data-retirada" type="date" min={hoje} disabled={ocupado} value={dataRetirada} onChange={(e) => setDataRetirada(e.target.value)} /></div>
         <Button onClick={gerar} disabled={ocupado}>{clienteFiltro ? "Gerar cartões dos ativos do cliente" : "Gerar cartões dos ativos"}</Button>
         <Button variant="outline" onClick={atualizarData} disabled={ocupado || !pendentesDoCliente.length}>Regenerar QR dos pendentes ({pendentesDoCliente.length})</Button>
         <Button variant="destructive" onClick={excluirLista} disabled={ocupado || !linhas.length}><Trash2 className="mr-2 h-4 w-4" />Excluir lista</Button>

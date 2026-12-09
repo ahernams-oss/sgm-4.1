@@ -678,6 +678,7 @@ export type Database = {
           entregue_por_nome: string | null
           funcionario_id: string
           id: string
+          local_retirada: string | null
           retirado_em: string | null
         }
         ComputedFields: never
@@ -691,6 +692,7 @@ export type Database = {
           entregue_por_nome?: string | null
           funcionario_id: string
           id?: string
+          local_retirada?: string | null
           retirado_em?: string | null
         }
         Update: {
@@ -703,6 +705,7 @@ export type Database = {
           entregue_por_nome?: string | null
           funcionario_id?: string
           id?: string
+          local_retirada?: string | null
           retirado_em?: string | null
         }
         Relationships: [

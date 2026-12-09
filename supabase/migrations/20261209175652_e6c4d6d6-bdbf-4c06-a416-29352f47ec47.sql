@@ -1,0 +1,1 @@
+ALTER TABLE public.cestas_natal ADD COLUMN IF NOT EXISTS local_retirada text;

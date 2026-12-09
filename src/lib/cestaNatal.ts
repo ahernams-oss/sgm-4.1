@@ -1,4 +1,4 @@
-export interface CartaoCesta { codigo: string; controle: number; nome: string; local: string; dataRetirada: string; }
+export interface CartaoCesta { codigo: string; controle: number; nome: string; cpf?: string; local: string; localRetirada?: string; dataRetirada: string; }
 
 interface ClienteOpcaoCesta {
   id: string;
@@ -96,14 +96,27 @@ export async function criarPdfCartoesCesta(cartoes: CartaoCesta[], campanha: str
     const qr = await QR.toDataURL(conteudoQrCesta(c.codigo), { margin: 1, width: 400, errorCorrectionLevel: "M" });
     pdf.addImage(qr, "PNG", x + 25, y + 29, 40, 40);
     pdf.setFontSize(7); pdf.setTextColor(120); pdf.text(campanha, x + W / 2, y + 73, { align: "center" });
-    const campos: [string, string][] = [["Colaborador:", c.nome], ["Local de trabalho:", c.local], ["QR válido somente em:", c.dataRetirada], ["Controle interno:", String(c.controle)]];
-    let ty = y + 81;
+    // Marca d'água: árvore de Natal e mensagem
+    const gs = (pdf as unknown as { GState?: new (o: { opacity: number }) => unknown; setGState?: (g: unknown) => void });
+    if (gs.GState && gs.setGState) gs.setGState.call(pdf, new gs.GState({ opacity: 0.12 }));
+    const cx = x + W / 2, base = y + 122;
+    pdf.setFillColor(22, 120, 60);
+    pdf.triangle(cx, base - 44, cx - 16, base - 22, cx + 16, base - 22, "F");
+    pdf.triangle(cx, base - 34, cx - 22, base - 8, cx + 22, base - 8, "F");
+    pdf.triangle(cx, base - 22, cx - 28, base + 6, cx + 28, base + 6, "F");
+    pdf.setFillColor(120, 70, 30); pdf.rect(cx - 4, base + 6, 8, 6, "F");
+    pdf.setFillColor(...ouro); pdf.circle(cx, base - 45, 2.5, "F");
+    if (gs.GState && gs.setGState) gs.setGState.call(pdf, new gs.GState({ opacity: 1 }));
+    pdf.setFont("helvetica", "bolditalic"); pdf.setFontSize(13); pdf.setTextColor(176, 30, 40);
+    pdf.text("Feliz Natal!", x + W / 2, y + 79, { align: "center" });
+    const campos: [string, string][] = [["Colaborador:", c.nome], ["CPF:", c.cpf || "—"], ["Local de trabalho:", c.local], ["Local de retirada:", c.localRetirada || "—"], ["Data de retirada do kit:", c.dataRetirada], ["Controle interno:", String(c.controle)]];
+    let ty = y + 85;
     for (const [rot, val] of campos) {
-      pdf.setTextColor(...azul); pdf.setFont("helvetica", "bold"); pdf.setFontSize(9); pdf.text(rot, x + 10, ty);
+      pdf.setTextColor(...azul); pdf.setFont("helvetica", "bold"); pdf.setFontSize(8); pdf.text(rot, x + 10, ty);
       pdf.setFont("helvetica", "normal"); pdf.setFontSize(9); pdf.setTextColor(40);
-      const linhas = (pdf.splitTextToSize(val, W - 20) as string[]).slice(0, 2);
-      pdf.text(linhas, x + 10, ty + 4.5);
-      ty += 5 + linhas.length * 4.2 + 2;
+      const linhas = (pdf.splitTextToSize(val, W - 20) as string[]).slice(0, 1);
+      pdf.text(linhas, x + 10, ty + 3.8);
+      ty += 8;
     }
     pdf.setFont("helvetica", "normal"); pdf.setFontSize(6); pdf.setTextColor(80);
     pdf.text("Após esta data, gere um novo cartão. Horário de Brasília.", x + W / 2, y + H - 2, { align: "center" });

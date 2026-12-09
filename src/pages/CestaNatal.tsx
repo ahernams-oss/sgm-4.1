@@ -161,6 +161,15 @@ export default function CestaNatal() {
     setOcupado(false); await carregar();
   }
 
+  async function mudarLocalRetirada(l: Linha, clienteId: string) {
+    const nome = cliMap.get(clienteId);
+    if (!nome || l.retirado_em) return;
+    const { data, error } = await db.from("cestas_natal").update({ local_retirada: nome }).eq("id", l.id).is("retirado_em", null).select("id");
+    if (error || !data?.length) { toast.error("Não foi possível alterar: o cartão pode já ter sido retirado."); await carregar(); return; }
+    setLinhas(atual => atual.map(x => x.id === l.id ? { ...x, local_retirada: nome } : x));
+    toast.success("Local de retirada alterado. Baixe ou envie o cartão novamente.");
+  }
+
   async function excluirEntregue(l: Linha) {
     if (!window.confirm(`Excluir o registro de entrega de ${funcMap.get(l.funcionario_id)?.nome ?? "colaborador"} (controle ${l.controle})?`)) return;
     const { error } = await db.from("cestas_natal").delete().eq("id", l.id);
@@ -178,7 +187,7 @@ export default function CestaNatal() {
 
   async function baixarExcel() {
     const XLSX = await import("xlsx");
-    const dados = filtradas.map((l) => { const f = funcMap.get(l.funcionario_id); return { Controle: l.controle, Colaborador: f?.nome ?? "", CPF: f?.cpf ?? "", "Local de trabalho": localDe(l.funcionario_id), "Data de retirada": fmtData(l.data_retirada), Situação: l.retirado_em ? "Retirada" : "Pendente", "Retirada em": l.retirado_em ? fmtHora(l.retirado_em) : "", "Entregue por": l.entregue_por_nome ?? "" }; });
+    const dados = filtradas.map((l) => { const f = funcMap.get(l.funcionario_id); return { Controle: l.controle, Colaborador: f?.nome ?? "", CPF: f?.cpf ?? "", "Local de trabalho": localDe(l.funcionario_id), "Local de retirada": l.local_retirada ?? "", "Data de retirada": fmtData(l.data_retirada), Situação: l.retirado_em ? "Retirada" : "Pendente", "Retirada em": l.retirado_em ? fmtHora(l.retirado_em) : "", "Entregue por": l.entregue_por_nome ?? "" }; });
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(dados), "Cestas");
     XLSX.writeFile(wb, `cestas-${campanha.trim().replace(/\s+/g, "-")}.xlsx`);
@@ -229,7 +238,7 @@ export default function CestaNatal() {
 
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-sm">
-          <thead className="bg-muted"><tr><th className="p-2"><Checkbox aria-label="Selecionar todos com WhatsApp no filtro" disabled={ocupado || !elegiveis.length} checked={todosSelecionados} onCheckedChange={v => setSelecionados(anteriores => { const novos = new Set(anteriores); for (const l of elegiveis) { if (v === true) novos.add(l.id); else novos.delete(l.id); } return novos; })} /></th><th className="p-2 text-left">Controle</th><th className="p-2 text-left">Colaborador</th><th className="p-2 text-left">Local de trabalho</th><th className="p-2 text-left">Data de retirada</th><th className="p-2 text-left">Situação</th><th className="p-2 text-left">Entregue por</th><th className="p-2 text-left">WhatsApp</th>{isDiretor && <th className="p-2" />}</tr></thead>
+          <thead className="bg-muted"><tr><th className="p-2"><Checkbox aria-label="Selecionar todos com WhatsApp no filtro" disabled={ocupado || !elegiveis.length} checked={todosSelecionados} onCheckedChange={v => setSelecionados(anteriores => { const novos = new Set(anteriores); for (const l of elegiveis) { if (v === true) novos.add(l.id); else novos.delete(l.id); } return novos; })} /></th><th className="p-2 text-left">Controle</th><th className="p-2 text-left">Colaborador</th><th className="p-2 text-left">Local de trabalho</th><th className="p-2 text-left">Local de retirada</th><th className="p-2 text-left">Data de retirada</th><th className="p-2 text-left">Situação</th><th className="p-2 text-left">Entregue por</th><th className="p-2 text-left">WhatsApp</th>{isDiretor && <th className="p-2" />}</tr></thead>
           <tbody>
             {linhasDaPagina.map((l) => (
               <tr key={l.id} className="border-t">
@@ -237,6 +246,7 @@ export default function CestaNatal() {
                 <td className="p-2">{l.controle}</td>
                 <td className="p-2">{funcMap.get(l.funcionario_id)?.nome ?? "—"}</td>
                 <td className="p-2">{localDe(l.funcionario_id)}</td>
+                <td className="p-2 min-w-48">{l.retirado_em ? (l.local_retirada ?? "—") : <BuscaSelect label={`Local de retirada de ${funcMap.get(l.funcionario_id)?.nome ?? l.controle}`} value={opcoesCliente.find(o => o.id && cliMap.get(o.id) === l.local_retirada)?.id ?? ""} onValueChange={(id) => void mudarLocalRetirada(l, id)} options={opcoesCliente.filter(o => o.id)} disabled={ocupado} placeholder={l.local_retirada ?? "Selecionar"} placeholderBusca="Buscar cliente..." />}</td>
                 <td className="p-2"><p>{fmtData(l.data_retirada)}</p>{!l.retirado_em && hoje && <p className={`text-xs ${validadeQrCesta(l.data_retirada, hoje) === "expirado" || !l.data_retirada ? "text-destructive" : "text-muted-foreground"}`}>{({ valido: "QR válido hoje", fora_do_dia: "QR aguardando o dia da retirada", expirado: "QR vencido — regenerar", sem_data: "Sem validade — regenerar" })[validadeQrCesta(l.data_retirada, hoje)]}</p>}</td>
                 <td className="p-2">{l.retirado_em ? <span className="text-green-700">Retirada em {fmtHora(l.retirado_em)}</span> : <span className="text-amber-700">Pendente</span>}</td>
                 <td className="p-2">{l.entregue_por_nome ?? "—"}</td>
@@ -244,7 +254,7 @@ export default function CestaNatal() {
                 {isDiretor && <td className="p-2">{l.retirado_em && <Button size="icon" variant="ghost" aria-label="Excluir entrega" onClick={() => void excluirEntregue(l)}><Trash2 className="h-4 w-4 text-destructive" /></Button>}</td>}
               </tr>
             ))}
-            {!filtradas.length && <tr><td colSpan={isDiretor ? 9 : 8} className="p-6 text-center text-muted-foreground">Nenhum cartão. Clique em "Gerar cartões dos ativos".</td></tr>}
+            {!filtradas.length && <tr><td colSpan={isDiretor ? 10 : 9} className="p-6 text-center text-muted-foreground">Nenhum cartão. Clique em "Gerar cartões dos ativos".</td></tr>}
           </tbody>
         </table>
       </div>

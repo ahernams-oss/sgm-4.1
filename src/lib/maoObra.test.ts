@@ -1,5 +1,5 @@
 import {describe,it,expect} from 'vitest';
-import {interpretarHorasMaoObra,validarApontamentoMaoObra,opcoesPostosMaoObra,apontamentoSchema,resumirMaoObra,saldosMaoObra,validarAcaoMaoObra,configMaoObraSchema,horasContratadas,horasPorPosto,postoComTotal,postoComHorasPorPosto,coletarTodasOsFechamento,LIMITE_OS_FECHAMENTO,type ConfigMaoObra,type ApontamentoMaoObra} from './maoObra';
+import {interpretarHorasMaoObra,validarApontamentoMaoObra,opcoesPostosMaoObra,apontamentoSchema,resumirMaoObra,saldosMaoObra,validarAcaoMaoObra,configMaoObraSchema,horasContratadas,horasPorPosto,postoComTotal,postoComHorasPorPosto,coletarTodasOsFechamento,periodoMensalMaoObra,LIMITE_OS_FECHAMENTO,type ConfigMaoObra,type ApontamentoMaoObra} from './maoObra';
 import {temPermissao} from './permissoes';
 const c:ConfigMaoObra={modalidade:'horas',baseHoras:'vigencia',mes:6,ano:2026,bdi:18,parcela:1000,postos:[{id:'p',catalogoId:'i',codigo:'1',descricao:'Eletricista',tabela:'SINAPI',funcao:'Eletricista',quantidade:2,horas:100,valorHora:10}]};
 const a=[{id:'a',funcionarioId:'f',funcionarioNome:'Pessoa',postoId:'p',localId:'l',localNome:'Local',data:'2026-06-01',horas:40}] as ApontamentoMaoObra[];
@@ -67,4 +67,14 @@ describe('Seleção de todas as O.S. no fechamento',()=>{
  it('não repete uma O.S. já selecionada',async()=>{const r=await coletarTodasOsFechamento([{id:'a'},{id:'b'}],async()=>[{id:'a'},{id:'b'},{id:'c'}]);expect(r.adicionadas).toBe(1);expect(r.selecionadas.map(o=>o.id)).toEqual(['a','b','c']);});
  it('para no limite de O.S. do fechamento e avisa',async()=>{const r=await coletarTodasOsFechamento([] as {id:string}[],async p=>pagina(p,20),50);expect(r.selecionadas).toHaveLength(50);expect(r.adicionadas).toBe(50);expect(r.atingiuLimite).toBe(true);});
  it('usa o mesmo limite de O.S. aceito pelo banco',()=>expect(LIMITE_OS_FECHAMENTO).toBe(1000));
+});
+
+describe('Período do mês na capa do fechamento',()=>{
+ it('traz sempre o primeiro e o último dia do mês da competência',()=>{
+  expect(periodoMensalMaoObra('2026-11-01')).toBe('01/11/2026 a 30/11/2026');
+  expect(periodoMensalMaoObra('2026-12-01')).toBe('01/12/2026 a 31/12/2026');
+  expect(periodoMensalMaoObra('2026-02-01')).toBe('01/02/2026 a 28/02/2026');
+ });
+ it('reconhece fevereiro de ano bissexto',()=>expect(periodoMensalMaoObra('2028-02-01')).toBe('01/02/2028 a 29/02/2028'));
+ it('mantém a competência quando o mês é inválido',()=>expect(periodoMensalMaoObra('2026-13-01')).toBe('2026-13'));
 });

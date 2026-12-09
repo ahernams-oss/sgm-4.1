@@ -24,7 +24,10 @@ export function downloadBlob(blob: Blob, filename: string) {
 export async function deliverFile(blob: Blob, filename: string) {
   const file = new File([blob], filename, { type: blob.type || "application/octet-stream" });
   const toque = typeof window !== "undefined" && window.matchMedia?.("(pointer: coarse)").matches;
-  if (toque && navigator.canShare?.({ files: [file] })) {
+  // Android (inclusive o app instalado) grava blobs direto em Downloads; o
+  // compartilhamento lá recusa PDF/Excel grandes e o arquivo não chegava.
+  const android = typeof navigator !== "undefined" && /android/i.test(navigator.userAgent);
+  if (toque && !android && navigator.canShare?.({ files: [file] })) {
     try {
       await navigator.share({ files: [file], title: filename });
       return;

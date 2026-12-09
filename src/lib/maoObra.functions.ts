@@ -1,9 +1,13 @@
 import { createMiddleware, createServerFn } from '@tanstack/react-start';
 import { z } from 'zod';
 import { requireSupabaseAuth } from '@/integrations/supabase/auth-middleware';
-import { executarMaoObraSchema } from './maoObra';
+import { executarMaoObraSchema, copiarMaoObraSchema } from './maoObra';
 const sessaoMaoObra=createMiddleware({type:'function'}).client(async({next})=>{const {supabase}=await import('@/integrations/supabase/client');const {data}=await supabase.auth.getSession();if(!data.session)throw new Error('Sua sessão expirou. Entre novamente.');return next({headers:{Authorization:`Bearer ${data.session.access_token}`}});});
 const base=z.object({clienteId:z.string().uuid(),contratoId:z.string().uuid(),competencia:z.string().regex(/^\d{4}-\d{2}-01$/)});
+export const copiarMaoObra=createServerFn({method:'POST'}).middleware([sessaoMaoObra,requireSupabaseAuth]).inputValidator(d=>copiarMaoObraSchema.parse(d)).handler(async({data,context})=>{
+ const {data:result,error}=await context.supabase.rpc('mao_obra_copiar',{_cliente:data.clienteId,_contrato:data.contratoId,_origem:data.origem,_destino:data.destino,_revisao:data.revisao});
+ if(error)throw new Error(error.message);return result;
+});
 export const consultarMaoObra=createServerFn({method:'POST'}).middleware([sessaoMaoObra,requireSupabaseAuth]).inputValidator(d=>base.parse(d)).handler(async({data,context})=>{
  const {data:permitido,error:pe}=await context.supabase.rpc('mao_obra_permitido',{_acao:'visualizar',_cliente:data.clienteId});if(pe||!permitido)throw new Error('Você não possui autorização para consultar este cliente.');
  const {data:bloco,error}=await context.supabase.from('mao_obra_contratos').select('*').eq('cliente_id',data.clienteId).eq('contrato_id',data.contratoId).maybeSingle();if(error)throw new Error('Não foi possível consultar a configuração.');

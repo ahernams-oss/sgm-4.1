@@ -99,3 +99,29 @@ describe('Resumo da versão preservada', () => {
     expect(screen.getByRole('button', { name: 'Próxima página' }).hasAttribute('disabled')).toBe(true);
   });
 });
+
+describe('Cópia da medição mensal',()=>{
+ const comApontamentos={...dados,medicao:{...medicao,situacao:'fechada',revisao:3,apontamentos:[{id:'a1',postoId:'p1',localId:'l1',localNome:'Local A',data:'2026-06-01',horas:2220}]}};
+ function montar(copiar:ReturnType<typeof vi.fn>,permissao=true,existentes:MedicaoMaoObra[]=[]){
+ render(<MaoObraMedicoesView clienteNome="Cliente Teste" contratoNumero="10/2026" inicio="2026-01-01" fim="2026-12-31" competencia="2026-06-01" setCompetencia={()=>{}} dados={{...comApontamentos,medicoes:existentes}} permissoes={{'mao_obra.visualizar':true,'mao_obra.apontar':permissao}} locais={[]} ocupado={false} executar={async()=>{}} pesquisar={async()=>[]} copiar={copiar}/>);
+ }
+ it('copia uma medição fechada somente após confirmação, sem aprová-la',async()=>{
+ const copiar=vi.fn(async()=>{});montar(copiar);
+ await userEvent.click(screen.getByRole('button',{name:'Copiar medição para outro mês'}));
+ const mes=screen.getByLabelText('Mês de destino');
+ const {fireEvent}=await import('@testing-library/react');fireEvent.change(mes,{target:{value:'2026-07'}});
+ await userEvent.click(screen.getByRole('button',{name:'Continuar cópia'}));expect(copiar).not.toHaveBeenCalled();
+ await userEvent.click(screen.getByRole('button',{name:'Confirmar cópia e enviar para aprovação'}));
+ expect(copiar).toHaveBeenCalledWith('2026-07-01',3);
+ expect(comApontamentos.medicao.situacao).toBe('fechada');
+ });
+ it('não oferece cópia sem permissão para apontar',()=>{montar(vi.fn(),false);expect(screen.queryByRole('button',{name:'Copiar medição para outro mês'})).toBeNull();});
+ it('bloqueia um mês já cadastrado',async()=>{
+ const copiar=vi.fn();montar(copiar,true,[{...medicao,competencia:'2026-07-01'}]);
+ await userEvent.click(screen.getByRole('button',{name:'Copiar medição para outro mês'}));
+ const {fireEvent}=await import('@testing-library/react');fireEvent.change(screen.getByLabelText('Mês de destino'),{target:{value:'2026-07'}});
+ await userEvent.click(screen.getByRole('button',{name:'Continuar cópia'}));
+ expect(screen.getByRole('alert').textContent).toContain('Já existe');expect(copiar).not.toHaveBeenCalled();
+ });
+});
+

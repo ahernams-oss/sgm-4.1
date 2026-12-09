@@ -1,4 +1,5 @@
 # Tarefas
+- [x] Copiar medição salva para outro mês do contrato, com confirmação, datas ajustadas e envio atômico para aprovação; preservar original, vigência, permissões e meses existentes. 60 testes, tipos e compilação OK; datas de meses curtos e privilégios conferidos no banco. Não testei com login nem copiei medição real.
 - [x] Relatórios de Mão de Obra em A4 paisagem, inclusive versões de fechamento, com cabeçalho Lasant e paginação em todas as páginas. Seis PDFs simulados e cinco testes conferidos; não testei com login.
 - [x] Substituir funcionário por código/descrição SCO dos postos configurados nos apontamentos, preservando vínculos legados, horas e aprovações. 39 testes, compilação e tela computador/celular com salvamento simulado conferidos; não testei com login nem gravei medição real.
 - [x] Permitir apontamento mensal de 2.220 horas na mão de obra, alinhando formulário e salvamento e preservando aprovações de excedentes. 32 testes e tela com salvamento simulado conferidos; função do banco sem limite antigo, autorização preservada. Não testei com login nem gravei apontamento real.

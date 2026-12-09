@@ -10064,6 +10064,16 @@ export type Database = {
           titulo: string
         }[]
       }
+      mao_obra_copiar: {
+        Args: {
+          _cliente: string
+          _contrato: string
+          _destino: string
+          _origem: string
+          _revisao: number
+        }
+        Returns: Json
+      }
       mao_obra_executar: {
         Args: {
           _acao: string

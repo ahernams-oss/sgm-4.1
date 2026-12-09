@@ -65,6 +65,16 @@ export function periodoMensalMaoObra(competencia:string){
 export const executarMaoObraSchema=z.object({clienteId:z.string().uuid(),contratoId:z.string().uuid(),competencia:z.string().regex(/^\d{4}-\d{2}-01$/),acao:z.enum(["configurar","salvar","enviar","aprovar","reabrir","fechar"]),revisao:z.number().int().nonnegative(),configuracao:configMaoObraSchema.optional(),apontamentos:z.array(apontamentoSchema).max(1000).optional(),justificativa:z.string().max(2000).default(""),osIds:z.array(z.string().uuid()).max(1000).default([])});
 export type ExecutarMaoObraInput=z.infer<typeof executarMaoObraSchema>;
 
+const competenciaCopiaSchema=z.string().regex(/^(?:20\d{2}|21\d{2}|2200)-(?:0[1-9]|1[0-2])-01$/);
+export const copiarMaoObraSchema=z.object({clienteId:z.string().uuid(),contratoId:z.string().uuid(),origem:competenciaCopiaSchema,destino:competenciaCopiaSchema,revisao:z.number().int().nonnegative()}).refine(d=>d.origem!==d.destino,{message:'Escolha um mês diferente da medição original.'});
+export function validarDestinoCopiaMaoObra(origem:string,destino:string,inicio:string,fim:string,medicoes:Pick<MedicaoMaoObra,'competencia'>[]){
+ if(!competenciaCopiaSchema.safeParse(destino).success)return 'Informe o mês de destino.';
+ if(origem===destino)return 'Escolha um mês diferente da medição original.';
+ if((inicio&&destino.slice(0,7)<inicio.slice(0,7))||(fim&&destino.slice(0,7)>fim.slice(0,7)))return 'O mês de destino deve estar dentro da vigência do contrato.';
+ if(medicoes.some(m=>m.competencia===destino))return 'Já existe uma medição no mês de destino. Nenhuma medição será substituída.';
+ return null;
+}
+
 // O banco aceita no máximo 1000 O.S. em um fechamento (executarMaoObraSchema e mao_obra_executar).
 export const LIMITE_OS_FECHAMENTO = 1000;
 export const PAGINA_OS_FECHAMENTO = 20;

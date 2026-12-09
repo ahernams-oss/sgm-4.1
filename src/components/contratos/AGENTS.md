@@ -1,1 +1,2 @@
 - Preserved closing summaries are collapsed by default and mount only one ten-row page when expanded; pagination never changes the saved snapshot, totals, or report exports.
+- Monthly labor copying uses the authenticated transactional copy RPC after explicit destination confirmation; copy only saved entries, never approval/closing state, and never overwrite an existing destination month.

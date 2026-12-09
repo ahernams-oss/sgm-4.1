@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, cleanup } from '@testing-library/react';
+import { render, screen, cleanup, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { MaoObraMedicoesView, type DadosMaoObra } from './MaoObraMedicoes';
+import { MaoObraMedicoesView, ResumoVersaoFechamento, type DadosMaoObra } from './MaoObraMedicoes';
 import { resumirMaoObra, type ConfigMaoObra, type MedicaoMaoObra } from '@/lib/maoObra';
 
 afterEach(cleanup);
@@ -64,5 +64,38 @@ describe('Selecionar todas as O.S. do fechamento', () => {
     const botao = screen.getByRole('button', { name: 'Selecionar todas as O.S. da pesquisa' });
     expect(botao.hasAttribute('disabled')).toBe(true);
     expect(screen.getByRole('button', { name: 'Limpar seleção' }).hasAttribute('disabled')).toBe(true);
+  });
+});
+
+describe('Resumo da versão preservada', () => {
+  const snapshot = { configuracao: config, medicao, ordens: Array.from({ length: 23 }, (_, i) => ({ id: `os-${i}`, numero: i + 1, local: 'Local A', valor: 100 })), valorMaoObra: 1000, valorOs: 2300, total: 3300 };
+  it('não monta a lista enquanto recolhido e exibe dez registros por página', async () => {
+    render(<ResumoVersaoFechamento versao={1} snapshot={snapshot}/>);
+    expect(screen.queryByRole('list', { name: 'O.S. da versão do fechamento' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Exibir resumo do fechamento' }));
+    const lista = screen.getByRole('list', { name: 'O.S. da versão do fechamento' });
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(10);
+    expect(within(lista).getByText('O.S. 1 — Local A — R$ 100,00')).toBeTruthy();
+    expect(screen.getByText('Total: R$ 3.300,00')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Próxima página' }));
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(10);
+    expect(within(lista).getByText('O.S. 11 — Local A — R$ 100,00')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Próxima página' }));
+    expect(within(lista).getAllByRole('listitem')).toHaveLength(3);
+    expect(screen.getByRole('button', { name: 'Próxima página' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByText('Total: R$ 3.300,00')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Página anterior' }));
+    expect(within(lista).getByText('O.S. 11 — Local A — R$ 100,00')).toBeTruthy();
+    await userEvent.click(screen.getByRole('button', { name: 'Ocultar resumo do fechamento' }));
+    expect(screen.queryByRole('list', { name: 'O.S. da versão do fechamento' })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Exibir resumo do fechamento' }));
+    expect(screen.getByText('Página 1 de 3 · 23 registros')).toBeTruthy();
+  });
+  it('mantém uma versão sem O.S. navegável sem páginas vazias adicionais', async () => {
+    render(<ResumoVersaoFechamento versao={1} snapshot={{ ...snapshot, ordens: [] }}/>);
+    await userEvent.click(screen.getByRole('button', { name: 'Exibir resumo do fechamento' }));
+    expect(screen.getByText('Nenhuma O.S. nesta versão.')).toBeTruthy();
+    expect(screen.getByRole('button', { name: 'Página anterior' }).hasAttribute('disabled')).toBe(true);
+    expect(screen.getByRole('button', { name: 'Próxima página' }).hasAttribute('disabled')).toBe(true);
   });
 });

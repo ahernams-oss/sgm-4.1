@@ -1,0 +1,1 @@
+- Preserved closing summaries are collapsed by default and mount only one ten-row page when expanded; pagination never changes the saved snapshot, totals, or report exports.

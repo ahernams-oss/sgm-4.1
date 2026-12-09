@@ -14,10 +14,16 @@ import PaginationControls, { paginate } from "@/components/PaginationControls";
 import { useNavigate } from "@/lib/router-compat";
 import RelatorioSaldosContratoDialog from "@/components/RelatorioSaldosContratoDialog";
 import TomadorSelect from "@/components/financeiro/TomadorSelect";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription, DialogFooter } from "@/components/ui/dialog";
+import { useServerFn } from "@tanstack/react-start";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { registrarPagamentoFaturamento } from "@/lib/pagamentoFaturamento.functions";
+import { dataCreditoSchema } from "@/lib/pagamentoFaturamento";
 
 interface Row {
   clienteId: string;
   clienteNome: string;
+  contratoId: string;
   contratoNumero: string;
   faturamento: Faturamento;
 }
@@ -45,6 +51,29 @@ export default function Faturamentos() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [openSaldos, setOpenSaldos] = useState(false);
+  const [pagamento, setPagamento] = useState<Row | null>(null);
+  const [dataCredito, setDataCredito] = useState("");
+  const [senha, setSenha] = useState("");
+  const queryClient = useQueryClient();
+  const registrarPagamento = useServerFn(registrarPagamentoFaturamento);
+  const pagamentoMutation = useMutation({
+    mutationFn: async ({ row, data, senha }: { row: Row; data: string; senha: string }) => {
+      if (!tem("clientes.editar")) throw new Error("Você não possui permissão para registrar este pagamento.");
+      if (!dataCreditoSchema.safeParse(data).success || !senha) throw new Error("Informe a data do crédito em conta e sua senha.");
+      return registrarPagamento({ data: {
+        clienteId: row.clienteId, contratoId: row.contratoId, senha,
+        faturamento: { ...row.faturamento, pago: true, dataPagamento: data },
+      } });
+    },
+    onSuccess: async () => {
+      setPagamento(null);
+      setSenha("");
+      setDataCredito("");
+      toast.success("Pagamento registrado!");
+      await queryClient.invalidateQueries({ queryKey: ["clientes"] });
+    },
+    onError: (error) => toast.error(error instanceof Error ? error.message : "Não foi possível registrar o pagamento."),
+  });
 
   const rows = useMemo<Row[]>(() => {
     const all: Row[] = [];
@@ -54,6 +83,7 @@ export default function Faturamentos() {
           all.push({
             clienteId: c.id,
             clienteNome: c.nome || c.nomeFantasia || "—",
+            contratoId: ct.id,
             contratoNumero: ct.numero || "—",
             faturamento: f,
           });
@@ -297,8 +327,12 @@ export default function Faturamentos() {
                       {r.faturamento.pago ? (
                         <Badge className="bg-emerald-600 hover:bg-emerald-700">Pago</Badge>
                       ) : (
-                        <Badge variant="outline" className="text-amber-600 border-amber-600">Pendente</Badge>
+                        <div className="flex items-center gap-2">
+                          <Badge variant="outline" className="text-amber-600 border-amber-600">Pendente</Badge>
+                          {tem("clientes.editar") && <Button size="sm" variant="outline" disabled={pagamentoMutation.isPending} onClick={() => { setPagamento(r); setDataCredito(""); setSenha(""); }}>Pago</Button>}
+                        </div>
                       )}
+                      {r.faturamento.pago && r.faturamento.dataPagamento && <p className="text-xs text-muted-foreground mt-1">Crédito: {formatDate(r.faturamento.dataPagamento)}</p>}
                     </TableCell>
                     <TableCell className="px-4 py-3 text-center">
                       <Button variant="ghost" size="icon" title="Abrir no cadastro" onClick={() => navigate(`/clientes?tab=faturamento&clienteId=${r.clienteId}`)}>
@@ -317,6 +351,28 @@ export default function Faturamentos() {
         currentPage={page} pageSize={pageSize} totalItems={filtradas.length}
         onPageChange={setPage} onPageSizeChange={(s) => { setPageSize(s); setPage(1); }}
       />
+      <Dialog open={!!pagamento} onOpenChange={open => { if (!open && !pagamentoMutation.isPending) { setPagamento(null); setSenha(""); setDataCredito(""); } }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Registrar pagamento</DialogTitle>
+            <DialogDescription>{pagamento?.clienteNome} — Contrato {pagamento?.contratoNumero} — NF {pagamento?.faturamento.numeroNf || "—"} — Medição {pagamento?.faturamento.numeroMedicao || "—"}</DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <label htmlFor="credito-grid-faturamento" className="field-label">Data do crédito em conta *</label>
+              <Input id="credito-grid-faturamento" type="date" value={dataCredito} onChange={e => setDataCredito(e.target.value)} disabled={pagamentoMutation.isPending} />
+            </div>
+            <div>
+              <label htmlFor="senha-grid-faturamento" className="field-label">Confirme sua senha *</label>
+              <Input id="senha-grid-faturamento" type="password" autoComplete="current-password" maxLength={200} value={senha} onChange={e => setSenha(e.target.value)} disabled={pagamentoMutation.isPending} />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" disabled={pagamentoMutation.isPending} onClick={() => { setPagamento(null); setSenha(""); setDataCredito(""); }}>Cancelar</Button>
+            <Button disabled={pagamentoMutation.isPending || !dataCreditoSchema.safeParse(dataCredito).success || !senha} onClick={() => { if (pagamento) pagamentoMutation.mutate({ row: pagamento, data: dataCredito, senha }); }}>{pagamentoMutation.isPending ? "Registrando..." : "Confirmar pagamento"}</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }

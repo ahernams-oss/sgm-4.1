@@ -1,0 +1,1 @@
+- The Faturamentos grid registers payments through the existing registrarPagamentoFaturamento server function with the selected client, contract and invoice IDs, credit date and password; preserve the clientes.editar permission and invalidate the clientes query only after a successful write to match the client billing workflow.

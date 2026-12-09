@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { telefoneWhatsappCesta } from "@/lib/cestaWhatsapp";
 import { enviarCartaoCestaServidor } from "@/lib/cestaWhatsapp.server";
 
-vi.mock("@/lib/cestaNatal", () => ({ criarPdfCartoesCesta: vi.fn(async () => ({ output: () => "data:application/pdf;base64,JVBERi0=" })) }));
+vi.mock("@/lib/cestaNatal", () => ({ formatarRetiradaKit: (data: string, hora: string) => `${data} ${hora}`, criarPdfCartoesCesta: vi.fn(async () => ({ output: () => "data:application/pdf;base64,JVBERi0=" })) }));
 afterEach(() => vi.unstubAllGlobals());
 
 function banco(whatsapp: string | null, acesso = true, permitido = true) {

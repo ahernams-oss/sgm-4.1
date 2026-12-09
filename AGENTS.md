@@ -53,3 +53,4 @@
 - Root observes preload/rejection chunk errors and reloads once per chunk via sessionStorage to avoid loops; ordinary errors use router retry, never retrying fiscal submissions.
 - Client scope uses restrictive RLS and cache-filtering hooks; full catalogue is for access administration only.
 - PLM SMART reuses the plan context.
+

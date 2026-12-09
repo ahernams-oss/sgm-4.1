@@ -28,3 +28,5 @@
 - Labor entries select configured posto IDs with original catalog code/description, never require an employee; optional legacy employee links survive saves. RPC and trigger validate contract posto and client location so removing employee selection does not broaden access.
 - Labor tab reports share maoObraRelatoriosAbas with grid and highlighted totals; all labor PDFs, including saved closing versions, use A4 landscape and maoObraCabecalhoPdf to repeat the standard Lasant header/footer with reserved table margins, preventing overlap on continuation pages.
 - Closing-report cover art is a reusable template with no printed data: maoObraCapasPdf draws the client, contract and the month's first-to-last-day period onto the cover at assembly time.
+
+- Christmas kit pickup time is a nullable civil time separate from the pickup date; shared formatarRetiradaKit renders PDF, WhatsApp and grid without device-timezone conversion. New generation requires a time; legacy cards remain date-only and QR validity remains day-based.

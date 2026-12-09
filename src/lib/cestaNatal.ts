@@ -29,6 +29,17 @@ export function diaBrasiliaCesta(agora = new Date()): string {
   return ["year", "month", "day"].map(tipo => partes.find(p => p.type === tipo)?.value ?? "").join("-");
 }
 
+/** Data e horário civis de Brasília, sem conversão pelo fuso do aparelho. */
+export function formatarRetiradaKit(data: string | null, hora?: string | null): string {
+  if (!data) return "—";
+  const [ano, mes, dia] = data.split("-");
+  return `${dia}/${mes}/${ano}${hora ? ` às ${hora.slice(0, 5)}` : ""}`;
+}
+
+export function horarioRetiradaKitValido(hora: string): boolean {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(hora);
+}
+
 export function validadeQrCesta(data: string | null, hoje = diaBrasiliaCesta()) {
   if (!data) return "sem_data";
   if (data < hoje) return "expirado";

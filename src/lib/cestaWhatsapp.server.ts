@@ -1,11 +1,11 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { criarPdfCartoesCesta } from "./cestaNatal";
+import { criarPdfCartoesCesta, formatarRetiradaKit } from "./cestaNatal";
 import { telefoneWhatsappCesta, type ResultadoEnvioCesta } from "./cestaWhatsapp";
 
 export async function enviarCartaoCestaServidor(db: SupabaseClient, cartaoId: string, token: string | undefined, logo: string | null = null): Promise<ResultadoEnvioCesta> {
   const { data: permitido, error: erroPermissao } = await db.rpc("has_module", { _modulo: "funcionarios" });
   if (erroPermissao || permitido !== true) throw new Error("Sem permissão para enviar cartões da campanha.");
-  const { data: cartao, error } = await db.from("cestas_natal").select("funcionario_id,codigo,controle,campanha,data_retirada,local_retirada").eq("id", cartaoId).maybeSingle();
+  const { data: cartao, error } = await db.from("cestas_natal").select("funcionario_id,codigo,controle,campanha,data_retirada,hora_retirada,local_retirada").eq("id", cartaoId).maybeSingle();
   if (error || !cartao) throw new Error("Cartão não encontrado ou sem acesso.");
   const { data: funcionario, error: erroFuncionario } = await db.from("funcionarios").select("nome,cpf,telefone_whatsapp,cliente_id").eq("id", cartao.funcionario_id).maybeSingle();
   if (erroFuncionario || !funcionario) throw new Error("Funcionário não encontrado ou sem acesso ao cliente.");
@@ -20,7 +20,7 @@ export async function enviarCartaoCestaServidor(db: SupabaseClient, cartaoId: st
   }
   const pdf = await criarPdfCartoesCesta([{
     codigo: cartao.codigo, controle: cartao.controle, nome: funcionario.nome, cpf: funcionario.cpf ?? "", local, localRetirada: cartao.local_retirada ?? "",
-    dataRetirada: cartao.data_retirada ? new Date(`${cartao.data_retirada}T12:00:00`).toLocaleDateString("pt-BR") : "—",
+    dataRetirada: formatarRetiradaKit(cartao.data_retirada, cartao.hora_retirada),
   }], cartao.campanha, logo, true);
   try {
     const response = await fetch("https://plugsend.uazapi.com/send/media", {

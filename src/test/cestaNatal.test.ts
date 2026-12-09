@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { codigoDoQr, conteudoQrCesta, diaBrasiliaCesta, validadeQrCesta, novosFuncionariosCesta, pendentesCestaPorCliente } from "@/lib/cestaNatal";
+import { codigoDoQr, formatarRetiradaKit, horarioRetiradaKitValido, conteudoQrCesta, diaBrasiliaCesta, validadeQrCesta, novosFuncionariosCesta, pendentesCestaPorCliente } from "@/lib/cestaNatal";
 
 describe("QR da cesta de Natal", () => {
   const cod = "0123456789abcdef0123456789abcdef";
@@ -35,5 +35,21 @@ describe("Campanha por cliente e validade diária", () => {
     expect(diaBrasiliaCesta(new Date("2026-12-14T03:00:00Z"))).toBe("2026-12-14");
     expect(diaBrasiliaCesta(new Date("2026-12-15T02:59:59Z"))).toBe("2026-12-14");
     expect(diaBrasiliaCesta(new Date("2026-12-15T03:00:00Z"))).toBe("2026-12-15");
+  });
+});
+
+ describe("Data e horário do kit", () => {
+  it("combina a data e hora informadas sem deslocar o dia", () => {
+    expect(formatarRetiradaKit("2026-12-14", "08:30:00")).toBe("14/12/2026 às 08:30");
+    expect(formatarRetiradaKit("2026-12-14", "00:00:00")).toBe("14/12/2026 às 00:00");
+  });
+  it("preserva cartões antigos sem inventar horário", () => {
+    expect(formatarRetiradaKit("2026-12-14", null)).toBe("14/12/2026");
+    expect(formatarRetiradaKit(null)).toBe("—");
+  });
+  it("exige horário válido para geração", () => {
+    expect(horarioRetiradaKitValido("08:30")).toBe(true);
+    expect(horarioRetiradaKitValido("23:59")).toBe(true);
+    for (const hora of ["", "24:00", "12:60", "8:30"]) expect(horarioRetiradaKitValido(hora)).toBe(false);
   });
 });

@@ -677,6 +677,7 @@ export type Database = {
           entregue_por: string | null
           entregue_por_nome: string | null
           funcionario_id: string
+          hora_retirada: string | null
           id: string
           local_retirada: string | null
           retirado_em: string | null
@@ -691,6 +692,7 @@ export type Database = {
           entregue_por?: string | null
           entregue_por_nome?: string | null
           funcionario_id: string
+          hora_retirada?: string | null
           id?: string
           local_retirada?: string | null
           retirado_em?: string | null
@@ -704,6 +706,7 @@ export type Database = {
           entregue_por?: string | null
           entregue_por_nome?: string | null
           funcionario_id?: string
+          hora_retirada?: string | null
           id?: string
           local_retirada?: string | null
           retirado_em?: string | null

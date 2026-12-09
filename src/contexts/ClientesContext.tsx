@@ -6,6 +6,7 @@ import { useProviderGate, useActivateProvider } from "@/lib/providerGate";
 import { useAuth } from "@/contexts/AuthContext";
 import { filtrarClientesPermitidos } from "@/lib/acessoClientes";
 import { ACESSO_CLIENTES_QK } from "@/lib/acessoClientesQuery";
+import type { ComprovantePagamento } from "@/lib/comprovantesPagamento";
 
 
 export interface InformacaoFinanceira { id: string; banco: string; agencia: string; conta: string; chavePix: string; }
@@ -58,6 +59,7 @@ export interface Faturamento {
   anexosNf?: { nome: string; url: string }[];
   pago: boolean;
   dataPagamento: string;
+  comprovantesPagamento?: ComprovantePagamento[];
 }
 export interface Empenho {
   id: string;

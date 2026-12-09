@@ -7,7 +7,7 @@ import Faturamentos from './Faturamentos';
 
 const mocks = vi.hoisted(() => ({ registrar: vi.fn(), tem: vi.fn(), sucesso: vi.fn(), erro: vi.fn(), pago: false }));
 vi.mock('@tanstack/react-start', () => ({ useServerFn: () => mocks.registrar }));
-vi.mock('@/lib/pagamentoFaturamento.functions', () => ({ registrarPagamentoFaturamento: vi.fn() }));
+vi.mock('@/lib/pagamentoFaturamento.functions', () => ({ registrarPagamentoFaturamento: vi.fn(), linkComprovantePagamento: vi.fn() }));
 vi.mock('@/hooks/usePermissao', () => ({ usePermissao: () => ({ tem: mocks.tem }) }));
 vi.mock('@/lib/router-compat', () => ({ useNavigate: () => vi.fn() }));
 vi.mock('sonner', () => ({ toast: { success: mocks.sucesso, error: mocks.erro } }));
@@ -41,6 +41,16 @@ describe('Pagamento direto na lista de faturamentos', () => {
     expect(mocks.registrar).toHaveBeenCalledWith({ data: expect.objectContaining({ clienteId: 'cliente-1', contratoId: 'contrato-1', senha: 'senha-teste', faturamento: expect.objectContaining({ id: 'fat-1', numeroNf: '694', descricao: 'Descrição preservada', valorBruto: '43.166,66', pago: true, dataPagamento: '2026-12-09' }) }) });
     await waitFor(() => expect(invalidar).toHaveBeenCalledWith({ queryKey: ['clientes'] }));
     expect(screen.queryByRole('dialog')).toBeNull();
+  });
+  it('envia comprovante selecionado junto com a confirmação do pagamento', async () => {
+    abrir();
+    await userEvent.click(screen.getByRole('button', { name: 'Pago', exact: true }));
+    await userEvent.upload(screen.getByLabelText('Comprovantes de pagamento'), new File(['%PDF-1.4\ncomprovante'], 'recibo.pdf', { type: 'application/pdf' }));
+    await userEvent.type(screen.getByLabelText('Data do crédito em conta *'), '2026-12-09');
+    await userEvent.type(screen.getByLabelText('Confirme sua senha *'), 'senha-teste');
+    await userEvent.click(screen.getByRole('button', { name: 'Confirmar pagamento' }));
+    await waitFor(() => expect(mocks.registrar).toHaveBeenCalledTimes(1));
+    expect(mocks.registrar).toHaveBeenCalledWith({ data: expect.objectContaining({ novosComprovantes: [{ nome: 'recibo.pdf', base64: btoa('%PDF-1.4\ncomprovante') }] }) });
   });
   it('não oferece o comando sem permissão de editar clientes', () => {
     mocks.tem.mockReturnValue(false); abrir();

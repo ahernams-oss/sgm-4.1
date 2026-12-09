@@ -1,0 +1,1 @@
+CREATE POLICY "Comprovantes faturamento somente servidor" ON storage.objects AS RESTRICTIVE FOR ALL TO anon, authenticated USING (bucket_id <> 'faturamento-comprovantes') WITH CHECK (bucket_id <> 'faturamento-comprovantes');

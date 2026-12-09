@@ -10,6 +10,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQueryClient } from "@tanstack/react-query";
 import { registrarPagamentoFaturamento } from "@/lib/pagamentoFaturamento.functions";
 import { dataCreditoSchema } from "@/lib/pagamentoFaturamento";
+import { lerComprovante } from "@/lib/comprovantesPagamento";
+import { CampoComprovantesPagamento, ListaComprovantesPagamento } from "@/components/financeiro/ComprovantesPagamento";
 import { Plus, Trash2, Upload, FileText, X, Lock, FileDown, Receipt } from "lucide-react";
 import type { Cliente, Contrato, Faturamento } from "@/contexts/ClientesContext";
 import { DoubleConfirmDelete, useDoubleConfirmDelete } from "@/components/DoubleConfirmDelete";
@@ -62,6 +64,7 @@ export default function FaturamentoSection({ faturamentos, onChange, contratoNum
   const [pagamentoOpen, setPagamentoOpen] = useState(false);
   const [dataCredito, setDataCredito] = useState("");
   const [senhaPagamento, setSenhaPagamento] = useState("");
+  const [comprovantes, setComprovantes] = useState<File[]>([]);
   const [salvando, setSalvando] = useState(false);
   const registrarPagamento = useServerFn(registrarPagamentoFaturamento);
   const queryClient = useQueryClient();
@@ -248,7 +251,7 @@ export default function FaturamentoSection({ faturamentos, onChange, contratoNum
     let ok: boolean | void;
     if (pagamento) {
       if (!cliente || !contrato || !savedId) throw new Error("Dados do contrato indisponíveis.");
-      await registrarPagamento({ data: { clienteId: cliente.id, contratoId: contrato.id, senha: pagamento.senha, faturamento: { id: savedId, ...normalizedForm, pago: true } } });
+      await registrarPagamento({ data: { clienteId: cliente.id, contratoId: contrato.id, senha: pagamento.senha, novosComprovantes: await Promise.all(comprovantes.map(lerComprovante)), faturamento: { id: savedId, ...normalizedForm, pago: true } } });
       await queryClient.invalidateQueries({ queryKey: ["clientes"] });
       ok = true;
     } else {
@@ -270,7 +273,7 @@ export default function FaturamentoSection({ faturamentos, onChange, contratoNum
     setForm(emptyFaturamento);
     setEditingId(null);
     setPagamentoOpen(false);
-    setSenhaPagamento("");
+    setSenhaPagamento(""); setComprovantes([]);
     } catch (error) {
       toast.error(error instanceof Error ? error.message : "Não foi possível registrar o faturamento.");
     } finally {
@@ -437,7 +440,7 @@ export default function FaturamentoSection({ faturamentos, onChange, contratoNum
           )}
         </div>
         <div className="flex items-end gap-4">
-          <Button type="button" variant={form.pago ? "default" : "outline"} disabled={salvando || !tem("clientes.editar")} onClick={() => { setDataCredito(form.dataPagamento || ""); setSenhaPagamento(""); setPagamentoOpen(true); }}>
+          <Button type="button" variant={form.pago ? "default" : "outline"} disabled={salvando || !tem("clientes.editar")} onClick={() => { setDataCredito(form.dataPagamento || ""); setSenhaPagamento(""); setComprovantes([]); setPagamentoOpen(true); }}>
             <Receipt className="h-4 w-4 mr-2" /> Pago
           </Button>
           {form.pago && (
@@ -504,6 +507,7 @@ export default function FaturamentoSection({ faturamentos, onChange, contratoNum
                 <p className={`font-medium ${f.pago ? "text-emerald-600" : "text-amber-600"}`}>
                   {f.pago ? `Crédito em conta: ${f.dataPagamento ? new Date(f.dataPagamento + "T00:00:00").toLocaleDateString("pt-BR") : "—"}` : "Pendente"}
                 </p>
+                {cliente && contrato && <div className="sm:col-span-full"><ListaComprovantesPagamento anexos={f.comprovantesPagamento} clienteId={cliente.id} contratoId={contrato.id} faturamentoId={f.id} /></div>}
                 {anexosDe(f).length > 0 && (
                   <div className="sm:col-span-full flex min-w-0 flex-col gap-0.5">
                     {anexosDe(f).map((a, i) => (
@@ -546,8 +550,8 @@ export default function FaturamentoSection({ faturamentos, onChange, contratoNum
           ))}
         </div>
       )}
-      <Dialog open={pagamentoOpen} onOpenChange={open => { if (salvando) return; setPagamentoOpen(open); if (!open) setSenhaPagamento(""); }}>
-        <DialogContent>
+      <Dialog open={pagamentoOpen} onOpenChange={open => { if (salvando) return; setPagamentoOpen(open); if (!open) { setSenhaPagamento(""); setComprovantes([]); } }}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Registrar pagamento</DialogTitle>
             <DialogDescription>Faturamento — Contrato {contratoNumero}</DialogDescription>
@@ -561,9 +565,10 @@ export default function FaturamentoSection({ faturamentos, onChange, contratoNum
               <label htmlFor="senha-pagamento-faturamento" className="field-label">Confirme sua senha *</label>
               <Input id="senha-pagamento-faturamento" type="password" autoComplete="current-password" maxLength={200} value={senhaPagamento} onChange={e => setSenhaPagamento(e.target.value)} disabled={salvando} />
             </div>
+            <CampoComprovantesPagamento arquivos={comprovantes} onChange={setComprovantes} existentes={form.comprovantesPagamento?.length ?? 0} disabled={salvando} />
           </div>
           <DialogFooter>
-            <Button variant="outline" disabled={salvando} onClick={() => { setPagamentoOpen(false); setSenhaPagamento(""); }}>Cancelar</Button>
+            <Button variant="outline" disabled={salvando} onClick={() => { setPagamentoOpen(false); setSenhaPagamento(""); setComprovantes([]); }}>Cancelar</Button>
             <Button disabled={salvando || !dataCredito || !senhaPagamento} onClick={() => handleSave({ data: dataCredito, senha: senhaPagamento })}>{salvando ? "Registrando..." : "Confirmar pagamento"}</Button>
           </DialogFooter>
         </DialogContent>

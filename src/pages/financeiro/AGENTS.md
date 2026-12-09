@@ -1,1 +1,3 @@
 - The Faturamentos grid registers payments through the existing registrarPagamentoFaturamento server function with the selected client, contract and invoice IDs, credit date and password; preserve the clientes.editar permission and invalidate the clientes query only after a successful write to match the client billing workflow.
+
+- Payment receipt uploads use the shared CampoComprovantesPagamento in the grid and client billing form; save at most three strictly sub-200-KB files in private storage after password validation, with references in the existing invoice JSON and scoped short-lived download links.

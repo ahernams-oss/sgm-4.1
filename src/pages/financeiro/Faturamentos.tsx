@@ -19,6 +19,8 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { registrarPagamentoFaturamento } from "@/lib/pagamentoFaturamento.functions";
 import { dataCreditoSchema } from "@/lib/pagamentoFaturamento";
+import { lerComprovante } from "@/lib/comprovantesPagamento";
+import { CampoComprovantesPagamento, ListaComprovantesPagamento } from "@/components/financeiro/ComprovantesPagamento";
 
 interface Row {
   clienteId: string;
@@ -54,6 +56,7 @@ export default function Faturamentos() {
   const [pagamento, setPagamento] = useState<Row | null>(null);
   const [dataCredito, setDataCredito] = useState("");
   const [senha, setSenha] = useState("");
+  const [comprovantes, setComprovantes] = useState<File[]>([]);
   const queryClient = useQueryClient();
   const registrarPagamento = useServerFn(registrarPagamentoFaturamento);
   const pagamentoMutation = useMutation({
@@ -62,12 +65,13 @@ export default function Faturamentos() {
       if (!dataCreditoSchema.safeParse(data).success || !senha) throw new Error("Informe a data do crédito em conta e sua senha.");
       return registrarPagamento({ data: {
         clienteId: row.clienteId, contratoId: row.contratoId, senha,
+        novosComprovantes: await Promise.all(comprovantes.map(lerComprovante)),
         faturamento: { ...row.faturamento, pago: true, dataPagamento: data },
       } });
     },
     onSuccess: async () => {
       setPagamento(null);
-      setSenha("");
+      setSenha(""); setComprovantes([]);
       setDataCredito("");
       toast.success("Pagamento registrado!");
       await queryClient.invalidateQueries({ queryKey: ["clientes"] });
@@ -329,10 +333,11 @@ export default function Faturamentos() {
                       ) : (
                         <div className="flex items-center gap-2">
                           <Badge variant="outline" className="text-amber-600 border-amber-600">Pendente</Badge>
-                          {tem("clientes.editar") && <Button size="sm" variant="outline" disabled={pagamentoMutation.isPending} onClick={() => { setPagamento(r); setDataCredito(""); setSenha(""); }}>Pago</Button>}
+                          {tem("clientes.editar") && <Button size="sm" variant="outline" disabled={pagamentoMutation.isPending} onClick={() => { setPagamento(r); setDataCredito(""); setSenha(""); setComprovantes([]); }}>Pago</Button>}
                         </div>
                       )}
                       {r.faturamento.pago && r.faturamento.dataPagamento && <p className="text-xs text-muted-foreground mt-1">Crédito: {formatDate(r.faturamento.dataPagamento)}</p>}
+                      <ListaComprovantesPagamento anexos={r.faturamento.comprovantesPagamento} clienteId={r.clienteId} contratoId={r.contratoId} faturamentoId={r.faturamento.id} />
                     </TableCell>
                     <TableCell className="px-4 py-3 text-center">
                       <Button variant="ghost" size="icon" title="Abrir no cadastro" onClick={() => navigate(`/clientes?tab=faturamento&clienteId=${r.clienteId}`)}>
@@ -351,8 +356,8 @@ export default function Faturamentos() {
         currentPage={page} pageSize={pageSize} totalItems={filtradas.length}
         onPageChange={setPage} onPageSizeChange={(s) => { setPageSize(s); setPage(1); }}
       />
-      <Dialog open={!!pagamento} onOpenChange={open => { if (!open && !pagamentoMutation.isPending) { setPagamento(null); setSenha(""); setDataCredito(""); } }}>
-        <DialogContent>
+      <Dialog open={!!pagamento} onOpenChange={open => { if (!open && !pagamentoMutation.isPending) { setPagamento(null); setSenha(""); setComprovantes([]); setDataCredito(""); } }}>
+        <DialogContent className="max-h-[90dvh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Registrar pagamento</DialogTitle>
             <DialogDescription>{pagamento?.clienteNome} — Contrato {pagamento?.contratoNumero} — NF {pagamento?.faturamento.numeroNf || "—"} — Medição {pagamento?.faturamento.numeroMedicao || "—"}</DialogDescription>
@@ -366,9 +371,11 @@ export default function Faturamentos() {
               <label htmlFor="senha-grid-faturamento" className="field-label">Confirme sua senha *</label>
               <Input id="senha-grid-faturamento" type="password" autoComplete="current-password" maxLength={200} value={senha} onChange={e => setSenha(e.target.value)} disabled={pagamentoMutation.isPending} />
             </div>
+            <CampoComprovantesPagamento arquivos={comprovantes} onChange={setComprovantes} existentes={pagamento?.faturamento.comprovantesPagamento?.length ?? 0} disabled={pagamentoMutation.isPending} />
+            {pagamento && <ListaComprovantesPagamento anexos={pagamento.faturamento.comprovantesPagamento} clienteId={pagamento.clienteId} contratoId={pagamento.contratoId} faturamentoId={pagamento.faturamento.id} />}
           </div>
           <DialogFooter>
-            <Button variant="outline" disabled={pagamentoMutation.isPending} onClick={() => { setPagamento(null); setSenha(""); setDataCredito(""); }}>Cancelar</Button>
+            <Button variant="outline" disabled={pagamentoMutation.isPending} onClick={() => { setPagamento(null); setSenha(""); setComprovantes([]); setDataCredito(""); }}>Cancelar</Button>
             <Button disabled={pagamentoMutation.isPending || !dataCreditoSchema.safeParse(dataCredito).success || !senha} onClick={() => { if (pagamento) pagamentoMutation.mutate({ row: pagamento, data: dataCredito, senha }); }}>{pagamentoMutation.isPending ? "Registrando..." : "Confirmar pagamento"}</Button>
           </DialogFooter>
         </DialogContent>

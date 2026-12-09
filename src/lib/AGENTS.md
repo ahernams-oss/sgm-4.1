@@ -30,3 +30,5 @@
 - Closing-report cover art is a reusable template with no printed data: maoObraCapasPdf draws the client, contract and the month's first-to-last-day period onto the cover at assembly time.
 
 - Christmas kit pickup time is a nullable civil time separate from the pickup date; shared formatarRetiradaKit renders PDF, WhatsApp and grid without device-timezone conversion. New generation requires a time; legacy cards remain date-only and QR validity remains day-based.
+
+- Payment receipts are validated by extension, decoded byte size and signature before storage; server-only uploads verify password and client scope, merge only stored receipt references and remove new objects on persistence failure to avoid exposed files or partial payment saves.

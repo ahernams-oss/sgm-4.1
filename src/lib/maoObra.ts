@@ -54,6 +54,13 @@ export function nomeMesAnoMaoObra(competencia:string){
  if(!a||!m||m<1||m>12)return String(competencia??'').slice(0,7);
  return `${MESES_MAO_OBRA[m-1]}/${a}`;
 }
+/** Período do mês da competência: do primeiro ao último dia, ex.: 01/11/2026 a 30/11/2026. */
+export function periodoMensalMaoObra(competencia:string){
+ const [a,m]=String(competencia??'').slice(0,7).split('-').map(Number);
+ if(!a||!m||m<1||m>12)return String(competencia??'').slice(0,7);
+ const dois=(n:number)=>String(n).padStart(2,'0');
+ return `${dois(1)}/${dois(m)}/${a} a ${dois(new Date(a,m,0).getDate())}/${dois(m)}/${a}`;
+}
 
 export const executarMaoObraSchema=z.object({clienteId:z.string().uuid(),contratoId:z.string().uuid(),competencia:z.string().regex(/^\d{4}-\d{2}-01$/),acao:z.enum(["configurar","salvar","enviar","aprovar","reabrir","fechar"]),revisao:z.number().int().nonnegative(),configuracao:configMaoObraSchema.optional(),apontamentos:z.array(apontamentoSchema).max(1000).optional(),justificativa:z.string().max(2000).default(""),osIds:z.array(z.string().uuid()).max(1000).default([])});
 export type ExecutarMaoObraInput=z.infer<typeof executarMaoObraSchema>;

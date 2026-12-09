@@ -58,8 +58,10 @@ export function disporCamposCapa(dados: DadosCapaFechamento, medir: (texto: stri
 export async function adicionarCapasFechamento(pdf: Blob, dados: DadosCapaFechamento): Promise<Blob> {
   const { PDFDocument, StandardFonts, rgb } = await import('pdf-lib');
   const imagens = await Promise.all([capa, contracapa].map(async asset => {
-    const resposta = await fetch(asset.url);
-    if (!resposta.ok) throw new Error('Não foi possível carregar a capa ou a contracapa. Tente preparar o relatório novamente.');
+    const url = asset.url;
+    let resposta = await fetch(url).catch(() => null);
+    if (!resposta?.ok) resposta = await fetch(url, { cache: 'reload' }).catch(() => null);
+    if (!resposta?.ok) throw new Error('Não foi possível carregar a capa ou a contracapa. Tente preparar o relatório novamente.');
     return resposta.arrayBuffer();
   }));
   const original = await PDFDocument.load(await pdf.arrayBuffer());

@@ -21,9 +21,9 @@ export function filtrarOpcoesBusca(options: OpcaoBuscaSelect[], busca: string) {
   });
 }
 
-export default function BuscaSelect({ value, onValueChange, options, placeholder = "Selecione...", placeholderBusca = "Digite para buscar...", disabled, label }: {
+export default function BuscaSelect({ value, onValueChange, options, placeholder = "Selecione...", placeholderBusca = "Digite para buscar...", disabled, label, className, contentClassName }: {
   value: string; onValueChange: (id: string) => void; options: OpcaoBuscaSelect[];
-  placeholder?: string; placeholderBusca?: string; disabled?: boolean; label?: string;
+  placeholder?: string; placeholderBusca?: string; disabled?: boolean; label?: string; className?: string; contentClassName?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [busca, setBusca] = useState("");
@@ -32,12 +32,12 @@ export default function BuscaSelect({ value, onValueChange, options, placeholder
   return (
     <Popover open={open} onOpenChange={n => { setOpen(n); setBusca(""); }}>
       <PopoverTrigger asChild>
-        <Button type="button" variant="outline" role="combobox" aria-label={label} disabled={disabled} className="h-auto min-h-10 w-full justify-between gap-2 text-left font-normal">
+        <Button type="button" variant="outline" role="combobox" aria-label={label} disabled={disabled} className={cn("h-auto min-h-10 w-full justify-between gap-2 text-left font-normal", className)}>
           <span className={cn("min-w-0 whitespace-normal break-words", !selected && "text-muted-foreground")}>{selected?.descricao || placeholder}</span>
           <ChevronsUpDown className="h-4 w-4 shrink-0 opacity-50" />
         </Button>
       </PopoverTrigger>
-      <PopoverContent align="start" className="w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] p-0 pointer-events-auto">
+      <PopoverContent align="start" className={cn("w-[var(--radix-popover-trigger-width)] max-w-[calc(100vw-2rem)] p-0 pointer-events-auto", contentClassName)}>
         <Command shouldFilter={false}>
           <CommandInput placeholder={placeholderBusca} value={busca} onValueChange={setBusca} />
           <CommandList className="max-h-72">

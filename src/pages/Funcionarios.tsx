@@ -38,6 +38,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Check, ChevronsUpDown, FilterX, ArrowUp, ArrowDown } from "lucide-react";
 import { cn } from "@/lib/utils";
+import BuscaSelect from "@/components/BuscaSelect";
 import { toast } from "sonner";
 import { isValidCPF } from "@/lib/validators";
 import { gerarPdfFuncionario } from "@/lib/gerarPdfFuncionario";
@@ -1615,15 +1616,12 @@ const Funcionarios = () => {
                   {STATUS_OPTIONS.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
                 </SelectContent>
               </Select>
-              <Select value={filterCliente} onValueChange={setFilterCliente}>
-                <SelectTrigger className="h-9 w-[150px] text-xs"><SelectValue placeholder="Cliente" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="todos">Todos Clientes</SelectItem>
-                  {clientes.filter((c) => c.tipo === "Cliente").map((c) => (
-                    <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="w-[200px]">
+                <BuscaSelect label="Filtrar por cliente" value={filterCliente} onValueChange={(v) => { setFilterCliente(v); setPage(1); }}
+                  placeholder="Todos Clientes" placeholderBusca="Buscar por nome, código ou CNPJ..."
+                  className="h-9 min-h-9 text-xs [&>span]:truncate [&>span]:whitespace-nowrap" contentClassName="w-[420px]"
+                  options={[{ id: "todos", descricao: "Todos Clientes" }, ...clientes.filter((c) => c.tipo === "Cliente").map((c: any) => ({ id: c.id, descricao: c.nome, textoBusca: [c.codigo, c.nome_fantasia, c.cnpj].filter(Boolean).join(" ") }))]} />
+              </div>
               <Select value={sortBy} onValueChange={(v) => setSortBy(v as any)}>
                 <SelectTrigger className="h-9 w-[150px] text-xs border-primary/30"><SelectValue placeholder="Ordenar por" /></SelectTrigger>
                 <SelectContent>

@@ -42,6 +42,7 @@ export function adicionarGraficoTiposOs(doc: jsPDF, grupos: QuantidadeTipoOs[], 
     return y + 8;
   };
   let y = novaPagina();
+  let indice = 0;
   for (const grupo of grupos) {
     doc.setFontSize(10);
     const linhas = doc.splitTextToSize(grupo.nome, labelWidth) as string[];
@@ -49,12 +50,14 @@ export function adicionarGraficoTiposOs(doc: jsPDF, grupos: QuantidadeTipoOs[], 
     if (y + altura > ph - 22) y = novaPagina();
     doc.setFillColor(240, 243, 248);
     doc.rect(barX, y, barWidth, 7, "F");
-    doc.setFillColor(30, 58, 107);
+    if (indice % 2 === 0) doc.setFillColor(30, 58, 107);
+    else doc.setFillColor(234, 126, 34);
     doc.rect(barX, y, barWidth * grupo.qtd / max, 7, "F");
     doc.setTextColor(30, 30, 30);
     doc.text(linhas, 14, y + 4, { lineHeightFactor: 1.25 });
     const pct = grupo.percentual.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
     doc.text(`${grupo.qtd} / ${pct}%`, pw - 14, y + 5, { align: "right" });
     y += altura;
+    indice++;
   }
 }

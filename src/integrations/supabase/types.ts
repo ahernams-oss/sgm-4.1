@@ -4002,7 +4002,7 @@ export type Database = {
           conselho_uf: string | null
           conta: string | null
           contatos_emergencia: NonNullable<Json>
-          cpf: string
+          cpf: string | null
           created_at: string | null
           ctps: string | null
           curso_formacao: string | null
@@ -4081,7 +4081,7 @@ export type Database = {
           conselho_uf?: string | null
           conta?: string | null
           contatos_emergencia?: NonNullable<Json>
-          cpf: string
+          cpf?: string | null
           created_at?: string | null
           ctps?: string | null
           curso_formacao?: string | null
@@ -4159,7 +4159,7 @@ export type Database = {
           conselho_uf?: string | null
           conta?: string | null
           contatos_emergencia?: NonNullable<Json>
-          cpf?: string
+          cpf?: string | null
           created_at?: string | null
           ctps?: string | null
           curso_formacao?: string | null

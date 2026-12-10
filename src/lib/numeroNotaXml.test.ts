@@ -50,4 +50,8 @@ describe("chave fiscal do XML anexado", () => {
     expect(extractKey(`<NFSe><DPS><infDPS><ChaveAcesso>${national}</ChaveAcesso></infDPS></DPS><CodigoVerificacao>ABC123</CodigoVerificacao></NFSe>`)).toBe("");
     expect(extractKey('<NFSe><infNFSe Id="NFSe123"/></NFSe>')).toBe("");
   });
+  it("recupera a chave nacional de 50 caracteres com final alfanumérico", () => {
+    const xml = '<NFSe xmlns="http://www.sped.fazenda.gov.br/nfse"><infNFSe Id="NFS330455722164329510001700000000000688261270000KTQY6"><nNFSe>688</nNFSe><DPS><infDPS Id="DPS330455721643295100017070000000000000000676"/></DPS></infNFSe></NFSe>';
+    expect(extractKey(xml)).toBe("330455722164329510001700000000000688261270000KTQY6");
+  });
 });

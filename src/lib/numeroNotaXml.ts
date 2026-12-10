@@ -24,7 +24,7 @@ export function numeroNotaXml(xml: Document): string {
   return "";
 }
 
-/** National NFSe keys have 50 digits; product NFe keys have 44 digits. */
+/** National NFSe keys have 50 characters (newer ones end alphanumeric); product NFe keys have 44 digits. */
 export function chaveNotaXml(xml: Document): string {
   const elements = Array.from(xml.getElementsByTagName("*"));
   const name = (el: Element) => (el.localName || el.nodeName).toLowerCase();
@@ -38,7 +38,7 @@ export function chaveNotaXml(xml: Document): string {
   });
   const key = (value: string) => {
     const cleaned = value.trim().replace(/^(?:NFSe|NFS|NFe)/i, "");
-    return /^(?:\d{44}|\d{50})$/.test(cleaned) ? cleaned : "";
+    return /^(?:\d{44}|\d{7}[0-9A-Z]{43})$/.test(cleaned) ? cleaned : "";
   };
   for (const tag of ["chnfse", "chnfe", "chaveacesso", "chave_acesso", "chaveacessonfse"]) {
     for (const el of fiscal.filter(el => name(el) === tag)) {

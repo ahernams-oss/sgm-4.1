@@ -40,7 +40,7 @@ import { Check, ChevronsUpDown, FilterX, ArrowUp, ArrowDown } from "lucide-react
 import { cn } from "@/lib/utils";
 import BuscaSelect from "@/components/BuscaSelect";
 import { toast } from "sonner";
-import { isValidCPF } from "@/lib/validators";
+import { erroValidacaoFuncionario } from "@/lib/validacaoFuncionario";
 import { gerarPdfFuncionario } from "@/lib/gerarPdfFuncionario";
 import { gerarPdfEpi } from "@/lib/gerarPdfEpi";
 import { gerarPdfUniforme } from "@/lib/gerarPdfUniforme";
@@ -914,11 +914,8 @@ const Funcionarios = () => {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (editingId ? !podeEditar : !podeCriar) { toast.error("Você não possui permissão para esta ação."); return; }
-    if (!form.nome.trim()) { toast.error("Informe o nome."); return; }
-    if (!form.cpf.trim()) { toast.error("Informe o CPF."); return; }
-    if (!isValidCPF(form.cpf)) { toast.error("CPF inválido. Verifique o número informado."); return; }
-    if (!form.dataNascimento) { toast.error("Informe a data de nascimento."); return; }
-    if (!form.cargoId) { toast.error("Selecione o cargo."); return; }
+    const erroValidacao = erroValidacaoFuncionario(form);
+    if (erroValidacao) { toast.error(erroValidacao); return; }
 
     if (editingId) {
       updateFuncionario(editingId, form);
@@ -1068,7 +1065,7 @@ const Funcionarios = () => {
                     <Input value={form.nome} onChange={(e) => update("nome", e.target.value)} placeholder="Nome completo" />
                   </Field>
 
-                  <Field label="CPF" required>
+                  <Field label="CPF">
                     <Input
                       value={form.cpf}
                       onChange={(e) => {
@@ -1090,7 +1087,7 @@ const Funcionarios = () => {
                   <Field label="Órgão Emissor">
                     <Input value={form.orgaoEmissor} onChange={(e) => update("orgaoEmissor", e.target.value)} placeholder="SSP/RJ" />
                   </Field>
-                  <Field label="Data de Nascimento" required>
+                  <Field label="Data de Nascimento">
                     <Input type="date" value={form.dataNascimento} onChange={(e) => update("dataNascimento", e.target.value)} />
                   </Field>
                   <Field label="Sexo">
@@ -1202,7 +1199,7 @@ const Funcionarios = () => {
               {/* DADOS PROFISSIONAIS */}
               <AbaFuncionarioContent value="profissional" allowed={podeAcessarAbaFuncionario(tem, "profissional")} readOnly={editingId ? !podeEditar : !podeCriar}>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  <Field label="Cargo" required>
+                  <Field label="Cargo">
                     <Select value={form.cargoId} onValueChange={(v) => {
                       update("cargoId", v);
                       const cargo = cargos.find((c) => c.id === v);

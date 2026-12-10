@@ -119,13 +119,13 @@ function rowToFuncionario(row: any): Funcionario {
 
 function funcionarioToRow(f: Omit<Funcionario, "id">) {
   return {
-    nome: f.nome, cpf: f.cpf, rg: f.rg, orgao_emissor: f.orgaoEmissor,
-    data_nascimento: f.dataNascimento, sexo: f.sexo, estado_civil: f.estadoCivil,
+    nome: f.nome, cpf: f.cpf.trim() || null, rg: f.rg, orgao_emissor: f.orgaoEmissor,
+    data_nascimento: f.dataNascimento || null, sexo: f.sexo, estado_civil: f.estadoCivil,
     nacionalidade: f.nacionalidade, naturalidade: f.naturalidade,
     nome_mae: f.nomeMae, nome_pai: f.nomePai, telefone: f.telefone, telefone_whatsapp: f.telefoneWhatsapp, email: f.email,
     pcd: f.pcd, tipo_pcd: f.tipoPcd, cep: f.cep, logradouro: f.logradouro,
     numero: f.numero, complemento: f.complemento, bairro: f.bairro,
-    cidade: f.cidade, uf: f.uf, cargo_id: f.cargoId, cliente_id: f.clienteId,
+    cidade: f.cidade, uf: f.uf, cargo_id: f.cargoId || null, cliente_id: f.clienteId,
     data_admissao: f.dataAdmissao, data_demissao: f.dataDemissao,
     tipo_contrato: f.tipoContrato, salario: f.salario,
     jornada_trabalho: f.jornadaTrabalho, ctps: f.ctps, serie_ctps: f.serieCtps,

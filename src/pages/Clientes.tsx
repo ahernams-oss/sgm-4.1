@@ -28,6 +28,7 @@ import LocalPrestacaoContratoFields from "@/components/financeiro/LocalPrestacao
 import { CAMPOS_BDI_CONTRATO, validarBdi, validarBdisContrato, type CampoBdiContrato } from "@/lib/bdisContrato";
 
 import { usePermissao } from "@/hooks/usePermissao";
+import BuscaSelect from "@/components/BuscaSelect";
 
 const FaturamentoView = () => {
   const { clientes, updateCliente } = useClientes();
@@ -37,16 +38,20 @@ const FaturamentoView = () => {
 
   const apenasClientes = useMemo(() => clientes.filter(c => c.tipo === "Cliente"), [clientes]);
 
-  const clientesComContratos = useMemo(() => {
-    const list = apenasClientes.filter(c => (c.contratos || []).length > 0);
-    if (!searchFat.trim()) return list;
-    const term = searchFat.toLowerCase();
-    return list.filter(c =>
-      c.nome.toLowerCase().includes(term) ||
-      c.nomeFantasia?.toLowerCase().includes(term) ||
-      (c.contratos || []).some(ct => ct.numero.toLowerCase().includes(term) || ct.descricao?.toLowerCase().includes(term))
-    );
-  }, [apenasClientes, searchFat]);
+  const clientesComContratosTodos = useMemo(
+    () => apenasClientes.filter(c => (c.contratos || []).length > 0),
+    [apenasClientes],
+  );
+  const opcoesClientes = useMemo(() => clientesComContratosTodos.map(c => ({
+    id: c.id,
+    descricao: `${c.nome}${c.cnpj ? ` — ${c.cnpj}` : ""}`,
+    textoBusca: [c.nome, c.nomeFantasia, c.cnpj, ...(c.contratos || []).flatMap(ct => [ct.numero, ct.descricao])].filter(Boolean).join(" "),
+  })), [clientesComContratosTodos]);
+  // Renderiza somente o cliente selecionado para não montar a lista inteira.
+  const clientesComContratos = useMemo(
+    () => clientesComContratosTodos.filter(c => c.id === searchFat),
+    [clientesComContratosTodos, searchFat],
+  );
 
   return (
     <div className="bg-background">
@@ -65,20 +70,20 @@ const FaturamentoView = () => {
         <div className="section-card animate-fade-up">
           <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
             <h2 className="section-title mb-0">Clientes e Contratos</h2>
-            <div className="relative w-64">
-              <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-              <Input
-                placeholder="Pesquisar cliente ou contrato..."
+            <div className="w-full sm:w-96">
+              <BuscaSelect
                 value={searchFat}
-                onChange={(e) => setSearchFat(e.target.value)}
-                className="pl-9 h-9"
+                onValueChange={(v) => { setSearchFat(v); setOpenContratoId(null); setOpenClienteId(null); }}
+                options={opcoesClientes}
+                placeholder="Selecione o cliente..."
+                placeholderBusca="Buscar por nome, CNPJ ou contrato..."
               />
             </div>
           </div>
 
           {clientesComContratos.length === 0 ? (
             <p className="text-center text-sm text-muted-foreground py-10">
-              Nenhum cliente com contratos cadastrados.
+              {searchFat ? "Cliente sem contratos cadastrados." : clientesComContratosTodos.length === 0 ? "Nenhum cliente com contratos cadastrados." : "Selecione um cliente para ver os contratos."}
             </p>
           ) : (
             <div className="space-y-3">

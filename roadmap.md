@@ -1,4 +1,5 @@
 # Tarefas
+- [x] Gráfico de quantidade por tipo de O.S. no fechamento PDF e resumo Excel, preservando filtros e valores; 10 testes passaram e PDFs de exemplo conferidos. Não testei com login.
 - [x] Comprovantes de pagamento: até três arquivos menores que 200 KB, formatos PDF/Excel/Word/imagem, armazenamento privado, validação e acesso pelo faturamento. 24 testes passaram; armazenamento e proteção conferidos; não testei com login nem envio real.
 - [x] Incluir horário de retirada nos cartões, geração, regeneração, WhatsApp e Excel, preservando validade diária e cartões antigos. 21 testes, tipos e PDF de exemplo conferidos; não testei com login nem envio real.
 - [x] Copiar medição salva para outro mês do contrato, com confirmação, datas ajustadas e envio atômico para aprovação; preservar original, vigência, permissões e meses existentes. 60 testes, tipos e compilação OK; datas de meses curtos e privilégios conferidos no banco. Não testei com login nem copiei medição real.

@@ -17,6 +17,7 @@ import { fetchAll } from "@/lib/supabaseHelper";
 import { formatNumeroAno } from "@/lib/formatNumero";
 import { agruparPorCategoria, percentuaisOsPorLocal } from "@/lib/relatoriosOsAnalitico";
 import { desenharPizzaOsLocal } from "@/lib/graficoPizzaOsLocal";
+import { adicionarGraficoTiposOs, quantidadesPorTipoOs } from "@/lib/graficoTiposOs";
 import { rankingMateriais } from "@/lib/relatorioMateriaisOs";
 import { addHeader } from "@/lib/cabecalhoRelatoriosOs";
 import { calcularValorTotalOS } from "@/lib/faturamentoClientes";
@@ -424,6 +425,7 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
     const catList = Array.from(catMap.entries())
       .map(([nome, valor]) => ({ nome, valor, pct: totalGeral > 0 ? (valor / totalGeral) * 100 : 0 }))
       .sort((a, b) => a.nome.localeCompare(b.nome));
+    const tiposOs = quantidadesPorTipoOs(ordensFiltradas);
 
     if (formato === "excel") {
       const data = ordensFiltradas.map(o => {
@@ -442,6 +444,16 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
       const wb = (await getXLSX()).utils.book_new();
       (await getXLSX()).utils.book_append_sheet(wb, ws, "Fechamento");
       (await getXLSX()).utils.book_append_sheet(wb, wsCat, "Por Categoria");
+      const wsTipos = (await getXLSX()).utils.json_to_sheet([
+        ...tiposOs.map(t => ({ "Tipo de O.S.": t.nome, Quantidade: t.qtd, Percentual: t.percentual / 100 })),
+        { "Tipo de O.S.": "Total", Quantidade: ordensFiltradas.length, Percentual: ordensFiltradas.length ? 1 : 0 },
+      ]);
+      wsTipos["!cols"] = [{ wch: 40 }, { wch: 14 }, { wch: 16 }];
+      for (let linha = 2; linha <= tiposOs.length + 2; linha++) {
+        const celula = wsTipos[`C${linha}`];
+        if (celula) celula.z = "0.00%";
+      }
+      (await getXLSX()).utils.book_append_sheet(wb, wsTipos, "Por Tipo de OS");
       (await getXLSX()).writeFile(wb, `${fileBaseFech}.xlsx`, { compression: true });
       toast.success("Excel gerado!");
       onOpenChange(false);
@@ -515,6 +527,7 @@ export default function RelatorioFechamentoOSDialog({ open, onOpenChange, ordens
       });
     }
 
+    adicionarGraficoTiposOs(doc, tiposOs, clienteNome, `Período: ${dataIni} a ${dataFimStr}`);
     addFooter(doc);
     await adicionarCapaELaminaOS(doc, capaInfo());
     doc.save(`${fileBaseFech}.pdf`);

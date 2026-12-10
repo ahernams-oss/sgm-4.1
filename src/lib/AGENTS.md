@@ -32,3 +32,4 @@
 - Christmas kit pickup time is a nullable civil time separate from the pickup date; shared formatarRetiradaKit renders PDF, WhatsApp and grid without device-timezone conversion. New generation requires a time; legacy cards remain date-only and QR validity remains day-based.
 
 - Payment receipts are validated by extension, decoded byte size and signature before storage; server-only uploads verify password and client scope, merge only stored receipt references and remove new objects on persistence failure to avoid exposed files or partial payment saves.
+- Overall OS closing PDF/Excel use quantidadesPorTipoOs on the same filtered orders; native PDF bars preserve every registered type and unclassified orders without changing financial totals or fetching unrelated records.

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { codigoDoQr, formatarRetiradaKit, horarioRetiradaKitValido, conteudoQrCesta, diaBrasiliaCesta, validadeQrCesta, novosFuncionariosCesta, pendentesCestaPorCliente } from "@/lib/cestaNatal";
+import { codigoDoQr, formatarRetiradaKit, horarioRetiradaKitValido, conteudoQrCesta, diaBrasiliaCesta, validadeQrCesta, novosFuncionariosCesta, pendentesCestaPorCliente, clienteCestaSelecionado } from "@/lib/cestaNatal";
 
 describe("QR da cesta de Natal", () => {
   const cod = "0123456789abcdef0123456789abcdef";
@@ -19,10 +19,23 @@ describe("Campanha por cliente e validade diária", () => {
   });
   it("sem seleção inclui ativos de todos os clientes carregados", () => {
     expect(novosFuncionariosCesta(funcionarios, [], "").map(f => f.id)).toEqual(["a", "b", "d"]);
+    expect(novosFuncionariosCesta(funcionarios, [], []).map(f => f.id)).toEqual(["a", "b", "d"]);
+  });
+  it("gera novos ativos de vários clientes selecionados, sem incluir os demais", () => {
+    const lista = [...funcionarios, { id: "e", status: "Ativo", clienteId: "cliente3" }];
+    expect(novosFuncionariosCesta(lista, [{ funcionario_id: "d" }], ["cliente1", "cliente2"]).map(f => f.id)).toEqual(["a", "b"]);
+  });
+  it("filtra somente os clientes marcados e mantém todos quando a seleção está vazia", () => {
+    expect(clienteCestaSelecionado("cliente1", ["cliente1", "cliente2"])).toBe(true);
+    expect(clienteCestaSelecionado("cliente2", ["cliente1", "cliente2"])).toBe(true);
+    expect(clienteCestaSelecionado("cliente3", ["cliente1", "cliente2"])).toBe(false);
+    expect(clienteCestaSelecionado(undefined, ["cliente1", "cliente2"])).toBe(false);
+    expect(clienteCestaSelecionado(undefined, [])).toBe(true);
   });
   it("renova somente pendentes do cliente, preservando retiradas", () => {
     const linhas = [{ id: "1", funcionario_id: "a", retirado_em: null }, { id: "2", funcionario_id: "b", retirado_em: null }, { id: "3", funcionario_id: "d", retirado_em: "2026-12-07" }];
     expect(pendentesCestaPorCliente(linhas, new Map(funcionarios.map(f => [f.id, f])), "cliente1").map(l => l.id)).toEqual(["1"]);
+    expect(pendentesCestaPorCliente(linhas, new Map(funcionarios.map(f => [f.id, f])), ["cliente1", "cliente2"]).map(l => l.id)).toEqual(["1", "2"]);
   });
   it("QR só é válido na data exata de retirada", () => {
     expect(validadeQrCesta("2026-12-14", "2026-12-14")).toBe("valido");

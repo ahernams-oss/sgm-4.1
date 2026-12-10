@@ -12,11 +12,12 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { usePermissao } from "@/hooks/usePermissao";
 import LeitorCodigoDialog from "@/components/LeitorCodigoDialog";
-import { codigoDoQr, formatarRetiradaKit, horarioRetiradaKitValido, gerarPdfCartoesCesta, diaBrasiliaCesta, validadeQrCesta, novosFuncionariosCesta, pendentesCestaPorCliente, opcoesClientesCesta, type CartaoCesta } from "@/lib/cestaNatal";
+import { codigoDoQr, formatarRetiradaKit, horarioRetiradaKitValido, gerarPdfCartoesCesta, diaBrasiliaCesta, validadeQrCesta, novosFuncionariosCesta, pendentesCestaPorCliente, opcoesClientesCesta, clienteCestaSelecionado, type CartaoCesta } from "@/lib/cestaNatal";
 import { telefoneWhatsappCesta, type ResultadoEnvioCesta } from "@/lib/cestaWhatsapp";
 import { enviarCartaoCesta } from "@/lib/cestaWhatsapp.functions";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
 import BuscaSelect from "@/components/BuscaSelect";
+import BuscaMultiSelect from "@/components/BuscaMultiSelect";
 
 interface Linha { id: string; funcionario_id: string; codigo: string; controle: number; data_retirada: string | null; hora_retirada?: string | null; local_retirada?: string | null; retirado_em: string | null; entregue_por_nome: string | null; }
 interface Resultado { status: "ok" | "ja_retirada" | "invalido" | "sem_permissao" | "expirado" | "fora_do_dia" | "sem_data"; nome?: string; controle?: number; retirado_em?: string; entregue_por?: string | null; data_retirada?: string | null; }
@@ -38,7 +39,7 @@ export default function CestaNatal() {
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [busca, setBusca] = useState("");
   const [pagina, setPagina] = useState(1);
-  const [clienteFiltro, setClienteFiltro] = useState("");
+  const [clientesFiltro, setClientesFiltro] = useState<string[]>([]);
   const [situacao, setSituacao] = useState<"todas" | "retiradas" | "pendentes">("todas");
   const [ocupado, setOcupado] = useState(false);
   const [leitor, setLeitor] = useState(false);
@@ -53,7 +54,7 @@ export default function CestaNatal() {
   useEffect(() => { setSelecionados(new Set()); setResultadosEnvio({}); }, [campanha]);
   useEffect(() => () => { pararEnvio.current = true; }, []);
   useEffect(() => { const atualizar = () => setHoje(diaBrasiliaCesta()); atualizar(); const timer = window.setInterval(atualizar, 60000); return () => window.clearInterval(timer); }, []);
-  useEffect(() => { setPagina(1); }, [campanha, busca, clienteFiltro, situacao]);
+  useEffect(() => { setPagina(1); }, [campanha, busca, clientesFiltro, situacao]);
 
   const carregar = useCallback(async () => {
     const todas: Linha[] = [];
@@ -73,12 +74,12 @@ export default function CestaNatal() {
 
   const filtradas = useMemo(() => linhas.filter((l) => {
     const f = funcMap.get(l.funcionario_id);
-    if (clienteFiltro && f?.clienteId !== clienteFiltro) return false;
+    if (!clienteCestaSelecionado(f?.clienteId, clientesFiltro)) return false;
     if (situacao === "retiradas" && !l.retirado_em) return false;
     if (situacao === "pendentes" && l.retirado_em) return false;
     if (busca && !norm(`${f?.nome ?? ""} ${f?.cpf ?? ""} ${l.controle}`).includes(norm(busca))) return false;
     return true;
-  }).sort((a, b) => (funcMap.get(a.funcionario_id)?.nome ?? "").localeCompare(funcMap.get(b.funcionario_id)?.nome ?? "", "pt-BR")), [linhas, funcMap, clienteFiltro, situacao, busca]);
+  }).sort((a, b) => (funcMap.get(a.funcionario_id)?.nome ?? "").localeCompare(funcMap.get(b.funcionario_id)?.nome ?? "", "pt-BR")), [linhas, funcMap, clientesFiltro, situacao, busca]);
 
   const retiradas = linhas.filter((l) => l.retirado_em).length;
   const { paginated: linhasDaPagina, safePage } = paginate(filtradas, pagina, 20);
@@ -102,10 +103,19 @@ export default function CestaNatal() {
     setEnviando(false); setOcupado(false);
   }
   const opcoesCliente = useMemo(() => opcoesClientesCesta(clientes), [clientes]);
-  const pendentesDoCliente = pendentesCestaPorCliente(linhas, funcMap, clienteFiltro);
+  const pendentesDosClientes = pendentesCestaPorCliente(linhas, funcMap, clientesFiltro);
+  const descricaoClientesSelecionados = clientesFiltro.length === 0
+    ? "todos os clientes acessíveis"
+    : clientesFiltro.length === 1
+      ? cliMap.get(clientesFiltro[0] ?? "") ?? "o cliente selecionado"
+      : `${clientesFiltro.length} clientes selecionados`;
   useEffect(() => {
-    if (clienteFiltro && !opcoesCliente.some(opcao => opcao.id === clienteFiltro)) setClienteFiltro("");
-  }, [clienteFiltro, opcoesCliente]);
+    setClientesFiltro(atuais => {
+      const permitidos = new Set(opcoesCliente.map(opcao => opcao.id).filter(Boolean));
+      const validos = atuais.filter(id => permitidos.has(id));
+      return validos.length === atuais.length ? atuais : validos;
+    });
+  }, [opcoesCliente]);
 
   function dataValida() {
     if (!/^\d{4}-\d{2}-\d{2}$/.test(dataRetirada) || dataRetirada < diaBrasiliaCesta()) {
@@ -120,8 +130,8 @@ export default function CestaNatal() {
   async function gerar() {
     if (!campanha.trim()) { toast.error("Informe o nome da campanha."); return; }
     if (!dataValida()) return;
-    const novos = novosFuncionariosCesta(funcionarios, linhas, clienteFiltro);
-    if (!novos.length) { toast.info("Nenhum novo funcionário ativo neste cliente. Para renovar cartões existentes, use Regenerar QR dos pendentes."); return; }
+    const novos = novosFuncionariosCesta(funcionarios, linhas, clientesFiltro);
+    if (!novos.length) { toast.info(`Nenhum novo funcionário ativo em ${descricaoClientesSelecionados}. Para renovar cartões existentes, use Regenerar QR dos pendentes.`); return; }
     setOcupado(true);
     try {
       for (let i = 0; i < novos.length; i += 500) {
@@ -136,9 +146,9 @@ export default function CestaNatal() {
 
   async function atualizarData() {
     if (!dataValida()) return;
-    const ids = pendentesDoCliente.map(l => l.id);
+    const ids = pendentesDosClientes.map(l => l.id);
     if (!ids.length) return;
-    if (!window.confirm(`Regenerar ${ids.length} cartões pendentes de ${clienteFiltro ? cliMap.get(clienteFiltro) : "todos os clientes acessíveis"} para ${formatarRetiradaKit(dataRetirada, horaRetirada)}? Os QR Codes anteriores deixarão de funcionar. Cartões já retirados serão preservados. Baixe ou envie os novos cartões após concluir.`)) return;
+    if (!window.confirm(`Regenerar ${ids.length} cartões pendentes de ${descricaoClientesSelecionados} para ${formatarRetiradaKit(dataRetirada, horaRetirada)}? Os QR Codes anteriores deixarão de funcionar. Cartões já retirados serão preservados. Baixe ou envie os novos cartões após concluir.`)) return;
     setOcupado(true);
     for (let i = 0; i < ids.length; i += 300) {
       const { error } = await db.from("cestas_natal").update({ data_retirada: dataRetirada, hora_retirada: horaRetirada, ...(localRetirada ? { local_retirada: nomeLocalRetirada() } : {}) }).in("id", ids.slice(i, i + 300)).is("retirado_em", null);
@@ -219,14 +229,14 @@ export default function CestaNatal() {
 
       <div className="grid gap-3 rounded-lg border p-4 sm:grid-cols-2 lg:grid-cols-3 sm:items-end">
         <div><Label htmlFor="campanha">Campanha</Label><Input id="campanha" disabled={enviando} value={campanha} onChange={(e) => setCampanha(e.target.value)} /></div>
-        <div><Label>Cliente para gerar e filtrar</Label><BuscaSelect label="Cliente para gerar e filtrar" value={clienteFiltro} onValueChange={setClienteFiltro} options={opcoesCliente} disabled={ocupado} placeholder="Todos os clientes acessíveis" placeholderBusca="Buscar por código, nome, nome fantasia ou CNPJ..." /></div>
+        <div><Label>Clientes para gerar e filtrar</Label><BuscaMultiSelect label="Clientes para gerar e filtrar" values={clientesFiltro} onValuesChange={setClientesFiltro} options={opcoesCliente} disabled={ocupado} placeholder="Todos os clientes acessíveis" placeholderBusca="Buscar por código, nome, nome fantasia ou CNPJ..." /></div>
         <div><Label>Local de retirada</Label><BuscaSelect label="Local de retirada" value={localRetirada} onValueChange={setLocalRetirada} options={opcoesCliente.filter(o => o.id)} disabled={ocupado} placeholder="Selecione o cliente de retirada" placeholderBusca="Buscar cliente..." /></div>
         <div><Label htmlFor="data-retirada">Data de retirada do kit</Label><Input id="data-retirada" type="date" min={hoje} disabled={ocupado} value={dataRetirada} onChange={(e) => setDataRetirada(e.target.value)} /></div>
         <div><Label htmlFor="hora-retirada">Horário de retirada do kit (Brasília)</Label><Input id="hora-retirada" type="time" required disabled={ocupado} value={horaRetirada} onChange={(e) => setHoraRetirada(e.target.value)} /></div>
-        <Button onClick={gerar} disabled={ocupado}>{clienteFiltro ? "Gerar cartões dos ativos do cliente" : "Gerar cartões dos ativos"}</Button>
-        <Button variant="outline" onClick={atualizarData} disabled={ocupado || !pendentesDoCliente.length}>Regenerar QR dos pendentes ({pendentesDoCliente.length})</Button>
+        <Button onClick={gerar} disabled={ocupado}>{clientesFiltro.length ? "Gerar cartões dos ativos dos clientes" : "Gerar cartões dos ativos"}</Button>
+        <Button variant="outline" onClick={atualizarData} disabled={ocupado || !pendentesDosClientes.length}>Regenerar QR dos pendentes ({pendentesDosClientes.length})</Button>
         <Button variant="destructive" onClick={excluirLista} disabled={ocupado || !linhas.length}><Trash2 className="mr-2 h-4 w-4" />Excluir lista</Button>
-        <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-3">Geração e regeneração respeitam o cliente selecionado. O horário informado aparece nos cartões. O QR Code funciona somente no dia da retirada, das 00h às 23h59 (horário de Brasília). Após vencer, gere um novo QR e envie ou imprima o novo cartão. Excluir lista remove a campanha inteira, conforme sua permissão.</p>
+        <p className="text-sm text-muted-foreground sm:col-span-2 lg:col-span-3">Geração e regeneração respeitam os clientes selecionados. O horário informado aparece nos cartões. O QR Code funciona somente no dia da retirada, das 00h às 23h59 (horário de Brasília). Após vencer, gere um novo QR e envie ou imprima o novo cartão. Excluir lista remove a campanha inteira, conforme sua permissão.</p>
       </div>
 
       <div className="flex flex-wrap items-center gap-2">

@@ -47,13 +47,21 @@ export function validadeQrCesta(data: string | null, hoje = diaBrasiliaCesta()) 
   return "valido";
 }
 
-export function novosFuncionariosCesta<T extends { id: string; status: string; clienteId: string }>(funcionarios: T[], existentes: { funcionario_id: string }[], cliente: string) {
-  const ids = new Set(existentes.map(l => l.funcionario_id));
-  return funcionarios.filter(f => f.status === "Ativo" && (!cliente || f.clienteId === cliente) && !ids.has(f.id));
+export type SelecaoClientesCesta = string | readonly string[];
+
+/** Lista vazia representa todos os clientes já carregados pelo escopo de acesso do usuário. */
+export function clienteCestaSelecionado(clienteId: string | undefined, selecao: SelecaoClientesCesta): boolean {
+  const ids = typeof selecao === "string" ? (selecao ? [selecao] : []) : selecao;
+  return ids.length === 0 || (!!clienteId && ids.includes(clienteId));
 }
 
-export function pendentesCestaPorCliente<T extends { id: string; funcionario_id: string; retirado_em: string | null }>(cartoes: T[], clientesDosFuncionarios: Map<string, { clienteId: string }>, cliente: string) {
-  return cartoes.filter(l => !l.retirado_em && (!cliente || clientesDosFuncionarios.get(l.funcionario_id)?.clienteId === cliente));
+export function novosFuncionariosCesta<T extends { id: string; status: string; clienteId: string }>(funcionarios: T[], existentes: { funcionario_id: string }[], clientes: SelecaoClientesCesta) {
+  const ids = new Set(existentes.map(l => l.funcionario_id));
+  return funcionarios.filter(f => f.status === "Ativo" && clienteCestaSelecionado(f.clienteId, clientes) && !ids.has(f.id));
+}
+
+export function pendentesCestaPorCliente<T extends { id: string; funcionario_id: string; retirado_em: string | null }>(cartoes: T[], clientesDosFuncionarios: Map<string, { clienteId: string }>, clientes: SelecaoClientesCesta) {
+  return cartoes.filter(l => !l.retirado_em && clienteCestaSelecionado(clientesDosFuncionarios.get(l.funcionario_id)?.clienteId, clientes));
 }
 
 /** Conteúdo gravado no QR do cartão. */

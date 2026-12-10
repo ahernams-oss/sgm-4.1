@@ -39,7 +39,9 @@ export function ScoProvider({ children }: { children: ReactNode }) {
     queryFn: async () => (await carregarPorFaixasId("scos", "id, cod_sco, descricao_sco, unidade, tipo, familia"))
       .sort((a, b) => String(a.cod_sco ?? "").localeCompare(String(b.cod_sco ?? "")) || String(a.id).localeCompare(String(b.id)))
       .map(rowToSco),
-    staleTime: 5 * 60 * 1000, gcTime: 30 * 60 * 1000,
+    // Tabela grande e de baixa mudança (importação mensal): só recarrega ao salvar/importar ou após 1 h.
+    staleTime: 60 * 60 * 1000, gcTime: 2 * 60 * 60 * 1000,
+    refetchOnWindowFocus: false, refetchOnReconnect: false,
   });
   const invalidate = () => qc.invalidateQueries({ queryKey: QK });
 

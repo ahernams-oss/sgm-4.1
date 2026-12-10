@@ -34,8 +34,9 @@ export function I0Provider({ children }: { children: ReactNode }) {
     enabled: __active,
     queryKey: QK,
     queryFn: async () => (await carregarI0()).map(rowToI0),
-    staleTime: 5 * 60 * 1000,
-    gcTime: 30 * 60 * 1000,
+    // Tabela grande e de baixa mudança (importação mensal): só recarrega ao salvar/importar ou após 1 h.
+    staleTime: 60 * 60 * 1000, gcTime: 2 * 60 * 60 * 1000,
+    refetchOnWindowFocus: false, refetchOnReconnect: false,
   });
   const invalidate = () => qc.invalidateQueries({ queryKey: QK });
 

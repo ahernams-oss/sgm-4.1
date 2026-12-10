@@ -1,0 +1,1 @@
+- I0/SCO full-catalog caches: 1 h staleTime, no focus/reconnect refetch (each load is ~160 requests; writes invalidate).

@@ -278,6 +278,7 @@ export default function CestaNatal() {
         <DialogContent className="max-w-xl">
           <DialogHeader><DialogTitle>Enviar cartões por WhatsApp</DialogTitle></DialogHeader>
           <p className="text-sm">{lote.length} cartão(ões) · {Object.keys(resultadosEnvio).length} processado(s)</p>
+          <p className="text-xs text-muted-foreground">Cada envio manda primeiro a mensagem de orientação da campanha e depois o cartão em PDF.</p>
           <div className="max-h-80 space-y-3 overflow-y-auto">
             {lote.map(l => <div key={l.id} className="border-b pb-2"><p className="break-words font-medium">{funcMap.get(l.funcionario_id)?.nome ?? "—"}</p><p className="text-xs text-muted-foreground">Controle {l.controle} · {funcMap.get(l.funcionario_id)?.telefoneWhatsapp}</p>{resultadosEnvio[l.id] && <p className={`mt-1 text-sm ${resultadosEnvio[l.id]?.status === "falhou" ? "text-destructive" : "text-muted-foreground"}`}>{resultadosEnvio[l.id]?.mensagem}</p>}</div>)}
           </div>

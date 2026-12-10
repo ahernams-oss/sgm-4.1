@@ -1,6 +1,31 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { criarPdfCartoesCesta, formatarRetiradaKit } from "./cestaNatal";
-import { telefoneWhatsappCesta, type ResultadoEnvioCesta } from "./cestaWhatsapp";
+import { telefoneWhatsappCesta, MENSAGEM_CESTA_NATAL, type ResultadoEnvioCesta } from "./cestaWhatsapp";
+
+/** Campaign announcement sent ahead of the card. Never blocks the card send. */
+async function enviarMensagemCesta(token: string, telefone: string): Promise<ResultadoEnvioCesta> {
+  try {
+    const response = await fetch("https://plugsend.uazapi.com/send/text", {
+      method: "POST", headers: { "Content-Type": "application/json", token },
+      body: JSON.stringify({ number: telefone, text: MENSAGEM_CESTA_NATAL, linkPreview: false }),
+      signal: AbortSignal.timeout(12000),
+    });
+    const corpo = await response.text();
+    if (!response.ok) {
+      console.error(`Mensagem WhatsApp [${response.status}]: ${corpo}`);
+      return response.status >= 500
+        ? { status: "incerto", mensagem: "mensagem de orientação indisponível" }
+        : { status: "falhou", mensagem: "mensagem de orientação recusada" };
+    }
+    try {
+      const resposta = JSON.parse(corpo) as Record<string, unknown>;
+      if (resposta['error'] || resposta['success'] === false) return { status: "falhou", mensagem: "mensagem de orientação recusada" };
+    } catch { return { status: "incerto", mensagem: "mensagem de orientação não confirmada" }; }
+    return { status: "aceito", mensagem: "mensagem de orientação enviada" };
+  } catch {
+    return { status: "incerto", mensagem: "mensagem de orientação não confirmada" };
+  }
+}
 
 export async function enviarCartaoCestaServidor(db: SupabaseClient, cartaoId: string, token: string | undefined, logo: string | null = null): Promise<ResultadoEnvioCesta> {
   const { data: permitido, error: erroPermissao } = await db.rpc("has_module", { _modulo: "funcionarios" });
@@ -22,6 +47,7 @@ export async function enviarCartaoCestaServidor(db: SupabaseClient, cartaoId: st
     codigo: cartao.codigo, controle: cartao.controle, nome: funcionario.nome, cpf: funcionario.cpf ?? "", local, localRetirada: cartao.local_retirada ?? "",
     dataRetirada: formatarRetiradaKit(cartao.data_retirada, cartao.hora_retirada),
   }], cartao.campanha, logo, true);
+  const aviso = await enviarMensagemCesta(token, telefone);
   try {
     const response = await fetch("https://plugsend.uazapi.com/send/media", {
       method: "POST", headers: { "Content-Type": "application/json", token },
@@ -38,7 +64,9 @@ export async function enviarCartaoCestaServidor(db: SupabaseClient, cartaoId: st
     let resposta: Record<string, unknown>;
     try { resposta = JSON.parse(texto); } catch { return { status: "incerto", mensagem: "Resposta não reconhecida; confira o WhatsApp antes de reenviar." }; }
     if (resposta['error'] || resposta['success'] === false) return { status: "falhou", mensagem: "WhatsApp recusou o cartão. Verifique a conexão." };
-    return { status: "aceito", mensagem: "Envio aceito pelo WhatsApp; entrega no aparelho não confirmada." };
+    return aviso.status === "aceito"
+      ? { status: "aceito", mensagem: "Envio aceito pelo WhatsApp; entrega no aparelho não confirmada." }
+      : { status: "aceito", mensagem: `Envio aceito pelo WhatsApp; entrega no aparelho não confirmada. ${aviso.mensagem}; confira na conversa antes de reenviar.` };
   } catch {
     return { status: "incerto", mensagem: "Não foi possível confirmar o envio; confira o WhatsApp antes de reenviar." };
   }

@@ -6,3 +6,18 @@ export function telefoneWhatsappCesta(valor: string | null | undefined): string 
 }
 
 export type ResultadoEnvioCesta = { status: "aceito" | "falhou" | "incerto"; mensagem: string };
+
+/** Fixed campaign announcement sent before every card; keep the wording exactly as approved. */
+export const MENSAGEM_CESTA_NATAL = [
+  "Olá, Colaboradores Lasant!",
+  "",
+  "Preparamos uma cesta de Natal para cada colaborador, como agradecimento pela dedicação e pelo trabalho ao longo do ano.",
+  "",
+  "Para retirar sua cesta, tenha em mãos um documento de identificação com foto em que conste o seu CPF. O documento será solicitado no momento da entrega.",
+  "",
+  "Desejamos a você e à sua família um",
+  "",
+  "Feliz Natal! 🎁",
+  "",
+  "LASANT CONSTRUÇÕES - 2026",
+].join("\n");

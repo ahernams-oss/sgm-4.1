@@ -500,6 +500,7 @@ const MODULOS_CADASTRADOS: GrupoPermissao[] = [
           { key: "solicitacao_servicos.editar", label: "Pode Editar SS" },
           { key: "solicitacao_servicos.excluir", label: "Pode Excluir SS" },
           { key: "solicitacao_servicos.exportar_pdf", label: "Pode Exportar PDF da SS" },
+          { key: "solicitacao_servicos.visualizar_valor_antes_envio", label: "Pode Visualizar Valor do Orçamento Antes do Envio" },
           { key: "solicitacao_servicos.aprovar_lote", label: "Pode Aprovar SS em Lote" },
         ],
         statusTransicoes: [

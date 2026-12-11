@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { cargoTemAcessoTotal, temPermissao, temPermissaoNoModulo } from "./permissoes";
+import { cargoTemAcessoTotal, PERMISSAO_VALOR_ORCAMENTO_ANTES_ENVIO, temPermissao, temPermissaoNoModulo } from "./permissoes";
 
 describe("restrições administrativas por cargo", () => {
   for (const cargo of ["Coordenador Tecnico Lasant", "Coordenador Técnico Lasant", "Coordenador Administrativo Lasant", "Gerente Executivo", "Gerente Executivo Lasant"]) {
@@ -34,5 +34,16 @@ describe("Gerencial exige perfil", () => {
     expect(temPermissaoNoModulo(true, {}, "usuarios", "Diretor Geral Lasant")).toBe(true);
     expect(temPermissaoNoModulo(true, {}, "perfis_acesso", "Diretor Geral Lasant")).toBe(true);
     expect(temPermissao(true, {}, "cargos.editar", "Coordenador Tecnico Lasant")).toBe(true);
+  });
+});
+
+describe("valor do orçamento antes do envio", () => {
+  it("não é liberado automaticamente nem para cargo de acesso total", () => {
+    expect(temPermissao(true, {}, PERMISSAO_VALOR_ORCAMENTO_ANTES_ENVIO, "Diretor Geral Lasant")).toBe(false);
+  });
+
+  it("é liberado somente pela opção específica marcada no perfil", () => {
+    expect(temPermissao(true, { [PERMISSAO_VALOR_ORCAMENTO_ANTES_ENVIO]: true }, PERMISSAO_VALOR_ORCAMENTO_ANTES_ENVIO, "Diretor Geral Lasant")).toBe(true);
+    expect(temPermissao(false, { "solicitacao_servicos.editar": true }, PERMISSAO_VALOR_ORCAMENTO_ANTES_ENVIO)).toBe(false);
   });
 });

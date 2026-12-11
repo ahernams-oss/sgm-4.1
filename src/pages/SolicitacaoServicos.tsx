@@ -33,6 +33,7 @@ import { enviarWhatsApp } from "@/lib/whatsapp";
 import { formatNumeroAno } from "@/lib/formatNumero";
 import { formatBRLValor } from "@/lib/faturamentoClientes";
 import { matchValorOrcamento } from "@/lib/matchValorOrcamento";
+import { PERMISSAO_VALOR_ORCAMENTO_ANTES_ENVIO, podeVisualizarValorOrcamento } from "@/lib/orcamentoSsVisibilidade";
 import { ehEventualOrcamento } from "@/lib/eventuaisOrcamento";
 import { compararSetorCritico } from "@/lib/prioridadeSetorCritico";
 import iconRevisao from "@/assets/icon-revisao.png";
@@ -121,6 +122,7 @@ export default function SolicitacaoServicosPage() {
   const podeStCancelada = tem("solicitacao_servicos.status.cancelada");
   const podeStConcluida = tem("solicitacao_servicos.status.concluida");
   const podeStEmAnalise = tem("solicitacao_servicos.status.em_analise");
+  const podeVerValorAntesEnvio = tem(PERMISSAO_VALOR_ORCAMENTO_ANTES_ENVIO);
 
   const setoresCriticosIds = useMemo(() => {
     const set = new Set<string>();
@@ -590,6 +592,10 @@ export default function SolicitacaoServicosPage() {
   };
 
   const handleOrcarSolicitacao = (s: any) => {
+    if (!podeVisualizarValorOrcamento(s.situacao, podeVerValorAntesEnvio)) {
+      toast({ title: "Seu perfil não permite visualizar o valor do orçamento antes do envio.", variant: "destructive" });
+      return;
+    }
     setOrcamentoTarget({ id: s.id, numero: s.numero, clienteId: s.clienteId, clienteNome: s.clienteNome });
     setOrcamentoDialogOpen(true);
   };
@@ -726,6 +732,10 @@ export default function SolicitacaoServicosPage() {
   };
 
   const handleDownloadOrcamento = (s: any, tipo: "pdf" | "excel" | "memoria" | "memoria-fotos") => {
+    if (!podeVisualizarValorOrcamento(s.situacao, podeVerValorAntesEnvio)) {
+      toast({ title: "Seu perfil não permite visualizar o valor do orçamento antes do envio.", variant: "destructive" });
+      return;
+    }
     const orc = orcamentos.find(o => o.solicitacaoId === s.id);
     if (!orc) {
       toast({ title: "Orçamento não encontrado", variant: "destructive" });
@@ -794,7 +804,10 @@ export default function SolicitacaoServicosPage() {
         formatNumeroAno(s.numero, s.createdAt).toLowerCase().includes(q) ||
         (s.setorDescricao || "").toLowerCase().includes(q) ||
         (s.pavimentoDescricao || "").toLowerCase().includes(q) ||
-        matchValorOrcamento(valoresOrcamentos.get(s.id), q)
+        matchValorOrcamento(
+          podeVisualizarValorOrcamento(s.situacao, podeVerValorAntesEnvio) ? valoresOrcamentos.get(s.id) : undefined,
+          q,
+        )
       );
     }
     if (filterCliente !== "all") result = result.filter(s => s.clienteId === filterCliente);
@@ -879,8 +892,10 @@ export default function SolicitacaoServicosPage() {
           cmp = (a.situacao || "").localeCompare(b.situacao || "");
           break;
         case "orcamento": {
-          const valorA = Number(orcamentos.find(o => o.solicitacaoId === a.id)?.valorTotal ?? 0);
-          const valorB = Number(orcamentos.find(o => o.solicitacaoId === b.id)?.valorTotal ?? 0);
+          const valorA = podeVisualizarValorOrcamento(a.situacao, podeVerValorAntesEnvio)
+            ? Number(orcamentos.find(o => o.solicitacaoId === a.id)?.valorTotal ?? 0) : 0;
+          const valorB = podeVisualizarValorOrcamento(b.situacao, podeVerValorAntesEnvio)
+            ? Number(orcamentos.find(o => o.solicitacaoId === b.id)?.valorTotal ?? 0) : 0;
           cmp = valorA - valorB;
           break;
         }
@@ -898,7 +913,7 @@ export default function SolicitacaoServicosPage() {
     });
 
     return result;
-  }, [solicitacoes, search, filterCliente, filterTipo, filterSituacao, filterPrioridade, filterVisitado, filterOrigem, filterImpresso, filterSetorCritico, filterDataIni, filterDataFim, setoresCriticosIds, orcamentos, sortField, sortDir]);
+  }, [solicitacoes, search, filterCliente, filterTipo, filterSituacao, filterPrioridade, filterVisitado, filterOrigem, filterImpresso, filterSetorCritico, filterDataIni, filterDataFim, setoresCriticosIds, orcamentos, sortField, sortDir, podeVerValorAntesEnvio]);
 
   const clientesUnicos = useMemo(() => {
     // Clientes liberados para o usuário, mesmo que ainda não tenham SS
@@ -991,6 +1006,14 @@ export default function SolicitacaoServicosPage() {
     setBatchPrinting(true);
     try {
       const selected = solicitacoes.filter(s => selectedIds.has(s.id));
+      const temOrcamentoRestrito = selected.some(s =>
+        orcamentos.some(o => o.solicitacaoId === s.id) &&
+        !podeVisualizarValorOrcamento(s.situacao, podeVerValorAntesEnvio)
+      );
+      if (temOrcamentoRestrito) {
+        toast({ title: "A seleção contém orçamento ainda não enviado. Seu perfil não permite visualizar esse valor.", variant: "destructive" });
+        return;
+      }
       const orcs = selected
         .map(s => orcamentos.find(o => o.solicitacaoId === s.id))
         .filter(Boolean) as any[];
@@ -1610,7 +1633,11 @@ export default function SolicitacaoServicosPage() {
                   ),
                 },
                 orcamento: {
-                  node: orcSS ? formatBRLValor(Number(orcSS.valorTotal) || 0) : "-",
+                  node: orcSS
+                    ? podeVisualizarValorOrcamento(s.situacao, podeVerValorAntesEnvio)
+                      ? formatBRLValor(Number(orcSS.valorTotal) || 0)
+                      : <span className="text-muted-foreground" title="Disponível após o envio ou com permissão específica no perfil">Restrito</span>
+                    : "-",
                   className: "text-right whitespace-nowrap tabular-nums",
                 },
                 os: {
@@ -1692,7 +1719,7 @@ export default function SolicitacaoServicosPage() {
                           <FileText className="mr-2 h-4 w-4" />Solicitar Orçamento
                         </DropdownMenuItem>
                       )}
-                      {s.situacao === "Orçamento Solicitado" && (
+                      {s.situacao === "Orçamento Solicitado" && podeVerValorAntesEnvio && (
                         <DropdownMenuItem onClick={() => handleOrcarSolicitacao(s)}>
                           <ClipboardList className="mr-2 h-4 w-4 text-blue-600" />Orçar Solicitação
                         </DropdownMenuItem>
@@ -1702,7 +1729,7 @@ export default function SolicitacaoServicosPage() {
                           <FileText className="mr-2 h-4 w-4 text-indigo-600" />Ver Orçamento
                         </DropdownMenuItem>
                       )}
-                      {orcamentos.some(o => o.solicitacaoId === s.id) && (
+                      {orcamentos.some(o => o.solicitacaoId === s.id) && podeVisualizarValorOrcamento(s.situacao, podeVerValorAntesEnvio) && (
                         <>
                           <DropdownMenuSeparator />
                           <DropdownMenuItem onClick={() => handleDownloadOrcamento(s, "pdf")}>
@@ -1996,7 +2023,7 @@ export default function SolicitacaoServicosPage() {
                 )}
 
                 {/* Orçamento vinculado */}
-                {orc && (
+                {orc && podeVisualizarValorOrcamento(viewTarget.situacao, podeVerValorAntesEnvio) && (
                   <div className="border-t pt-4">
                     <h4 className="text-sm font-semibold mb-3 text-muted-foreground">Orçamento nº {orc.numero}</h4>
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-3">

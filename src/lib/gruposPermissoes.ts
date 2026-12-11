@@ -2,7 +2,7 @@ import type { GrupoPermissao } from "@/contexts/PerfisAcessoContext";
 
 // Organização visual: as chaves e as regras de autorização não são alteradas.
 const MENUS_PERMISSOES: { grupo: string; chaves: string[] }[] = [
-  { grupo: "Gestão de Pessoas", chaves: ["dashboard_gp", "requisicao_colaboradores", "processos_seletivos", "funcionarios", "epi_recebimento_facial", "epis_devolucoes", "mapa_funcionarios", "avaliacoes_desempenho", "rh_treinamentos", "rh_solicitacoes_portal", "rh_relatorios", "rh_holerites"] },
+  { grupo: "Gestão de Pessoas", chaves: ["dashboard_gp", "requisicao_colaboradores", "processos_seletivos", "funcionarios", "epi_recebimento_facial", "epis_devolucoes", "mapa_funcionarios", "avaliacoes_desempenho", "rh_treinamentos", "rh_solicitacoes_portal", "rh_relatorios", "rh_holerites", "campanhas"] },
   { grupo: "Patrimônio", chaves: ["ferramentas"] },
   { grupo: "Engenharia e Manutenção", chaves: ["dashboard_ssos", "painel_smart_ssos", "plano_manutencao", "base_conhecimento"] },
   { grupo: "Solicitações de Serviço", chaves: ["solicitacao_servicos"] },

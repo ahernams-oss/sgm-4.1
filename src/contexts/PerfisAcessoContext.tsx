@@ -135,6 +135,11 @@ const MODULOS_CADASTRADOS: GrupoPermissao[] = [
         ],
       },
       {
+        key: "campanhas",
+        label: "Campanhas (Cesta de Natal)",
+        acoes: [],
+      },
+      {
         key: "rh_holerites",
         label: "Holerites (Importação e Processados)",
         acoes: [

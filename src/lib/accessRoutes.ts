@@ -6,6 +6,7 @@ export const ACCESS_ROUTES: { perm: string; url: string }[] = [
   { perm: "processos_seletivos", url: "/processos-seletivos" },
   { perm: "funcionarios", url: "/funcionarios" },
   { perm: "rh_holerites", url: "/rh/holerites-processados" },
+  { perm: "campanhas", url: "/rh/cesta-natal" },
   { perm: "rh_treinamentos", url: "/rh/treinamentos" },
   { perm: "rh_solicitacoes_portal", url: "/rh/solicitacoes-portal" },
   { perm: "rh_relatorios", url: "/rh/relatorios" },

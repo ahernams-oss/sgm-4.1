@@ -28,7 +28,7 @@ async function enviarMensagemCesta(token: string, telefone: string): Promise<Res
 }
 
 export async function enviarCartaoCestaServidor(db: SupabaseClient, cartaoId: string, token: string | undefined, logo: string | null = null): Promise<ResultadoEnvioCesta> {
-  const { data: permitido, error: erroPermissao } = await db.rpc("has_module", { _modulo: "funcionarios" });
+  const { data: permitido, error: erroPermissao } = await db.rpc("has_module", { _modulo: "campanhas" });
   if (erroPermissao || permitido !== true) throw new Error("Sem permissão para enviar cartões da campanha.");
   const { data: cartao, error } = await db.from("cestas_natal").select("funcionario_id,codigo,controle,campanha,data_retirada,hora_retirada,local_retirada").eq("id", cartaoId).maybeSingle();
   if (error || !cartao) throw new Error("Cartão não encontrado ou sem acesso.");

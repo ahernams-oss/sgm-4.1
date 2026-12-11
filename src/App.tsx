@@ -276,7 +276,7 @@ function ProtectedAppRoutes() {
         <Route path="/epis/prontuario" element={<RotaProtegida perm="funcionarios"><EpisDevolucoesProvider><ProntuarioEpis /></EpisDevolucoesProvider></RotaProtegida>} />
         <Route path="/rh/treinamentos" element={<RotaProtegida perm="rh_treinamentos"><Treinamentos /></RotaProtegida>} />
         <Route path="/rh/solicitacoes-portal" element={<RotaProtegida perm="rh_solicitacoes_portal"><SolicitacoesPortalRH /></RotaProtegida>} />
-        <Route path="/rh/cesta-natal" element={<RotaProtegida perm="funcionarios"><CestaNatal /></RotaProtegida>} />
+        <Route path="/rh/cesta-natal" element={<RotaProtegida perm="campanhas"><CestaNatal /></RotaProtegida>} />
         <Route path="/rh/relatorios" element={<RotaProtegida perm="rh_relatorios"><RelatoriosRH /></RotaProtegida>} />
         <Route path="/rh/importar-holerites" element={<RotaProtegida perm="rh_holerites"><ImportarHolerites /></RotaProtegida>} />
         <Route path="/rh/holerites-processados" element={<RotaProtegida perm="rh_holerites"><HoleritesProcessados /></RotaProtegida>} />

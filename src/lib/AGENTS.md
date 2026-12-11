@@ -33,3 +33,4 @@
 
 - Payment receipts are validated by extension, decoded byte size and signature before storage; server-only uploads verify password and client scope, merge only stored receipt references and remove new objects on persistence failure to avoid exposed files or partial payment saves.
 - Overall OS closing PDF/Excel use quantidadesPorTipoOs on the same filtered orders; native PDF bars preserve every registered type and unclassified orders without changing financial totals or fetching unrelated records.
+- Christmas-basket campaigns use their own 'campanhas' profile module in the menu, route, WhatsApp send and cestas_natal RLS/RPC, independent of 'funcionarios', so access is granted per profile.

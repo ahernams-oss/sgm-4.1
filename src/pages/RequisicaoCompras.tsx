@@ -29,7 +29,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
-import BuscaSelect from "@/components/BuscaSelect";
+import BuscaSelect, { filtrarOpcoesBusca } from "@/components/BuscaSelect";
 import { format } from "date-fns";
 import { useColumnOrder } from "@/hooks/useColumnOrder";
 import { SortableHeaderRow, SortableTableHead } from "@/components/SortableTableHead";
@@ -187,6 +187,8 @@ export default function RequisicaoComprasPage() {
   // Item form
   const [itemMaterialId, setItemMaterialId] = useState("");
   const [materialPopoverOpen, setMaterialPopoverOpen] = useState(false);
+  const [buscaMaterial, setBuscaMaterial] = useState("");
+  const [paginaMaterial, setPaginaMaterial] = useState(1);
   const [itemDescricao, setItemDescricao] = useState("");
   const [itemEspec, setItemEspec] = useState("");
   const [itemObs, setItemObs] = useState("");
@@ -901,7 +903,7 @@ export default function RequisicaoComprasPage() {
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div>
                       <Label>Material/Serviço cadastrado</Label>
-                      <Popover open={materialPopoverOpen} onOpenChange={setMaterialPopoverOpen}>
+                      <Popover open={materialPopoverOpen} onOpenChange={o => { setMaterialPopoverOpen(o); setBuscaMaterial(""); setPaginaMaterial(1); }}>
                         <PopoverTrigger asChild>
                           <Button variant="outline" role="combobox" aria-expanded={materialPopoverOpen} className="w-full justify-between font-normal h-10">
                             {itemMaterialId
@@ -911,29 +913,40 @@ export default function RequisicaoComprasPage() {
                           </Button>
                         </PopoverTrigger>
                         <PopoverContent className="w-[min(400px,calc(100vw-2rem))] p-0" align="start">
-                          <Command>
-                            <CommandInput placeholder="Buscar material/serviço..." />
-                            <CommandList>
-                              <CommandEmpty>Nenhum material encontrado.</CommandEmpty>
-                              <CommandGroup>
-                                {materiais
-                                  .filter(m => !grupoTravado || (m.categoriaId && getCodigoCompleto(m.categoriaId).split(".")[0] === grupoTravado))
-                                  .map(m => (
-                                  <CommandItem
-                                    key={m.id}
-                                    value={`${codigoComposto(m)} ${m.descricao}`}
-                                    onSelect={() => {
-                                      handleMaterialSelect(m.id);
-                                      setMaterialPopoverOpen(false);
-                                    }}
-                                  >
-                                    <Check className={cn("mr-2 h-4 w-4", itemMaterialId === m.id ? "opacity-100" : "opacity-0")} />
-                                    {codigoComposto(m)} - {m.descricao}
-                                  </CommandItem>
-                                ))}
-                              </CommandGroup>
-                            </CommandList>
-                          </Command>
+                          {(() => {
+                            const opcoes = filtrarOpcoesBusca(
+                              materiais
+                                .filter(m => !grupoTravado || (m.categoriaId && getCodigoCompleto(m.categoriaId).split(".")[0] === grupoTravado))
+                                .map(m => ({ id: m.id, descricao: `${codigoComposto(m)} - ${m.descricao}`, textoBusca: m.nomePratico || "" })),
+                              buscaMaterial,
+                            );
+                            const totalPaginas = Math.max(1, Math.ceil(opcoes.length / 10));
+                            const pagina = Math.min(paginaMaterial, totalPaginas);
+                            const visiveis = opcoes.slice((pagina - 1) * 10, pagina * 10);
+                            return (
+                              <Command shouldFilter={false}>
+                                <CommandInput placeholder="Buscar material/serviço..." value={buscaMaterial} onValueChange={v => { setBuscaMaterial(v); setPaginaMaterial(1); }} />
+                                <CommandList>
+                                  <CommandEmpty>Nenhum material encontrado.</CommandEmpty>
+                                  <CommandGroup>
+                                    {visiveis.map(o => (
+                                      <CommandItem key={o.id} value={o.id} onSelect={() => { handleMaterialSelect(o.id); setMaterialPopoverOpen(false); }}>
+                                        <Check className={cn("mr-2 h-4 w-4 shrink-0", itemMaterialId === o.id ? "opacity-100" : "opacity-0")} />
+                                        {o.descricao}
+                                      </CommandItem>
+                                    ))}
+                                  </CommandGroup>
+                                </CommandList>
+                                <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-2 text-xs text-muted-foreground">
+                                  <span>{opcoes.length} itens · página {pagina} de {totalPaginas}</span>
+                                  <div className="flex gap-1">
+                                    <Button type="button" variant="outline" size="sm" className="h-7 px-2" disabled={pagina <= 1} onClick={() => setPaginaMaterial(pagina - 1)}>Anterior</Button>
+                                    <Button type="button" variant="outline" size="sm" className="h-7 px-2" disabled={pagina >= totalPaginas} onClick={() => setPaginaMaterial(pagina + 1)}>Próxima</Button>
+                                  </div>
+                                </div>
+                              </Command>
+                            );
+                          })()}
                         </PopoverContent>
                       </Popover>
                     </div>

@@ -911,7 +911,7 @@ export default function RequisicaoComprasPage() {
                   </p>
                 </CardHeader>
                 <CardContent className="space-y-3">
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div className="space-y-3">
                     <div>
                       <Label>Material/Serviço cadastrado</Label>
                       <Popover open={materialPopoverOpen} onOpenChange={o => { setMaterialPopoverOpen(o); setBuscaMaterial(""); setPaginaMaterial(1); }}>

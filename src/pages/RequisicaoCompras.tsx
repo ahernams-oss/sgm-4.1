@@ -218,7 +218,12 @@ export default function RequisicaoComprasPage() {
     const ids = new Set(vinculosFabricantes.filter(v => v.grupo_id === grupoIdMaterialItem).map(v => v.fabricante_id));
     return fabricantes.filter(f => ids.has(f.id));
   }, [grupoIdMaterialItem, vinculosFabricantes, fabricantes]);
-  const grupoTemFabricantes = fabricantesDoGrupo.length > 0;
+  const opcoesFabricantes = useMemo(() => {
+    const doGrupo = new Set(fabricantesDoGrupo.map(f => f.id));
+    return [...fabricantes]
+      .sort((x, y) => Number(doGrupo.has(y.id)) - Number(doGrupo.has(x.id)) || x.nome.localeCompare(y.nome, "pt-BR"))
+      .map(f => ({ id: f.id, descricao: f.nome }));
+  }, [fabricantes, fabricantesDoGrupo]);
 
   const clientesLista = useMemo(() => clientes.filter(c => c.tipo === "Cliente"), [clientes]);
 
@@ -966,14 +971,14 @@ export default function RequisicaoComprasPage() {
                     </div>
                     <div>
                       <Label>Fabricante</Label>
-                      <Select value={itemFabricanteId} onValueChange={setItemFabricanteId}>
-                        <SelectTrigger><SelectValue placeholder="Selecionar (opcional)..." /></SelectTrigger>
-                        <SelectContent>
-                          {fabricantesDoGrupo.map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
-                          {!grupoIdMaterialItem && <div className="px-2 py-1.5 text-sm text-muted-foreground">Selecione o material para ver os fabricantes do grupo.</div>}
-                          {grupoIdMaterialItem && !grupoTemFabricantes && <div className="px-2 py-1.5 text-sm text-muted-foreground">Nenhum fabricante vinculado ao grupo deste material.</div>}
-                        </SelectContent>
-                      </Select>
+                      <BuscaSelect
+                        label="Fabricante"
+                        value={itemFabricanteId}
+                        onValueChange={setItemFabricanteId}
+                        placeholder="Selecionar (opcional)..."
+                        placeholderBusca="Buscar fabricante..."
+                        options={opcoesFabricantes}
+                      />
                     </div>
                   </div>
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">

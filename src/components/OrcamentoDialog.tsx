@@ -5,7 +5,8 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { TableBody, TableCell, TableRow } from "@/components/ui/table";
+import TabelaAjustavelOrcamento from "@/components/orcamento/TabelaAjustavelOrcamento";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
@@ -600,21 +601,7 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
             )}
 
             {itensSco.length > 0 && (
-              <div className="border rounded-md">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-40">Família</TableHead>
-                      <TableHead>Código</TableHead>
-                      <TableHead>Tabela</TableHead>
-                      <TableHead>Descrição</TableHead>
-                      <TableHead>Unidade</TableHead>
-                      <TableHead className="w-24">Qtd</TableHead>
-                      <TableHead className="w-32">Valor Unit.</TableHead>
-                      <TableHead className="w-32">Total</TableHead>
-                      {!isReadOnly && <TableHead className="w-12"></TableHead>}
-                    </TableRow>
-                  </TableHeader>
+              <TabelaAjustavelOrcamento comTabela comAcoes={!isReadOnly}>
                   <TableBody>
                     {itensSco.map(item => (
                       <TableRow key={item.id}>
@@ -623,7 +610,7 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
                         </TableCell>
                         <TableCell className="font-mono text-xs">{item.codSco}</TableCell>
                         <TableCell className="text-xs whitespace-nowrap">{tabelaDoItem(item)}</TableCell>
-                        <TableCell className="text-sm max-w-[200px] truncate">{item.descricao}</TableCell>
+                        <TableCell className="text-sm truncate" title={item.descricao}>{item.descricao}</TableCell>
                         <TableCell className="text-xs">{item.unidade}</TableCell>
                         <TableCell>
                           <Input type="number" min={0} value={item.quantidade} onChange={e => handleScoQty(item.id, Number(e.target.value))} disabled={isReadOnly} className="h-8 w-20" />
@@ -641,14 +628,13 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
                         )}
                       </TableRow>
                     ))}
-                    <TableRow className="bg-muted/50">
+                    <TableRow data-subtotal className="bg-muted/50">
                       <TableCell colSpan={7} className="text-right font-bold">Subtotal SCO:</TableCell>
                       <TableCell className="font-bold">{fmt(totalSco)}</TableCell>
                       {!isReadOnly && <TableCell />}
                     </TableRow>
                   </TableBody>
-                </Table>
-              </div>
+              </TabelaAjustavelOrcamento>
             )}
           </TabsContent>
 
@@ -683,20 +669,7 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
             )}
 
             {itensMateriais.length > 0 && (
-              <div className="border rounded-md">
-                <Table>
-                  <TableHeader>
-                    <TableRow>
-                      <TableHead className="w-40">Família</TableHead>
-                      <TableHead>Código</TableHead>
-                      <TableHead>Descrição</TableHead>
-                      <TableHead>Unidade</TableHead>
-                      <TableHead className="w-24">Qtd</TableHead>
-                      <TableHead className="w-32">Valor Unit.</TableHead>
-                      <TableHead className="w-32">Total</TableHead>
-                      {!isReadOnly && <TableHead className="w-12"></TableHead>}
-                    </TableRow>
-                  </TableHeader>
+              <TabelaAjustavelOrcamento comAcoes={!isReadOnly}>
                   <TableBody>
                     {itensMateriais.map(item => (
                       <TableRow key={item.id}>
@@ -704,7 +677,7 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
                           <Input list="familias-orcamento" placeholder="Ex.: INSTALAÇÕES ELÉTRICAS" value={item.familia || ""} onChange={e => handleMatFamilia(item.id, e.target.value)} disabled={isReadOnly} className="h-8 uppercase" />
                         </TableCell>
                         <TableCell className="font-mono text-xs">{item.codigo}</TableCell>
-                        <TableCell className="text-sm max-w-[200px] truncate">{item.descricao}</TableCell>
+                        <TableCell className="text-sm truncate" title={item.descricao}>{item.descricao}</TableCell>
                         <TableCell className="text-xs">{item.unidade}</TableCell>
                         <TableCell>
                           <Input type="number" min={0} value={item.quantidade} onChange={e => handleMatQty(item.id, Number(e.target.value))} disabled={isReadOnly} className="h-8 w-20" />
@@ -722,14 +695,13 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
                         )}
                       </TableRow>
                     ))}
-                    <TableRow className="bg-muted/50">
+                    <TableRow data-subtotal className="bg-muted/50">
                       <TableCell colSpan={6} className="text-right font-bold">Subtotal Materiais:</TableCell>
                       <TableCell className="font-bold">{fmt(totalMat)}</TableCell>
                       {!isReadOnly && <TableCell />}
                     </TableRow>
                   </TableBody>
-                </Table>
-              </div>
+              </TabelaAjustavelOrcamento>
             )}
           </TabsContent>
 

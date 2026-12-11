@@ -1,7 +1,7 @@
 import { useState, useMemo, useRef } from "react";
 import { DoubleConfirmDelete, useDoubleConfirmDelete } from "@/components/DoubleConfirmDelete";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
-import { useSco, emptyScoForm, tiposSco, TipoSco } from "@/contexts/ScoContext";
+import { useSco, emptyScoForm, tiposSco, normalizarTipoSco, TipoSco } from "@/contexts/ScoContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -42,9 +42,10 @@ export default function Sco() {
 
   const downloadTemplate = async () => {
     const ws = (await getXLSX()).utils.aoa_to_sheet([
-      ["Código", "Descrição", "Unidade", "Tipo (SCO/SINAPI/EMOP)"],
+      ["Código", "Descrição", "Unidade", "Tipo (SCO/SINAPI/EMOP/Mao-de-obra)"],
       ["EXEMPLO001", "Descrição do item de exemplo", "un", "SCO"],
       ["EXEMPLO002", "Outro item de exemplo", "m²", "SINAPI"],
+      ["EXEMPLO003", "Item de mão de obra de exemplo", "h", "Mao-de-obra"],
     ]);
     ws["!cols"] = [{ wch: 16 }, { wch: 40 }, { wch: 10 }, { wch: 22 }];
     const wb = (await getXLSX()).utils.book_new();
@@ -69,12 +70,12 @@ export default function Sco() {
           const cols = lines[i].split(separator).map((c) => c.trim());
           if (i === 0 && /c[oó]d/i.test(cols[0])) continue; // skip header
           if (cols.length < 2) continue;
-          const tipo = (cols[3]?.toUpperCase() || "SCO") as TipoSco;
+          const tipo = normalizarTipoSco(cols[3]);
           addSco({
             codSco: cols[0] || "",
             descricaoSco: cols[1] || "",
             unidade: cols[2] || "",
-            tipo: tiposSco.includes(tipo) ? tipo : "SCO",
+            tipo,
             familia: "",
           });
           imported++;
@@ -93,12 +94,12 @@ export default function Sco() {
           const cols = rows[i];
           if (!cols || cols.length < 2) continue;
           if (i === 0 && /c[oó]d/i.test(String(cols[0]))) continue;
-          const tipo = (String(cols[3] || "SCO").toUpperCase()) as TipoSco;
+          const tipo = normalizarTipoSco(cols[3]);
           addSco({
             codSco: String(cols[0] || ""),
             descricaoSco: String(cols[1] || ""),
             unidade: String(cols[2] || ""),
-            tipo: tiposSco.includes(tipo) ? tipo : "SCO",
+            tipo,
             familia: "",
           });
           imported++;
@@ -110,7 +111,8 @@ export default function Sco() {
   };
 
   const contagensPorTipo = useMemo(() => {
-    const base: Record<string, number> = { SCO: 0, SINAPI: 0, EMOP: 0 };
+    const base: Record<string, number> = {};
+    tiposSco.forEach((t) => { base[t] = 0; });
     scos.forEach((s) => { base[s.tipo] = (base[s.tipo] || 0) + 1; });
     return base;
   }, [scos]);
@@ -195,7 +197,7 @@ export default function Sco() {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
         <button
           type="button"
           onClick={() => { setFilterTipo("todos"); setPage(1); }}
@@ -290,6 +292,7 @@ export default function Sco() {
                     <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium ${
                       s.tipo === "SCO" ? "bg-primary/10 text-primary" :
                       s.tipo === "SINAPI" ? "bg-accent text-accent-foreground" :
+                      s.tipo === "Mao-de-obra" ? "bg-secondary text-secondary-foreground" :
                       "bg-muted text-muted-foreground"
                     }`}>
                       {s.tipo}

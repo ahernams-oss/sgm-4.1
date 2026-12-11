@@ -4,8 +4,8 @@ import { filtrarTabelaOrcamento, tabelasOrcamento } from "./filtroTabelaOrcament
 const itens = ["SCO", "SINAPI", "EMOP", "NOVA"].map((tipo, i) => ({ tipo, codSco: String(i), descricaoSco: "Material" }));
 
 describe("tabelas na pesquisa do orçamento", () => {
-  it("inclui SCO, SINAPI, EMOP e outras tabelas cadastradas", () => {
-    expect(tabelasOrcamento(itens)).toEqual(["SCO", "SINAPI", "EMOP", "NOVA"]);
+  it("inclui SCO, SINAPI, EMOP, Mao-de-obra e outras tabelas cadastradas", () => {
+    expect(tabelasOrcamento(itens)).toEqual(["SCO", "SINAPI", "EMOP", "Mao-de-obra", "NOVA"]);
   });
   it("sem seleção inclui todas as tabelas", () => {
     expect(filtrarTabelaOrcamento(itens, "", "")).toEqual(itens);

@@ -3,8 +3,19 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { carregarPorFaixasId, insertRow, updateRow, deleteRow } from "@/lib/supabaseHelper";
 import { useProviderGate, useActivateProvider } from "@/lib/providerGate";
 
-export type TipoSco = "SCO" | "SINAPI" | "EMOP";
-export const tiposSco: TipoSco[] = ["SCO", "SINAPI", "EMOP"];
+export type TipoSco = "SCO" | "SINAPI" | "EMOP" | "Mao-de-obra";
+export const tiposSco: TipoSco[] = ["SCO", "SINAPI", "EMOP", "Mao-de-obra"];
+
+// Aceita o tipo vindo de planilha em qualquer grafia ("mao de obra", "MÃO-DE-OBRA") sem criar um valor novo.
+const chaveTipoSco = (v: string) => v
+  .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+  .toLowerCase().replace(/[\s_-]+/g, "");
+const tiposPorChave = new Map(tiposSco.map((t) => [chaveTipoSco(t), t]));
+
+export function normalizarTipoSco(valor: string | null | undefined): TipoSco {
+  const chave = chaveTipoSco(String(valor ?? "").trim());
+  return (chave && tiposPorChave.get(chave)) || "SCO";
+}
 
 export interface Sco { id: string; codSco: string; descricaoSco: string; unidade: string; tipo: TipoSco; familia: string; }
 

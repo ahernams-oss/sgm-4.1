@@ -17,6 +17,7 @@ export interface AnexoItemRequisicao { nome: string; tipo: string; base64: strin
 export interface ItemRequisicaoCompras {
   id: string; materialId: string; descricao: string; especificacaoTecnica: string;
   observacao: string; quantidade: number; unidadeMedida: string;
+  fabricanteId?: string; fabricanteNome?: string;
   anexo?: AnexoItemRequisicao | null;
 }
 export interface HistoricoStatusCompras { status: StatusRequisicaoCompras; dataHora: string; usuario: string; observacao: string; }

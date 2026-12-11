@@ -323,6 +323,8 @@ export default function RequisicaoComprasPage() {
     setItens(prev => [...prev, {
       id: crypto.randomUUID(), materialId: itemMaterialId, descricao: itemDescricao,
       especificacaoTecnica: itemEspec, observacao: itemObs, quantidade: Number(itemQtd), unidadeMedida: itemUnidade,
+      fabricanteId: itemFabricanteId || undefined,
+      fabricanteNome: fabricantes.find(f => f.id === itemFabricanteId)?.nome || undefined,
       anexo: itemAnexo,
     }]);
     resetItemForm();
@@ -1024,6 +1026,7 @@ export default function RequisicaoComprasPage() {
                     <TableRow>
                       <TableHead>Descrição</TableHead>
                       <TableHead>Especificação</TableHead>
+                      <TableHead>Fabricante</TableHead>
                       <TableHead>Qtd</TableHead>
                       <TableHead>Un</TableHead>
                       <TableHead>Anexo</TableHead>
@@ -1035,6 +1038,7 @@ export default function RequisicaoComprasPage() {
                       <TableRow key={item.id}>
                         <TableCell>{item.descricao}</TableCell>
                         <TableCell className="text-muted-foreground text-xs">{item.especificacaoTecnica || "-"}</TableCell>
+                        <TableCell className="text-xs">{item.fabricanteNome || "-"}</TableCell>
                         <TableCell>{item.quantidade}</TableCell>
                         <TableCell>{item.unidadeMedida}</TableCell>
                         <TableCell className="text-xs">
@@ -1100,12 +1104,13 @@ export default function RequisicaoComprasPage() {
               <div>
                 <span className="font-medium text-muted-foreground text-sm">Itens ({viewReq.itens.length})</span>
                 <Table>
-                  <TableHeader><TableRow><TableHead>Descrição</TableHead><TableHead>Especificação</TableHead><TableHead>Obs</TableHead><TableHead>Qtd</TableHead><TableHead>Un</TableHead><TableHead>Anexo</TableHead></TableRow></TableHeader>
+                  <TableHeader><TableRow><TableHead>Descrição</TableHead><TableHead>Especificação</TableHead><TableHead>Fabricante</TableHead><TableHead>Obs</TableHead><TableHead>Qtd</TableHead><TableHead>Un</TableHead><TableHead>Anexo</TableHead></TableRow></TableHeader>
                   <TableBody>
                     {viewReq.itens.map(i => (
                       <TableRow key={i.id}>
                         <TableCell>{i.descricao}</TableCell>
                         <TableCell className="text-xs">{i.especificacaoTecnica || "-"}</TableCell>
+                        <TableCell className="text-xs">{i.fabricanteNome || "-"}</TableCell>
                         <TableCell className="text-xs">{i.observacao || "-"}</TableCell>
                         <TableCell>{i.quantidade}</TableCell>
                         <TableCell>{i.unidadeMedida}</TableCell>

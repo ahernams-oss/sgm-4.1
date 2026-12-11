@@ -85,7 +85,7 @@ function carregarImagem(src: string): Promise<string> {
   });
 }
 
-/** Gera PDF A4 com 4 cartões por página (2x2), no modelo Lasant. */
+/** Gera PDF A4 com um cartão por página, no modelo Lasant. */
 export async function gerarPdfCartoesCesta(cartoes: CartaoCesta[], campanha: string) {
   let logo: string | null = null;
   try { logo = await carregarImagem("/Logo_Lasant.png"); } catch { /* sem logo */ }
@@ -98,47 +98,51 @@ export async function criarPdfCartoesCesta(cartoes: CartaoCesta[], campanha: str
   const [{ jsPDF }, QR] = await Promise.all([import("jspdf"), import("qrcode")]);
   const individual = formatoIndividual && cartoes.length === 1;
   const pdf = new jsPDF({ unit: "mm", format: individual ? [114, 155] : "a4" });
-  const W = 90, H = 135, X = [12, 108], Y = [10, 152];
+  // Um cartão por página: na folha A4 o cartão é ampliado para aproveitar o espaço.
+  const escala = individual ? 1 : 1.6;
+  const e = (v: number) => v * escala;
+  const W = e(90), H = e(135);
+  const larguraPagina = individual ? 114 : 210, alturaPagina = individual ? 155 : 297;
+  const x = (larguraPagina - W) / 2, y = (alturaPagina - H) / 2;
   const azul: [number, number, number] = [27, 42, 74], ouro: [number, number, number] = [232, 168, 48];
   for (let i = 0; i < cartoes.length; i++) {
     const c = cartoes[i];
     if (!c) continue;
-    if (i > 0 && i % 4 === 0) pdf.addPage();
-    const x = X[i % 2] ?? 12, y = Y[Math.floor((i % 4) / 2)] ?? 10;
+    if (i > 0) pdf.addPage();
     pdf.setDrawColor(200); pdf.setLineDashPattern([1.5, 1.5], 0); pdf.rect(x, y, W, H); pdf.setLineDashPattern([], 0);
-    pdf.setLineWidth(0.8); pdf.setDrawColor(...azul); pdf.line(x + W - 30, y + 5, x + W - 5, y + 5); pdf.line(x + W - 5, y + 5, x + W - 5, y + 25);
-    pdf.line(x + 5, y + H - 5, x + 30, y + H - 5); pdf.line(x + 5, y + H - 5, x + 5, y + H - 25);
-    pdf.setDrawColor(...ouro); pdf.line(x + W - 28, y + 8, x + W - 8, y + 8); pdf.line(x + 8, y + H - 8, x + 26, y + H - 8);
+    pdf.setLineWidth(0.8); pdf.setDrawColor(...azul); pdf.line(x + W - e(30), y + e(5), x + W - e(5), y + e(5)); pdf.line(x + W - e(5), y + e(5), x + W - e(5), y + e(25));
+    pdf.line(x + e(5), y + H - e(5), x + e(30), y + H - e(5)); pdf.line(x + e(5), y + H - e(5), x + e(5), y + H - e(25));
+    pdf.setDrawColor(...ouro); pdf.line(x + W - e(28), y + e(8), x + W - e(8), y + e(8)); pdf.line(x + e(8), y + H - e(8), x + e(26), y + H - e(8));
     pdf.setLineWidth(0.2);
-    if (logo) pdf.addImage(logo, "PNG", x + 18, y + 9, 54, 16);
-    else { pdf.setFont("helvetica", "bold"); pdf.setFontSize(20); pdf.setTextColor(...azul); pdf.text("LASANT", x + W / 2, y + 21, { align: "center" }); }
+    if (logo) pdf.addImage(logo, "PNG", x + e(18), y + e(9), e(54), e(16));
+    else { pdf.setFont("helvetica", "bold"); pdf.setFontSize(e(20)); pdf.setTextColor(...azul); pdf.text("LASANT", x + W / 2, y + e(21), { align: "center" }); }
     const qr = await QR.toDataURL(conteudoQrCesta(c.codigo), { margin: 1, width: 400, errorCorrectionLevel: "M" });
-    pdf.addImage(qr, "PNG", x + 25, y + 29, 40, 40);
-    pdf.setFontSize(7); pdf.setTextColor(120); pdf.text(campanha, x + W / 2, y + 73, { align: "center" });
+    pdf.addImage(qr, "PNG", x + e(25), y + e(29), e(40), e(40));
+    pdf.setFontSize(e(7)); pdf.setTextColor(120); pdf.text(campanha, x + W / 2, y + e(73), { align: "center" });
     // Marca d'água: árvore de Natal e mensagem
     const gs = (pdf as unknown as { GState?: new (o: { opacity: number }) => unknown; setGState?: (g: unknown) => void });
     if (gs.GState && gs.setGState) gs.setGState.call(pdf, new gs.GState({ opacity: 0.12 }));
-    const cx = x + W / 2, base = y + 122;
+    const cx = x + W / 2, base = y + e(122);
     pdf.setFillColor(22, 120, 60);
-    pdf.triangle(cx, base - 44, cx - 16, base - 22, cx + 16, base - 22, "F");
-    pdf.triangle(cx, base - 34, cx - 22, base - 8, cx + 22, base - 8, "F");
-    pdf.triangle(cx, base - 22, cx - 28, base + 6, cx + 28, base + 6, "F");
-    pdf.setFillColor(120, 70, 30); pdf.rect(cx - 4, base + 6, 8, 6, "F");
-    pdf.setFillColor(...ouro); pdf.circle(cx, base - 45, 2.5, "F");
+    pdf.triangle(cx, base - e(44), cx - e(16), base - e(22), cx + e(16), base - e(22), "F");
+    pdf.triangle(cx, base - e(34), cx - e(22), base - e(8), cx + e(22), base - e(8), "F");
+    pdf.triangle(cx, base - e(22), cx - e(28), base + e(6), cx + e(28), base + e(6), "F");
+    pdf.setFillColor(120, 70, 30); pdf.rect(cx - e(4), base + e(6), e(8), e(6), "F");
+    pdf.setFillColor(...ouro); pdf.circle(cx, base - e(45), e(2.5), "F");
     if (gs.GState && gs.setGState) gs.setGState.call(pdf, new gs.GState({ opacity: 1 }));
-    pdf.setFont("helvetica", "bolditalic"); pdf.setFontSize(13); pdf.setTextColor(176, 30, 40);
-    pdf.text("Feliz Natal!", x + W / 2, y + 79, { align: "center" });
+    pdf.setFont("helvetica", "bolditalic"); pdf.setFontSize(e(13)); pdf.setTextColor(176, 30, 40);
+    pdf.text("Feliz Natal!", x + W / 2, y + e(79), { align: "center" });
     const campos: [string, string][] = [["Colaborador:", c.nome], ["CPF:", c.cpf || "—"], ["Local de trabalho:", c.local], ["Local de retirada:", c.localRetirada || "—"], ["Data de retirada do kit:", c.dataRetirada], ["Controle interno:", String(c.controle)]];
-    let ty = y + 85;
+    let ty = y + e(85);
     for (const [rot, val] of campos) {
-      pdf.setTextColor(...azul); pdf.setFont("helvetica", "bold"); pdf.setFontSize(8); pdf.text(rot, x + 10, ty);
-      pdf.setFont("helvetica", "normal"); pdf.setFontSize(9); pdf.setTextColor(40);
-      const linhas = (pdf.splitTextToSize(val, W - 20) as string[]).slice(0, 1);
-      pdf.text(linhas, x + 10, ty + 3.8);
-      ty += 8;
+      pdf.setTextColor(...azul); pdf.setFont("helvetica", "bold"); pdf.setFontSize(e(8)); pdf.text(rot, x + e(10), ty);
+      pdf.setFont("helvetica", "normal"); pdf.setFontSize(e(9)); pdf.setTextColor(40);
+      const linhas = (pdf.splitTextToSize(val, W - e(20)) as string[]).slice(0, 1);
+      pdf.text(linhas, x + e(10), ty + e(3.8));
+      ty += e(8);
     }
-    pdf.setFont("helvetica", "normal"); pdf.setFontSize(6); pdf.setTextColor(80);
-    pdf.text("Após esta data, gere um novo cartão. Horário de Brasília.", x + W / 2, y + H - 2, { align: "center" });
+    pdf.setFont("helvetica", "normal"); pdf.setFontSize(e(6)); pdf.setTextColor(80);
+    pdf.text("Após esta data, gere um novo cartão. Horário de Brasília.", x + W / 2, y + H - e(2), { align: "center" });
   }
   return pdf;
 }

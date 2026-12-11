@@ -66,3 +66,20 @@ describe("Campanha por cliente e validade diária", () => {
     for (const hora of ["", "24:00", "12:60", "8:30"]) expect(horarioRetiradaKitValido(hora)).toBe(false);
   });
 });
+
+describe("PDF dos cartões da cesta", () => {
+  const cartoes = [1, 2, 3].map(n => ({
+    codigo: `${n}`.padStart(32, "0"), controle: n, nome: `Colaborador ${n}`, cpf: "123", local: "SEDE",
+    localRetirada: "SEDE", dataRetirada: "16/12/2026 às 08:00",
+  }));
+  it("cria uma página para cada cartão", async () => {
+    const { criarPdfCartoesCesta } = await import("@/lib/cestaNatal");
+    const pdf = await criarPdfCartoesCesta(cartoes, "Natal 2026");
+    expect(pdf.getNumberOfPages()).toBe(3);
+  });
+  it("mantém um único cartão em uma única página", async () => {
+    const { criarPdfCartoesCesta } = await import("@/lib/cestaNatal");
+    const pdf = await criarPdfCartoesCesta([cartoes[0]!], "Natal 2026", null, true);
+    expect(pdf.getNumberOfPages()).toBe(1);
+  });
+});

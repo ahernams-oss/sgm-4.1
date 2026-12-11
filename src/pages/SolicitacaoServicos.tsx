@@ -23,6 +23,7 @@ import { useEmpresa } from "@/contexts/EmpresaContext";
 import { DoubleConfirmDelete, useDoubleConfirmDelete } from "@/components/DoubleConfirmDelete";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
 import OrcamentoDialog from "@/components/OrcamentoDialog";
+import BlocosTabelaOrcamento from "@/components/orcamento/BlocosTabelaOrcamento";
 import { gerarPdfOrcamento } from "@/lib/gerarPdfOrcamento";
 import { gerarPdfMemoriaCalculo, gerarPdfMemoriaCalculoLote } from "@/lib/gerarPdfMemoriaCalculo";
 import { gerarPdfMemoriaCalculoFotos, gerarPdfMemoriaCalculoFotosLote } from "@/lib/gerarPdfMemoriaCalculoFotos";
@@ -2046,33 +2047,7 @@ export default function SolicitacaoServicosPage() {
                       </TabsContent>
                       <TabsContent value="itens" className="mt-3">
                     {orc.itensSco.length > 0 && (
-                      <div className="mb-3">
-                        <Label className="text-xs text-muted-foreground mb-1 block">Itens SCO/SINAPI/EMOP</Label>
-                        <div className="border rounded-md text-xs">
-                          <Table>
-                            <TableHeader>
-                              <TableRow>
-                                <TableHead className="text-xs">Código</TableHead>
-                                <TableHead className="text-xs">Descrição</TableHead>
-                                <TableHead className="text-xs">Unidade</TableHead>
-                                <TableHead className="text-xs text-right">Qtd</TableHead>
-                                <TableHead className="text-xs text-right">Valor</TableHead>
-                              </TableRow>
-                            </TableHeader>
-                            <TableBody>
-                              {orc.itensSco.map((item: any, i: number) => (
-                                <TableRow key={i}>
-                                  <TableCell className="text-xs font-mono">{item.codSco || item.codigo}</TableCell>
-                                  <TableCell className="text-xs">{item.descricao}</TableCell>
-                                  <TableCell className="text-xs">{item.unidade || "-"}</TableCell>
-                                  <TableCell className="text-xs text-right">{item.quantidade}</TableCell>
-                                  <TableCell className="text-xs text-right">{Number(item.valorTotal || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</TableCell>
-                                </TableRow>
-                              ))}
-                            </TableBody>
-                          </Table>
-                        </div>
-                      </div>
+                      <BlocosTabelaOrcamento itens={orc.itensSco} />
                     )}
                     {orc.itensMateriais.length > 0 && (
                       <div>

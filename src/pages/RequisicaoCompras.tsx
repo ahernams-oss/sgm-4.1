@@ -23,7 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Trash2, Search, Eye, FileText, Clock, Paperclip, X, ChevronsUpDown, Check, XCircle, Pencil, MoreHorizontal, AlertTriangle } from "lucide-react";
+import { Plus, Trash2, Search, Eye, FileText, Clock, Paperclip, X, ChevronsUpDown, Check, XCircle, Pencil, MoreHorizontal, AlertTriangle, Maximize2, Minimize2 } from "lucide-react";
 import { DoubleConfirmDelete, useDoubleConfirmDelete } from "@/components/DoubleConfirmDelete";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -85,6 +85,7 @@ export default function RequisicaoComprasPage() {
   const { toast } = useToast();
 
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialogExpandido, setDialogExpandido] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [viewReq, setViewReq] = useState<RequisicaoCompras | null>(null);
   const [historicoReq, setHistoricoReq] = useState<RequisicaoCompras | null>(null);
@@ -831,7 +832,10 @@ export default function RequisicaoComprasPage() {
 
       {/* Dialog Nova Requisição / Editar */}
       <Dialog open={dialogOpen} onOpenChange={(o) => { setDialogOpen(o); if (!o) { setEditingId(null); resetForm(); } }}>
-        <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className={dialogExpandido ? "max-w-[98vw] w-[98vw] h-[96vh] max-h-[96vh] overflow-y-auto" : "max-w-4xl max-h-[90vh] overflow-y-auto"}>
+          <button type="button" onClick={() => setDialogExpandido((v) => !v)} title={dialogExpandido ? "Restaurar tamanho" : "Expandir tela"} aria-label={dialogExpandido ? "Restaurar tamanho" : "Expandir tela"} className="absolute right-11 top-4 rounded-sm opacity-70 hover:opacity-100 transition-opacity">
+            {dialogExpandido ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+          </button>
           <DialogHeader>
             <DialogTitle>{editingId ? "Editar e Reenviar Requisição" : "Nova Requisição de Compras"}</DialogTitle>
             <DialogDescription>{editingId ? "Ajuste os itens recusados pelo comprador e reenvie a requisição." : "Preencha os campos obrigatórios para criar uma nova solicitação."}</DialogDescription>

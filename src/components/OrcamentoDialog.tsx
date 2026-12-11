@@ -57,6 +57,12 @@ interface ItemMaterial {
 
 export default function OrcamentoDialog({ open, onOpenChange, solicitacao, existingOrcamento, onApproved, onSent, onRevisaoSolicitada }: OrcamentoDialogProps) {
   const { scos } = useSco();
+  const tabelaDoItem = (item: ItemSco) => {
+    const correspondentes = scos.filter(s => s.codSco === item.codSco);
+    const mesmaDescricao = correspondentes.filter(s => s.descricaoSco === item.descricao);
+    const tipos = [...new Set((mesmaDescricao.length ? mesmaDescricao : correspondentes).map(s => s.tipo).filter(Boolean))];
+    return tipos.length === 1 ? tipos[0] : "-";
+  };
   const { clientes } = useClientes();
   const { items: i0Items } = useI0();
   const { materiais } = useMateriaisServicos();
@@ -600,6 +606,7 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
                     <TableRow>
                       <TableHead className="w-40">Família</TableHead>
                       <TableHead>Código</TableHead>
+                      <TableHead>Tabela</TableHead>
                       <TableHead>Descrição</TableHead>
                       <TableHead>Unidade</TableHead>
                       <TableHead className="w-24">Qtd</TableHead>
@@ -615,6 +622,7 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
                           <Input list="familias-orcamento" placeholder="Ex.: DEMOLIÇÕES" value={item.familia || ""} onChange={e => handleScoFamilia(item.id, e.target.value)} disabled={isReadOnly} className="h-8 uppercase" />
                         </TableCell>
                         <TableCell className="font-mono text-xs">{item.codSco}</TableCell>
+                        <TableCell className="text-xs whitespace-nowrap">{tabelaDoItem(item)}</TableCell>
                         <TableCell className="text-sm max-w-[200px] truncate">{item.descricao}</TableCell>
                         <TableCell className="text-xs">{item.unidade}</TableCell>
                         <TableCell>
@@ -634,7 +642,7 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
                       </TableRow>
                     ))}
                     <TableRow className="bg-muted/50">
-                      <TableCell colSpan={6} className="text-right font-bold">Subtotal SCO:</TableCell>
+                      <TableCell colSpan={7} className="text-right font-bold">Subtotal SCO:</TableCell>
                       <TableCell className="font-bold">{fmt(totalSco)}</TableCell>
                       {!isReadOnly && <TableCell />}
                     </TableRow>

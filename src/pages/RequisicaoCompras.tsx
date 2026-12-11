@@ -29,6 +29,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
+import BuscaSelect from "@/components/BuscaSelect";
 import { format } from "date-fns";
 import { useColumnOrder } from "@/hooks/useColumnOrder";
 import { SortableHeaderRow, SortableTableHead } from "@/components/SortableTableHead";
@@ -840,10 +841,13 @@ export default function RequisicaoComprasPage() {
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div>
                   <Label>Centro de Custo (Cliente) *</Label>
-                  <Select value={centroCusto} onValueChange={v => { setCentroCusto(v); setLocalEntrega(""); }}>
-                    <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                    <SelectContent>{clientesLista.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent>
-                  </Select>
+                  <BuscaSelect
+                    label="Centro de Custo (Cliente)"
+                    value={centroCusto}
+                    onValueChange={v => { setCentroCusto(v); setLocalEntrega(""); }}
+                    placeholderBusca="Buscar por código, nome ou nome fantasia..."
+                    options={clientesLista.map(c => ({ id: c.id, descricao: c.nome, textoBusca: `${c.codigo ?? ""} ${c.nomeFantasia}` }))}
+                  />
                 </div>
                 <div>
                   <Label>Local de Entrega</Label>

@@ -1636,7 +1636,7 @@ export default function SolicitacaoServicosPage() {
                   node: orcSS
                     ? podeVisualizarValorOrcamento(s.situacao, podeVerValorAntesEnvio)
                       ? formatBRLValor(Number(orcSS.valorTotal) || 0)
-                      : <span className="text-muted-foreground" title="Disponível após o envio ou com permissão específica no perfil">Restrito</span>
+                      : <span className="text-muted-foreground" title="Disponível após o envio ou com permissão específica no perfil">Orçamento em produção</span>
                     : "-",
                   className: "text-right whitespace-nowrap tabular-nums",
                 },

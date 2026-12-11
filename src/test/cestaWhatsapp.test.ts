@@ -83,3 +83,10 @@ describe("Cartão por WhatsApp", () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });
+
+import { pausaEnvioCestaMs } from "@/lib/cestaWhatsapp";
+import { describe as d2, it as i2, expect as e2 } from "vitest";
+d2("pausaEnvioCestaMs", () => {
+  i2("espera 10 s entre envios do mesmo bloco", () => { e2(pausaEnvioCestaMs(0)).toBe(10_000); e2(pausaEnvioCestaMs(3)).toBe(10_000); e2(pausaEnvioCestaMs(5)).toBe(10_000); });
+  i2("espera entre 90 e 150 s após cada 5 envios", () => { e2(pausaEnvioCestaMs(4, () => 0)).toBe(90_000); e2(pausaEnvioCestaMs(9, () => 1)).toBe(150_000); });
+});

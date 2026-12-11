@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { usePermissao } from "@/hooks/usePermissao";
 import LeitorCodigoDialog from "@/components/LeitorCodigoDialog";
 import { codigoDoQr, formatarRetiradaKit, horarioRetiradaKitValido, gerarPdfCartoesCesta, diaBrasiliaCesta, validadeQrCesta, novosFuncionariosCesta, pendentesCestaPorCliente, opcoesClientesCesta, clienteCestaSelecionado, type CartaoCesta } from "@/lib/cestaNatal";
-import { telefoneWhatsappCesta, type ResultadoEnvioCesta } from "@/lib/cestaWhatsapp";
+import { telefoneWhatsappCesta, pausaEnvioCestaMs, type ResultadoEnvioCesta } from "@/lib/cestaWhatsapp";
 import { enviarCartaoCesta } from "@/lib/cestaWhatsapp.functions";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
 import BuscaSelect from "@/components/BuscaSelect";
@@ -47,6 +47,7 @@ export default function CestaNatal() {
   const enviarCartao = useServerFn(enviarCartaoCesta);
   const [selecionados, setSelecionados] = useState<Set<string>>(new Set());
   const [lote, setLote] = useState<Linha[]>([]);
+  const [aguardandoEnvio, setAguardandoEnvio] = useState<number | null>(null);
   const [envioAberto, setEnvioAberto] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [resultadosEnvio, setResultadosEnvio] = useState<Record<string, ResultadoEnvioCesta>>({});
@@ -92,15 +93,26 @@ export default function CestaNatal() {
   }
   async function enviarLote() {
     pararEnvio.current = false; setEnviando(true); setOcupado(true);
-    for (const l of lote) {
+    for (const [indice, l] of lote.entries()) {
       if (pararEnvio.current) break;
+      if (indice > 0) {
+        const pausa = pausaEnvioCestaMs(indice - 1);
+        setAguardandoEnvio(Math.round(pausa / 1000));
+        const fim = Date.now() + pausa;
+        while (Date.now() < fim && !pararEnvio.current) {
+          await new Promise(r => setTimeout(r, 1000));
+          setAguardandoEnvio(Math.max(0, Math.ceil((fim - Date.now()) / 1000)));
+        }
+        setAguardandoEnvio(null);
+        if (pararEnvio.current) break;
+      }
       let retorno: ResultadoEnvioCesta;
       try { retorno = await enviarCartao({ data: { cartaoId: l.id } }); }
       catch (e) { retorno = { status: "incerto", mensagem: `${e instanceof Error ? e.message : "Não foi possível confirmar o envio."} Confira o WhatsApp antes de reenviar.` }; }
       setResultadosEnvio(anteriores => ({ ...anteriores, [l.id]: retorno }));
       if (retorno.status === "aceito") setSelecionados(anteriores => { const novos = new Set(anteriores); novos.delete(l.id); return novos; });
     }
-    setEnviando(false); setOcupado(false);
+    setAguardandoEnvio(null); setEnviando(false); setOcupado(false);
   }
   const opcoesCliente = useMemo(() => opcoesClientesCesta(clientes), [clientes]);
   const pendentesDosClientes = pendentesCestaPorCliente(linhas, funcMap, clientesFiltro);
@@ -278,6 +290,7 @@ export default function CestaNatal() {
         <DialogContent className="max-w-xl">
           <DialogHeader><DialogTitle>Enviar cartões por WhatsApp</DialogTitle></DialogHeader>
           <p className="text-sm">{lote.length} cartão(ões) · {Object.keys(resultadosEnvio).length} processado(s)</p>
+          <p className="text-xs text-muted-foreground">Para evitar bloqueio do WhatsApp: 5 envios com 10 s entre eles e pausa de 90 a 150 s a cada 5.{aguardandoEnvio !== null && ` Próximo envio em ${aguardandoEnvio} s.`}</p>
           <p className="text-xs text-muted-foreground">Cada envio manda primeiro a mensagem de orientação da campanha e depois o cartão em PDF.</p>
           <div className="max-h-80 space-y-3 overflow-y-auto">
             {lote.map(l => <div key={l.id} className="border-b pb-2"><p className="break-words font-medium">{funcMap.get(l.funcionario_id)?.nome ?? "—"}</p><p className="text-xs text-muted-foreground">Controle {l.controle} · {funcMap.get(l.funcionario_id)?.telefoneWhatsapp}</p>{resultadosEnvio[l.id] && <p className={`mt-1 text-sm ${resultadosEnvio[l.id]?.status === "falhou" ? "text-destructive" : "text-muted-foreground"}`}>{resultadosEnvio[l.id]?.mensagem}</p>}</div>)}

@@ -36,3 +36,4 @@
 - Christmas-basket campaigns use their own 'campanhas' profile module in the menu, route, WhatsApp send and cestas_natal RLS/RPC, independent of 'funcionarios', so access is granted per profile.
 
 - Catalog types come from tiposSco in ScoContext and are shared by the listing, the budget-table filter and the labor catalog search; add a type in all three together so no screen hides items that already exist.
+- Christmas-card batch WhatsApp sends are paced by pausaEnvioCestaMs (10 s between cards, 90–150 s after every 5th) in the browser loop, interruptible by the stop control, to avoid WhatsApp spam blocks.

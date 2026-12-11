@@ -21,3 +21,11 @@ export const MENSAGEM_CESTA_NATAL = [
   "",
   "LASANT CONSTRUÇÕES - 2026",
 ].join("\n");
+/**
+ * Pause after the card at `indice` (0-based) in a batch, to avoid WhatsApp spam blocks:
+ * 10 s between cards, and 90–150 s after every 5th card. `aleatorio` returns 0..1.
+ */
+export function pausaEnvioCestaMs(indice: number, aleatorio: () => number = Math.random): number {
+  if ((indice + 1) % 5 !== 0) return 10_000;
+  return Math.round(90_000 + aleatorio() * 60_000);
+}

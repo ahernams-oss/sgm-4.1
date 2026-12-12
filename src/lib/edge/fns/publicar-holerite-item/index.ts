@@ -20,7 +20,7 @@ const json = (body: unknown, status = 200) =>
 
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { headers: corsHeaders });
-  const acesso = await exigirAcesso(req, (c) => podeModulo(c, "rh_holerites"));
+  const acesso = await exigirAcesso(req, (c) => pode(c, "rh_holerites.publicar"));
   if (!acesso.ok) return acesso.resposta;
   try {
     const { item_id, acao } = await req.json();

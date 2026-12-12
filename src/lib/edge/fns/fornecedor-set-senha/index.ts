@@ -4,7 +4,7 @@ const serve = __slot.serve;
 const Deno = __slot.Deno;
 import { createClient } from "@supabase/supabase-js";
 import * as bcrypt from "@/lib/edge/bcrypt";
-import { exigirAcesso, podeModulo } from "@/lib/edge/permissao";
+import { exigirAcesso, pode } from "@/lib/edge/permissao";
 import { MSG_SENHA_VAZADA, senhaVazada } from "../_shared/senha-vazada.ts";
 
 const corsHeaders = {
@@ -31,8 +31,8 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
   try {
-    // Quem abre a tela Fornecedores (o botão "Gerar senha" não tem permissão própria).
-    const acesso = await exigirAcesso(req, (c) => podeModulo(c, "fornecedores"));
+    // Gerar senha altera a credencial do fornecedor: exige "Editar fornecedor".
+    const acesso = await exigirAcesso(req, (c) => pode(c, "fornecedores.editar"));
     if (!acesso.ok) return acesso.resposta;
 
     const body = await req.json().catch(() => ({}));
@@ -49,6 +49,13 @@ Deno.serve(async (req) => {
       Deno.env.get("SUPABASE_URL")!,
       Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!,
     );
+
+    const { data: forn } = await supabase.from("clientes").select("id").eq("id", fornecedorId).eq("tipo", "Fornecedor").maybeSingle();
+    if (!forn) {
+      return new Response(JSON.stringify({ error: "Fornecedor não encontrado." }), {
+        status: 404, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     if (senhaCustom && senhaCustom.length >= 6 && (await senhaVazada(senhaCustom))) {
       return new Response(JSON.stringify({ error: MSG_SENHA_VAZADA }), {

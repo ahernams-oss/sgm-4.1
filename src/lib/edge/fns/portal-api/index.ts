@@ -59,8 +59,8 @@ async function log(cpf: string | null, credId: string | null, acao: string, suce
   } catch (_) {}
 }
 
-/** MODO TESTE: libera o acesso de candidatos sem validação de data de nascimento. */
-const PORTAL_TESTE_CANDIDATO = true;
+/** Modo teste desligado: candidato só cria acesso com CPF e nascimento do processo seletivo. */
+const PORTAL_TESTE_CANDIDATO = false;
 
 /** Locate the candidate JSON entry across all processos_seletivos. */
 async function findCandidato(cpf: string, dataNasc?: string | null) {

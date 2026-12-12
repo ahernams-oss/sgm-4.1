@@ -15,6 +15,13 @@ const corsHeaders: Record<string, string> = {
 
 async function handle({ request, params }: { request: Request; params: { name: string } }) {
   if (request.method === 'OPTIONS') return new Response(null, { headers: corsHeaders });
+  // O portal só usa POST; outros métodos não chegam ao cadastro/login.
+  if (params.name === 'portal-api' && request.method !== 'POST') {
+    return new Response(JSON.stringify({ error: 'Método não permitido' }), {
+      status: 405,
+      headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    });
+  }
 
   const { edgeFunctions } = await import('@/lib/edge/registry');
   const loader = edgeFunctions[params.name];

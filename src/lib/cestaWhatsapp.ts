@@ -21,3 +21,17 @@ export const MENSAGEM_CESTA_NATAL = [
   "",
   "LASANT CONSTRUÇÕES - 2026",
 ].join("\n");
+
+/**
+ * Campaign pacing (owner's rule, replaces the global 12–180 s queue for this module):
+ * messages go in groups of 3, each 12–36 s apart; the first of the next group waits 10 s;
+ * after every 48 messages a fixed 8-minute pause. `indice` counts messages in the run (0-based).
+ */
+export function intervaloCampanhaCestaSegundos(indice: number, aleatorio: () => number = Math.random): number {
+  const n = Math.max(0, Math.floor(indice));
+  if (n === 0) return 0;
+  if (n % 48 === 0) return 480;
+  if (n % 3 === 0) return 10;
+  const fator = Math.min(1, Math.max(0, aleatorio()));
+  return Math.min(36, Math.floor(12 + fator * 25));
+}

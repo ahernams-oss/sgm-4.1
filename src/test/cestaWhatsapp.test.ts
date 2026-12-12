@@ -3,7 +3,6 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { telefoneWhatsappCesta, MENSAGEM_CESTA_NATAL } from "@/lib/cestaWhatsapp";
 import { enviarCartaoCestaServidor } from "@/lib/cestaWhatsapp.server";
 
-vi.mock("@/lib/whatsappPacing", () => ({ aguardarEnvioWhatsApp: vi.fn(async () => {}) }));
 vi.mock("@/lib/cestaNatal", () => ({ formatarRetiradaKit: (data: string, hora: string) => `${data} ${hora}`, criarPdfCartoesCesta: vi.fn(async () => ({ output: () => "data:application/pdf;base64,JVBERi0=" })) }));
 afterEach(() => vi.unstubAllGlobals());
 
@@ -24,29 +23,29 @@ describe("Cartão por WhatsApp", () => {
   });
   it("não envia sem WhatsApp, mesmo com telefone comum", async () => {
     const fetchMock = vi.fn(); vi.stubGlobal("fetch", fetchMock);
-    expect((await enviarCartaoCestaServidor(banco(null), "cartao", "token-teste")).status).toBe("falhou");
+    expect((await enviarCartaoCestaServidor(banco(null), "cartao", "token-teste", null, 0)).status).toBe("falhou");
     expect(fetchMock).not.toHaveBeenCalled();
   });
   it("bloqueia funcionário fora do acesso do usuário", async () => {
     const fetchMock = vi.fn(); vi.stubGlobal("fetch", fetchMock);
-    await expect(enviarCartaoCestaServidor(banco("21999999999", false), "cartao", "token-teste")).rejects.toThrow("sem acesso");
+    await expect(enviarCartaoCestaServidor(banco("21999999999", false), "cartao", "token-teste", null, 0)).rejects.toThrow("sem acesso");
     expect(fetchMock).not.toHaveBeenCalled();
   });
   it("exige permissão da campanha", async () => {
-    await expect(enviarCartaoCestaServidor(banco("21999999999", true, false), "cartao", "token-teste")).rejects.toThrow("Sem permissão");
+    await expect(enviarCartaoCestaServidor(banco("21999999999", true, false), "cartao", "token-teste", null, 0)).rejects.toThrow("Sem permissão");
   });
   it("envia a mensagem de orientação antes do cartão, para o telefone da ficha", async () => {
     const ordem: string[] = [];
     const fetchMock = vi.fn(async (url: string) => { ordem.push(url); return ok(); });
     vi.stubGlobal("fetch", fetchMock);
-    expect((await enviarCartaoCestaServidor(banco("21999999999"), "cartao", "token-teste")).status).toBe("aceito");
+    expect((await enviarCartaoCestaServidor(banco("21999999999"), "cartao", "token-teste", null, 0)).status).toBe("aceito");
     expect(ordem).toEqual(["https://plugsend.uazapi.com/send/text", "https://plugsend.uazapi.com/send/media"]);
     expect(fetchMock).toHaveBeenCalledWith("https://plugsend.uazapi.com/send/text", expect.objectContaining({ body: expect.stringContaining('"number":"5521999999999"') }));
     expect(fetchMock).toHaveBeenCalledWith("https://plugsend.uazapi.com/send/media", expect.objectContaining({ body: expect.stringContaining('"docName":"cartao-451.pdf"') }));
   });
   it("reproduz o texto aprovado da campanha na mensagem enviada", async () => {
     const fetchMock = vi.fn(async () => ok()); vi.stubGlobal("fetch", fetchMock);
-    await enviarCartaoCestaServidor(banco("21999999999"), "cartao", "token-teste");
+    await enviarCartaoCestaServidor(banco("21999999999"), "cartao", "token-teste", null, 0);
     const corpo = String((fetchMock.mock.calls[0]?.[1] as { body?: string } | undefined)?.body ?? "");
     for (const trecho of ["Olá, Colaboradores Lasant!", "Preparamos uma cesta de Natal para cada colaborador", "documento de identificação com foto em que conste o seu CPF", "Feliz Natal!", "LASANT CONSTRUÇÕES - 2026"]) {
       expect(corpo).toContain(trecho);
@@ -55,7 +54,7 @@ describe("Cartão por WhatsApp", () => {
   });
   it("confirma o envio quando a mensagem e o cartão são aceitos", async () => {
     const fetchMock = vi.fn(async () => ok()); vi.stubGlobal("fetch", fetchMock);
-    const retorno = await enviarCartaoCestaServidor(banco("21999999999"), "cartao", "token-teste");
+    const retorno = await enviarCartaoCestaServidor(banco("21999999999"), "cartao", "token-teste", null, 0);
     expect(retorno.status).toBe("aceito");
     expect(retorno.mensagem).not.toContain("mensagem de orientação");
   });
@@ -64,7 +63,7 @@ describe("Cartão por WhatsApp", () => {
       ? new Response(JSON.stringify({ error: "bad request" }), { status: 400 })
       : ok());
     vi.stubGlobal("fetch", fetchMock);
-    const retorno = await enviarCartaoCestaServidor(banco("21999999999"), "cartao", "token-teste");
+    const retorno = await enviarCartaoCestaServidor(banco("21999999999"), "cartao", "token-teste", null, 0);
     expect(retorno.status).toBe("aceito");
     expect(retorno.mensagem).toContain("mensagem de orientação");
     expect(fetchMock).toHaveBeenCalledTimes(2);
@@ -74,13 +73,13 @@ describe("Cartão por WhatsApp", () => {
       ? new Response(JSON.stringify({ error: "nope" }), { status: 400 })
       : ok());
     vi.stubGlobal("fetch", fetchMock);
-    const retorno = await enviarCartaoCestaServidor(banco("21999999999"), "cartao", "token-teste");
+    const retorno = await enviarCartaoCestaServidor(banco("21999999999"), "cartao", "token-teste", null, 0);
     expect(retorno.status).toBe("falhou");
     expect(retorno.mensagem).toContain("recusou o envio");
   });
   it("não repete automaticamente uma tentativa incerta", async () => {
     const fetchMock = vi.fn(async () => { throw new Error("Timeout"); }); vi.stubGlobal("fetch", fetchMock);
-    expect((await enviarCartaoCestaServidor(banco("21999999999"), "cartao", "token-teste")).status).toBe("incerto");
+    expect((await enviarCartaoCestaServidor(banco("21999999999"), "cartao", "token-teste", null, 0)).status).toBe("incerto");
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 });

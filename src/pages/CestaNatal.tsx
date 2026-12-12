@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { usePermissao } from "@/hooks/usePermissao";
 import LeitorCodigoDialog from "@/components/LeitorCodigoDialog";
 import { codigoDoQr, formatarRetiradaKit, horarioRetiradaKitValido, gerarPdfCartoesCesta, diaBrasiliaCesta, validadeQrCesta, novosFuncionariosCesta, pendentesCestaPorCliente, opcoesClientesCesta, clienteCestaSelecionado, type CartaoCesta } from "@/lib/cestaNatal";
-import { telefoneWhatsappCesta, type ResultadoEnvioCesta } from "@/lib/cestaWhatsapp";
+import { telefoneWhatsappCesta, intervaloCampanhaCestaSegundos, type ResultadoEnvioCesta } from "@/lib/cestaWhatsapp";
 import { enviarCartaoCesta } from "@/lib/cestaWhatsapp.functions";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
 import BuscaSelect from "@/components/BuscaSelect";
@@ -92,10 +92,17 @@ export default function CestaNatal() {
   }
   async function enviarLote() {
     pararEnvio.current = false; setEnviando(true); setOcupado(true);
+    let mensagem = 0;
     for (const l of lote) {
       if (pararEnvio.current) break;
+      // Each card is two messages: orientation (waited here) and the card (waited on the server).
+      const fim = Date.now() + intervaloCampanhaCestaSegundos(mensagem) * 1000;
+      while (!pararEnvio.current && Date.now() < fim) await new Promise(r => setTimeout(r, Math.min(1000, fim - Date.now())));
+      if (pararEnvio.current) break;
+      const esperaCartaoSegundos = intervaloCampanhaCestaSegundos(mensagem + 1);
+      mensagem += 2;
       let retorno: ResultadoEnvioCesta;
-      try { retorno = await enviarCartao({ data: { cartaoId: l.id } }); }
+      try { retorno = await enviarCartao({ data: { cartaoId: l.id, esperaCartaoSegundos } }); }
       catch (e) { retorno = { status: "incerto", mensagem: `${e instanceof Error ? e.message : "Não foi possível confirmar o envio."} Confira o WhatsApp antes de reenviar.` }; }
       setResultadosEnvio(anteriores => ({ ...anteriores, [l.id]: retorno }));
       if (retorno.status === "aceito") setSelecionados(anteriores => { const novos = new Set(anteriores); novos.delete(l.id); return novos; });
@@ -278,7 +285,7 @@ export default function CestaNatal() {
         <DialogContent className="max-w-xl">
           <DialogHeader><DialogTitle>Enviar cartões por WhatsApp</DialogTitle></DialogHeader>
           <p className="text-sm">{lote.length} cartão(ões) · {Object.keys(resultadosEnvio).length} processado(s)</p>
-          <p className="text-xs text-muted-foreground">Para reduzir o risco de bloqueio, cada mensagem aguarda um intervalo aleatório de 12 a 180 segundos. Mantenha esta janela aberta durante o lote.</p>
+          <p className="text-xs text-muted-foreground">Para reduzir o risco de bloqueio, as mensagens saem em grupos de 3, com 12 a 36 segundos entre elas e 10 segundos entre grupos; a cada 48 mensagens há uma pausa de 8 minutos. Mantenha esta janela aberta durante o lote.</p>
           <p className="text-xs text-muted-foreground">Cada envio manda primeiro a mensagem de orientação da campanha e depois o cartão em PDF.</p>
           <div className="max-h-80 space-y-3 overflow-y-auto">
             {lote.map(l => <div key={l.id} className="border-b pb-2"><p className="break-words font-medium">{funcMap.get(l.funcionario_id)?.nome ?? "—"}</p><p className="text-xs text-muted-foreground">Controle {l.controle} · {funcMap.get(l.funcionario_id)?.telefoneWhatsapp}</p>{resultadosEnvio[l.id] && <p className={`mt-1 text-sm ${resultadosEnvio[l.id]?.status === "falhou" ? "text-destructive" : "text-muted-foreground"}`}>{resultadosEnvio[l.id]?.mensagem}</p>}</div>)}

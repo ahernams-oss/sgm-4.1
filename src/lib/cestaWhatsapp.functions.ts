@@ -12,7 +12,7 @@ const sessaoCesta = createMiddleware({ type: "function" }).client(async ({ next 
 
 export const enviarCartaoCesta = createServerFn({ method: "POST" })
   .middleware([sessaoCesta, requireSupabaseAuth])
-  .inputValidator(input => z.object({ cartaoId: z.string().uuid() }).strict().parse(input))
+  .inputValidator(input => z.object({ cartaoId: z.string().uuid(), esperaCartaoSegundos: z.number().int().min(10).max(36) }).strict().parse(input))
   .handler(async ({ data, context }) => {
     let logo: string | null = null;
     try {
@@ -23,5 +23,5 @@ export const enviarCartaoCesta = createServerFn({ method: "POST" })
       }
     } catch { /* Branded text fallback; no card or pickup mutation. */ }
     const { enviarCartaoCestaServidor } = await import("./cestaWhatsapp.server");
-    return enviarCartaoCestaServidor(context.supabase, data.cartaoId, process.env["PLUGSEND_TOKEN"], logo);
+    return enviarCartaoCestaServidor(context.supabase, data.cartaoId, process.env["PLUGSEND_TOKEN"], logo, data.esperaCartaoSegundos);
   });

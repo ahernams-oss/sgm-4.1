@@ -36,7 +36,7 @@
 - Christmas-basket campaigns use their own 'campanhas' profile module in the menu, route, WhatsApp send and cestas_natal RLS/RPC, independent of 'funcionarios', so access is granted per profile.
 
 - Catalog types come from tiposSco in ScoContext and are shared by the listing, the budget-table filter and the labor catalog search; add a type in all three together so no screen hides items that already exist.
-- WhatsApp sends, except approved Emergency SS, use aguardarEnvioWhatsApp: DB-serialized random 12–180 s. Campaigns persist proximo_destinatario and process one recipient per invocation.
+- WhatsApp sends, except approved Emergency SS and the Christmas-card campaign, use aguardarEnvioWhatsApp: DB-serialized random 12–180 s. Christmas cards follow intervaloCampanhaCestaSegundos (groups of 3 at 12–36 s, 10 s between groups, 8 min every 48 messages; owner rule). Campaigns persist proximo_destinatario and process one recipient per invocation.
 - SS budget detail groups saved items through agruparItensPorTabela using unique catalog code/description matches; keep unidentified items visible and subtotal integer cents without changing stored totals or exports.
 - OS approval remarks use the exact director-role helper for read-only editing and omit the field from other users' saves; a database update trigger independently enforces the same role, preserving original SS approval transfers and preventing stale overwrites.
 - Requisitions use fabricantesParaRequisicao group links (unlinked: all). Material RPC blocks hold 100, show five, prefetch at page 19; normalized caches avoid duplicates. RPC normalizes once per row, skipping empty searches.

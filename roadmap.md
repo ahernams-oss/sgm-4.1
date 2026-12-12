@@ -1,4 +1,5 @@
 # Tarefas
+- [ ] Aplicar a todos os envios de WhatsApp um intervalo aleatório de 12 a 40 segundos, serializado no banco inclusive entre módulos; somente aprovação de SS Emergencial envia imediatamente. Cobrir texto, documentos, campanhas, avisos automáticos e setor crítico, com testes e sem envio real.
 - [x] Gráfico de quantidade por tipo de O.S. no fechamento PDF e resumo Excel, preservando filtros e valores; 10 testes passaram e PDFs de exemplo conferidos. Não testei com login.
 - [x] Comprovantes de pagamento: até três arquivos menores que 200 KB, formatos PDF/Excel/Word/imagem, armazenamento privado, validação e acesso pelo faturamento. 24 testes passaram; armazenamento e proteção conferidos; não testei com login nem envio real.
 - [x] Incluir horário de retirada nos cartões, geração, regeneração, WhatsApp e Excel, preservando validade diária e cartões antigos. 21 testes, tipos e PDF de exemplo conferidos; não testei com login nem envio real.

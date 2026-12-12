@@ -6,6 +6,7 @@ const Deno = __slot.Deno;
 // o comprador que finalizou a cotação e o solicitante da RCS via WhatsApp (PlugSend).
 
 import { createClient } from "@supabase/supabase-js";
+import { aguardarEnvioWhatsApp } from "@/lib/whatsappPacing";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -31,6 +32,7 @@ serve(async (req) => {
     const enviarWhatsApp = async (numero: string, mensagem: string) => {
       const alvo = numero.includes("@g.us") ? numero : numero.replace(/\D/g, "");
       if (!alvo) return false;
+      await aguardarEnvioWhatsApp(supabase);
       const r = await fetch("https://plugsend.uazapi.com/send/text", {
         method: "POST",
         headers: { "Content-Type": "application/json", token: plugsendToken },

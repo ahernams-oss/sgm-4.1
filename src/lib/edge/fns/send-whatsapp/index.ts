@@ -4,6 +4,7 @@ const serve = __slot.serve;
 const Deno = __slot.Deno;
 import { exigirAcesso, podeModulo, pode, MODULOS_MENSAGENS } from "@/lib/edge/permissao";
 import { emailsCadastrados, telefoneCadastrado, sanitizarHtmlEmail, MSG_DESTINO_NAO_CADASTRADO } from "@/lib/edge/fns/_shared/destinatarios";
+import { aguardarEnvioWhatsApp } from "@/lib/whatsappPacing";
 // Proxy compatível com a antiga API do send-whatsapp — encaminha para PlugSend (uazapi).
 // Mantido para não quebrar chamadas existentes de módulos que ainda invocam "send-whatsapp".
 
@@ -54,6 +55,7 @@ serve(async (req) => {
     const results: unknown[] = [];
 
     if (mensagem && mensagem.toString().trim()) {
+      await aguardarEnvioWhatsApp();
       const r = await fetch("https://plugsend.uazapi.com/send/text", {
         method: "POST",
         headers: { "Content-Type": "application/json", token },
@@ -65,6 +67,7 @@ serve(async (req) => {
     }
 
     if (documentUrl) {
+      await aguardarEnvioWhatsApp();
       const r = await fetch("https://plugsend.uazapi.com/send/media", {
         method: "POST",
         headers: { "Content-Type": "application/json", token },

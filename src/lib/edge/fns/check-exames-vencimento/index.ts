@@ -4,6 +4,7 @@ const serve = __slot.serve;
 const Deno = __slot.Deno;
 
 import { createClient } from "@supabase/supabase-js";
+import { aguardarEnvioWhatsApp } from "@/lib/whatsappPacing";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -75,6 +76,7 @@ serve(async (req) => {
         const telefoneLimpo = exame.funcionario_telefone.replace(/\D/g, '');
         if (telefoneLimpo.length >= 10) {
           try {
+            await aguardarEnvioWhatsApp(supabase);
             await fetch('https://plugsend.uazapi.com/send/text', {
               method: 'POST',
               headers: {

@@ -6,6 +6,7 @@ const Deno = __slot.Deno;
 import { createClient } from "@supabase/supabase-js";
 import { sendTemplateEmail } from "../_shared/transactional-email-templates/send-email.ts";
 import { enviarComLog } from "../_shared/transactional-email-templates/log-send.ts";
+import { aguardarEnvioWhatsApp } from "@/lib/whatsappPacing";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -56,6 +57,7 @@ serve(async (req) => {
         const tel = String(eq.telefone_responsavel_calibracao).replace(/\D/g, '');
         if (tel.length >= 10) {
           try {
+            await aguardarEnvioWhatsApp(supabase);
             await fetch('https://plugsend.uazapi.com/send/text', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', token: PLUGSEND_TOKEN },

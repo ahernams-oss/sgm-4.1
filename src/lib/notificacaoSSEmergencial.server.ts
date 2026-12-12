@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { setorDaSolicitacaoEhCritico } from "./notificacaoSSEmergencial";
+import { aguardarEnvioWhatsApp } from "./whatsappPacing";
 
 // Only called with the authenticated user's RLS-scoped client after authorization.
 export async function avisarSSEmergencial(db: SupabaseClient, solicitacaoId: string, token: string | undefined, motivo: "aprovacao" | "setor-critico" = "aprovacao") {
@@ -33,11 +34,13 @@ export async function avisarSSEmergencial(db: SupabaseClient, solicitacaoId: str
     `Setor: ${ss.setor_descricao || "—"}`,
     `Solicitante: ${ss.solicitante_nome || "—"}`,
     motivo === "setor-critico"
-      ? `Situação: ${ss.situacao || "Aguardando aprovação"} — aviso imediato por setor crítico`
+      ? `Situação: ${ss.situacao || "Aguardando aprovação"} — aviso por setor crítico`
       : "Prioridade: Emergencial — atendimento imediato",
     `Serviço: ${String(ss.descricao_servicos || "—").slice(0, 2500)}`,
     "— SGM Lasant",
   ].join("\n");
+  // Somente a aprovação emergencial é imediata; abertura em setor crítico entra na fila.
+  if (motivo !== "aprovacao") await aguardarEnvioWhatsApp(db);
   const response = await fetch("https://plugsend.uazapi.com/send/text", {
     method: "POST", headers: { "Content-Type": "application/json", token },
     body: JSON.stringify({ number: destino, text: mensagem, linkPreview: false }),

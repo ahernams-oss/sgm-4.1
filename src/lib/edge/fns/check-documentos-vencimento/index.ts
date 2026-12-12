@@ -5,6 +5,7 @@ const Deno = __slot.Deno;
 
 import { createClient } from "@supabase/supabase-js";
 import { exigirAcesso, podeModulo } from "@/lib/edge/permissao";
+import { aguardarEnvioWhatsApp } from "@/lib/whatsappPacing";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -86,6 +87,7 @@ serve(async (req) => {
         const telefoneLimpo = numero.replace(/\D/g, '');
         if (telefoneLimpo.length >= 10) {
           try {
+            await aguardarEnvioWhatsApp(supabase);
             await fetch(plugsendUrl, {
               method: 'POST',
               headers: {

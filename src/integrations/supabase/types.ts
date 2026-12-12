@@ -10144,6 +10144,10 @@ export type Database = {
       }
       registrar_retirada_cesta: { Args: { _codigo: string }; Returns: Json }
       req_header: { Args: { _name: string }; Returns: string }
+      sgm_aguardar_envio_whatsapp: {
+        Args: { _segundos: number }
+        Returns: undefined
+      }
       sgm_buscar_materiais_requisicao: {
         Args: { _busca?: string; _grupo?: string; _offset?: number }
         Returns: Json

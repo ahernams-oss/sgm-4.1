@@ -6,6 +6,7 @@ import { exigirAcesso, podeModulo, pode, MODULOS_MENSAGENS } from "@/lib/edge/pe
 import { emailsCadastrados, telefoneCadastrado, sanitizarHtmlEmail, MSG_DESTINO_NAO_CADASTRADO } from "@/lib/edge/fns/_shared/destinatarios";
 // deno-lint-ignore-file no-explicit-any
 import { corsHeaders } from '@/lib/edge/cors';
+import { aguardarEnvioWhatsApp } from '@/lib/whatsappPacing';
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -44,6 +45,7 @@ Deno.serve(async (req) => {
 
     // 1) Envia texto (se houver)
     if (mensagem && mensagem.trim()) {
+      await aguardarEnvioWhatsApp();
       const r = await fetch('https://plugsend.uazapi.com/send/text', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', token },
@@ -61,6 +63,7 @@ Deno.serve(async (req) => {
 
     // 2) Envia documento (se houver)
     if (documentUrl) {
+      await aguardarEnvioWhatsApp();
       const r = await fetch('https://plugsend.uazapi.com/send/media', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', token },

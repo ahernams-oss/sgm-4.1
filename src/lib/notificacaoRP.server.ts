@@ -1,5 +1,6 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { destinosRequisicao } from "./eventosRecrutamento";
+import { aguardarEnvioWhatsApp } from "./whatsappPacing";
 
 // Called only after caller authentication, or by the already-authenticated portal handler.
 export async function notificarRpServidor(db: SupabaseClient, requisicaoId: string, mensagem: string) {
@@ -39,6 +40,7 @@ export async function notificarRpServidor(db: SupabaseClient, requisicaoId: stri
   ])];
   for (const destino of destinos) {
     try {
+      await aguardarEnvioWhatsApp(db);
       const response = await fetch("https://plugsend.uazapi.com/send/text", {
         method: "POST", headers: { "Content-Type": "application/json", token },
         body: JSON.stringify({ number: destino, text: mensagem, linkPreview: false }),

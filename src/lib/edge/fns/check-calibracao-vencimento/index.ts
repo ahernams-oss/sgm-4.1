@@ -57,7 +57,7 @@ serve(async (req) => {
         const tel = String(eq.telefone_responsavel_calibracao).replace(/\D/g, '');
         if (tel.length >= 10) {
           try {
-            await aguardarEnvioWhatsApp(supabase);
+            await aguardarEnvioWhatsApp();
             await fetch('https://plugsend.uazapi.com/send/text', {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', token: PLUGSEND_TOKEN },

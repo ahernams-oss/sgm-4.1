@@ -40,7 +40,7 @@ export async function avisarSSEmergencial(db: SupabaseClient, solicitacaoId: str
     "— SGM Lasant",
   ].join("\n");
   // Somente a aprovação emergencial é imediata; abertura em setor crítico entra na fila.
-  if (motivo !== "aprovacao") await aguardarEnvioWhatsApp(db);
+  if (motivo !== "aprovacao") await aguardarEnvioWhatsApp();
   const response = await fetch("https://plugsend.uazapi.com/send/text", {
     method: "POST", headers: { "Content-Type": "application/json", token },
     body: JSON.stringify({ number: destino, text: mensagem, linkPreview: false }),

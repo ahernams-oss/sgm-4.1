@@ -35,7 +35,7 @@ serve(async () => {
       const num = p.numero ? `PS ${String(p.numero).padStart(2, "0")}-${ano}` : "Processo seletivo";
       const desde = new Date(p.ultimo_movimento_em as string).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" });
       const texto = `⚠️ *Processo seletivo sem movimento*\n\n${num}\nCargo: ${req?.cargo || "-"}\nUnidade: ${req?.unidade || "-"}\nÚltimo movimento: ${desde}\n\nO processo foi iniciado após a aprovação da requisição, mas não houve nenhum movimento há mais de ${HORAS_SEM_MOVIMENTO} horas. Por favor, verifiquem e deem andamento.`;
-      await aguardarEnvioWhatsApp(db);
+      await aguardarEnvioWhatsApp();
       const r = await fetch("https://plugsend.uazapi.com/send/text", {
         method: "POST", headers: { "Content-Type": "application/json", token },
         body: JSON.stringify({ number: grupo, text: texto, linkPreview: false }),

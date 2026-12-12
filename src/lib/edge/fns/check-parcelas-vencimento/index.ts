@@ -60,7 +60,7 @@ serve(async (req) => {
       const isGrupo = numero.includes("@g.us");
       const number = isGrupo ? numero : numero.replace(/\D/g, "");
       if (!number) return;
-      await aguardarEnvioWhatsApp(supabase);
+      await aguardarEnvioWhatsApp();
       await fetch("https://plugsend.uazapi.com/send/text", {
         method: "POST",
         headers: { "Content-Type": "application/json", token: plugsendToken },

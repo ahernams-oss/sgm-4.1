@@ -3,6 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { telefoneWhatsappCesta, MENSAGEM_CESTA_NATAL } from "@/lib/cestaWhatsapp";
 import { enviarCartaoCestaServidor } from "@/lib/cestaWhatsapp.server";
 
+vi.mock("@/lib/whatsappPacing", () => ({ aguardarEnvioWhatsApp: vi.fn(async () => {}) }));
 vi.mock("@/lib/cestaNatal", () => ({ formatarRetiradaKit: (data: string, hora: string) => `${data} ${hora}`, criarPdfCartoesCesta: vi.fn(async () => ({ output: () => "data:application/pdf;base64,JVBERi0=" })) }));
 afterEach(() => vi.unstubAllGlobals());
 

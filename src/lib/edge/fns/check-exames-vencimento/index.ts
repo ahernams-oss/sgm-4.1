@@ -76,7 +76,7 @@ serve(async (req) => {
         const telefoneLimpo = exame.funcionario_telefone.replace(/\D/g, '');
         if (telefoneLimpo.length >= 10) {
           try {
-            await aguardarEnvioWhatsApp(supabase);
+            await aguardarEnvioWhatsApp();
             await fetch('https://plugsend.uazapi.com/send/text', {
               method: 'POST',
               headers: {

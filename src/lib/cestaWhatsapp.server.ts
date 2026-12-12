@@ -6,7 +6,7 @@ import { aguardarEnvioWhatsApp } from "./whatsappPacing";
 /** Campaign announcement sent ahead of the card. Never blocks the card send. */
 async function enviarMensagemCesta(db: SupabaseClient, token: string, telefone: string): Promise<ResultadoEnvioCesta> {
   try {
-    await aguardarEnvioWhatsApp(db);
+    await aguardarEnvioWhatsApp();
     const response = await fetch("https://plugsend.uazapi.com/send/text", {
       method: "POST", headers: { "Content-Type": "application/json", token },
       body: JSON.stringify({ number: telefone, text: MENSAGEM_CESTA_NATAL, linkPreview: false }),
@@ -51,7 +51,7 @@ export async function enviarCartaoCestaServidor(db: SupabaseClient, cartaoId: st
   }], cartao.campanha, logo, true);
   const aviso = await enviarMensagemCesta(db, token, telefone);
   try {
-    await aguardarEnvioWhatsApp(db);
+    await aguardarEnvioWhatsApp();
     const response = await fetch("https://plugsend.uazapi.com/send/media", {
       method: "POST", headers: { "Content-Type": "application/json", token },
       body: JSON.stringify({ number: telefone, type: "document", file: pdf.output("datauristring"), docName: `cartao-${cartao.controle}.pdf`, caption: `${cartao.campanha} — ${funcionario.nome}\nSeu cartão para retirada da cesta de Natal. Controle ${cartao.controle}.` }),

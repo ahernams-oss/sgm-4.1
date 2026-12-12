@@ -60,7 +60,7 @@ serve(async (req) => {
     const enviarWhatsApp = async (telefone: string, mensagem: string) => {
       const telefoneLimpo = telefone.replace(/\D/g, '');
       if (!telefoneLimpo) return;
-      await aguardarEnvioWhatsApp(supabase);
+      await aguardarEnvioWhatsApp();
       await fetch('https://plugsend.uazapi.com/send/text', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', token: plugsendToken },

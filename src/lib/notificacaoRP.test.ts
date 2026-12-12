@@ -1,6 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { notificarRpServidor } from "./notificacaoRP.server";
 
+vi.mock("./whatsappPacing", () => ({ aguardarEnvioWhatsApp: vi.fn(async () => {}) }));
+
 function banco() {
   const linhas: Record<string, unknown> = {
     requisicoes: { solicitante_usuario_id: "usuario-original" },

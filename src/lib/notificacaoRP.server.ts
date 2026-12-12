@@ -40,7 +40,7 @@ export async function notificarRpServidor(db: SupabaseClient, requisicaoId: stri
   ])];
   for (const destino of destinos) {
     try {
-      await aguardarEnvioWhatsApp(db);
+      await aguardarEnvioWhatsApp();
       const response = await fetch("https://plugsend.uazapi.com/send/text", {
         method: "POST", headers: { "Content-Type": "application/json", token },
         body: JSON.stringify({ number: destino, text: mensagem, linkPreview: false }),

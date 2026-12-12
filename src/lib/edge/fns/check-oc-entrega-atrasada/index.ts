@@ -32,7 +32,7 @@ serve(async (req) => {
     const enviarWhatsApp = async (numero: string, mensagem: string) => {
       const alvo = numero.includes("@g.us") ? numero : numero.replace(/\D/g, "");
       if (!alvo) return false;
-      await aguardarEnvioWhatsApp(supabase);
+      await aguardarEnvioWhatsApp();
       const r = await fetch("https://plugsend.uazapi.com/send/text", {
         method: "POST",
         headers: { "Content-Type": "application/json", token: plugsendToken },

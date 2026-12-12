@@ -87,7 +87,7 @@ serve(async (req) => {
         const telefoneLimpo = numero.replace(/\D/g, '');
         if (telefoneLimpo.length >= 10) {
           try {
-            await aguardarEnvioWhatsApp(supabase);
+            await aguardarEnvioWhatsApp();
             await fetch(plugsendUrl, {
               method: 'POST',
               headers: {

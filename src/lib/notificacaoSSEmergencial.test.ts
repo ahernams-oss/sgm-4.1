@@ -1,8 +1,15 @@
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { entrouEmAprovacaoEmergencial, setorDaSolicitacaoEhCritico } from "./notificacaoSSEmergencial";
 import { avisarSSEmergencial } from "./notificacaoSSEmergencial.server";
+import { aguardarEnvioWhatsApp } from "./whatsappPacing";
 
+vi.mock("./whatsappPacing", async importOriginal => ({
+  ...await importOriginal<typeof import("./whatsappPacing")>(),
+  aguardarEnvioWhatsApp: vi.fn(async () => {}),
+}));
+
+beforeEach(() => vi.mocked(aguardarEnvioWhatsApp).mockClear());
 afterEach(() => vi.unstubAllGlobals());
 
 describe("aprovação emergencial", () => {
@@ -48,6 +55,7 @@ it("envia só para o JID de emergência do cliente vinculado, não para o grupo 
   vi.stubGlobal("fetch", enviar);
   expect(await avisarSSEmergencial(db, "ss-42", "segredo-teste")).toEqual({ success: true });
   expect(rpc).not.toHaveBeenCalled();
+  expect(aguardarEnvioWhatsApp).not.toHaveBeenCalled();
   expect(eq).toHaveBeenCalledWith("clientes", "id", "cliente-correto");
   const chamada = enviar.mock.calls[0] as unknown as [string, RequestInit] | undefined;
   expect(chamada).toBeDefined();
@@ -82,7 +90,8 @@ describe("abertura em setor crítico", () => {
     vi.stubGlobal("fetch", enviar);
     await avisarSSEmergencial(db, "ss-42", "teste", "setor-critico");
     expect(enviar).toHaveBeenCalledTimes(1);
-    expect(rpc).toHaveBeenCalledWith("sgm_aguardar_envio_whatsapp", { _segundos: expect.any(Number) });
+    expect(rpc).not.toHaveBeenCalled();
+    expect(aguardarEnvioWhatsApp).toHaveBeenCalledTimes(1);
     expect(eq).toHaveBeenCalledWith("clientes", "id", "cliente-correto");
     const chamada = enviar.mock.calls[0] as unknown as [string, RequestInit] | undefined;
     if (!chamada) throw new Error("Aviso não enviado");

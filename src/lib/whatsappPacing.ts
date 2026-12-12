@@ -27,15 +27,19 @@ function bancoServico(): SupabaseClient {
 }
 
 /**
- * O banco mantém uma fila comum a todos os módulos e instâncias. Não chamar para
- * a única exceção autorizada: aprovação de SS com prioridade Emergencial.
+ * A reserva no banco é rápida e comum a todos os módulos e instâncias. A espera
+ * ocorre aqui, sem pg_sleep. Somente a aprovação de SS Emergencial não chama isto.
  */
-export async function aguardarEnvioWhatsApp(db?: SupabaseClient): Promise<void> {
-  const { error } = await (db ?? bancoServico()).rpc("sgm_aguardar_envio_whatsapp", {
+export async function aguardarEnvioWhatsApp(): Promise<void> {
+  const { data, error } = await bancoServico().rpc("sgm_reservar_envio_whatsapp", {
     _segundos: intervaloEnvioWhatsAppSegundos(),
   });
   if (error) {
     console.error("Fila de WhatsApp indisponível:", error.message);
     throw new Error("Não foi possível aguardar o intervalo de segurança do WhatsApp.");
   }
+  const liberadoEm = Date.parse(data);
+  if (!Number.isFinite(liberadoEm)) throw new Error("A fila do WhatsApp retornou um horário inválido.");
+  const esperaMs = Math.max(0, liberadoEm - Date.now());
+  if (esperaMs > 0) await new Promise<void>(resolve => setTimeout(resolve, esperaMs));
 }

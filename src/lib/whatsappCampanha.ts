@@ -1,6 +1,6 @@
-export const DESTINATARIOS_POR_CHAMADA = 2;
+export const DESTINATARIOS_POR_CHAMADA = 1;
 
-/** Recorte pequeno para que duas esperas de até 40 s caibam em uma chamada. */
+/** Uma espera de até 180 s por chamada: duas esperas seguidas estourariam o tempo da função. */
 export function loteCampanhaWhatsApp(total: number, inicioAtual: number, tamanho = DESTINATARIOS_POR_CHAMADA) {
   const totalSeguro = Math.max(0, Math.floor(total));
   const inicio = Math.min(totalSeguro, Math.max(0, Math.floor(inicioAtual)));

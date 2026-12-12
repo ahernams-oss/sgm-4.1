@@ -183,7 +183,7 @@ export default function ComunicacaoWhatsappPage() {
     if (!podeEnviar) { toast.error("Você não possui permissão para esta ação."); return; }
     setEnviandoCampanha(c.id);
     const toastId = `send-${c.id}`;
-    toast.loading(`Enviando "${c.nome}" com intervalos de 12 a 40 segundos...`, { id: toastId });
+    toast.loading(`Enviando "${c.nome}" com intervalos de 12 a 180 segundos...`, { id: toastId });
     try {
       for (;;) {
         const { data, error } = await supabase.functions.invoke("process-whatsapp-campanhas", {

@@ -1,9 +1,9 @@
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export const INTERVALO_WHATSAPP_MIN_SEGUNDOS = 12;
-export const INTERVALO_WHATSAPP_MAX_SEGUNDOS = 40;
+export const INTERVALO_WHATSAPP_MAX_SEGUNDOS = 180;
 
-/** Um intervalo inteiro, aleatório e inclusivo entre 12 e 40 segundos. */
+/** Um intervalo inteiro, aleatório e inclusivo entre 12 e 180 segundos. */
 export function intervaloEnvioWhatsAppSegundos(aleatorio: () => number = Math.random): number {
   const fator = Math.min(1, Math.max(0, aleatorio()));
   return Math.min(

@@ -20,13 +20,13 @@ describe("intervalo global de WhatsApp", () => {
     expect(intervaloEnvioWhatsAppSegundos(() => 0)).toBe(12);
   });
 
-  it("usa no máximo 40 segundos", () => {
-    expect(intervaloEnvioWhatsAppSegundos(() => 0.999999)).toBe(40);
-    expect(intervaloEnvioWhatsAppSegundos(() => 1)).toBe(40);
+  it("usa no máximo 180 segundos", () => {
+    expect(intervaloEnvioWhatsAppSegundos(() => 0.999999)).toBe(180);
+    expect(intervaloEnvioWhatsAppSegundos(() => 1)).toBe(180);
   });
 
   it("varia dentro da faixa", () => {
-    expect(intervaloEnvioWhatsAppSegundos(() => 0.5)).toBe(26);
+    expect(intervaloEnvioWhatsAppSegundos(() => 0.5)).toBe(96);
   });
 
   it("reserva o intervalo na fila compartilhada do banco", async () => {
@@ -36,7 +36,7 @@ describe("intervalo global de WhatsApp", () => {
     expect(chamada).toBeDefined();
     const corpo = JSON.parse(String(chamada?.[1]?.body));
     expect(corpo._segundos).toBeGreaterThanOrEqual(12);
-    expect(corpo._segundos).toBeLessThanOrEqual(40);
+    expect(corpo._segundos).toBeLessThanOrEqual(180);
   });
 
   it("aguarda até o horário reservado", async () => {

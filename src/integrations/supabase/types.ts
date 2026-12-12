@@ -10144,6 +10144,10 @@ export type Database = {
       }
       registrar_retirada_cesta: { Args: { _codigo: string }; Returns: Json }
       req_header: { Args: { _name: string }; Returns: string }
+      sgm_buscar_materiais_requisicao: {
+        Args: { _busca?: string; _grupo?: string; _offset?: number }
+        Returns: Json
+      }
       sgm_cargo_acesso_total: { Args: { _nome: string }; Returns: boolean }
       sgm_cargo_bloqueia_administracao: {
         Args: { _chave: string; _nome: string }
@@ -10156,6 +10160,10 @@ export type Database = {
       }
       sgm_modulo_exige_perfil: { Args: { _chave: string }; Returns: boolean }
       sgm_normaliza_cargo: { Args: { _nome: string }; Returns: string }
+      sgm_normalizar_busca_material: {
+        Args: { _texto: string }
+        Returns: string
+      }
       sgm_tem_permissao: { Args: { _chave: string }; Returns: boolean }
       strip_anexo_base64: { Args: { _a: Json }; Returns: Json }
     }

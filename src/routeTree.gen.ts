@@ -19,6 +19,7 @@ import { Route as ObrasPrevisaoTempoRouteImport } from './routes/obras.previsao-
 import { Route as PmocOperacaoSmartRouteImport } from './routes/pmoc.operacao-smart'
 import { Route as RhCestaNatalRouteImport } from './routes/rh.cesta-natal'
 import { Route as ApiPublicEdgeNameRouteImport } from './routes/api/public/edge/$name'
+import { Route as ApiPublicRelatorioFeriasTokenRouteImport } from './routes/api/public/relatorio-ferias/$token'
 import { Route as ApiPublicZapiWebhookRouteImport } from './routes/api/public/zapi/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
 
@@ -75,6 +76,12 @@ const ApiPublicEdgeNameRoute = ApiPublicEdgeNameRouteImport.update({
   path: '/api/public/edge/$name',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicRelatorioFeriasTokenRoute =
+  ApiPublicRelatorioFeriasTokenRouteImport.update({
+    id: '/api/public/relatorio-ferias/$token',
+    path: '/api/public/relatorio-ferias/$token',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicZapiWebhookRoute = ApiPublicZapiWebhookRouteImport.update({
   id: '/api/public/zapi/webhook',
   path: '/api/public/zapi/webhook',
@@ -98,6 +105,7 @@ export interface FileRoutesByFullPath {
   '/pmoc/operacao-smart': typeof PmocOperacaoSmartRoute
   '/rh/cesta-natal': typeof RhCestaNatalRoute
   '/api/public/edge/$name': typeof ApiPublicEdgeNameRoute
+  '/api/public/relatorio-ferias/$token': typeof ApiPublicRelatorioFeriasTokenRoute
   '/api/public/zapi/webhook': typeof ApiPublicZapiWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
@@ -112,6 +120,7 @@ export interface FileRoutesByTo {
   '/pmoc/operacao-smart': typeof PmocOperacaoSmartRoute
   '/rh/cesta-natal': typeof RhCestaNatalRoute
   '/api/public/edge/$name': typeof ApiPublicEdgeNameRoute
+  '/api/public/relatorio-ferias/$token': typeof ApiPublicRelatorioFeriasTokenRoute
   '/api/public/zapi/webhook': typeof ApiPublicZapiWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
@@ -127,6 +136,7 @@ export interface FileRoutesById {
   '/pmoc/operacao-smart': typeof PmocOperacaoSmartRoute
   '/rh/cesta-natal': typeof RhCestaNatalRoute
   '/api/public/edge/$name': typeof ApiPublicEdgeNameRoute
+  '/api/public/relatorio-ferias/$token': typeof ApiPublicRelatorioFeriasTokenRoute
   '/api/public/zapi/webhook': typeof ApiPublicZapiWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
 }
@@ -143,6 +153,7 @@ export interface FileRouteTypes {
     | '/pmoc/operacao-smart'
     | '/rh/cesta-natal'
     | '/api/public/edge/$name'
+    | '/api/public/relatorio-ferias/$token'
     | '/api/public/zapi/webhook'
     | '/lovable/email/transactional/preview'
   fileRoutesByTo: FileRoutesByTo
@@ -157,6 +168,7 @@ export interface FileRouteTypes {
     | '/pmoc/operacao-smart'
     | '/rh/cesta-natal'
     | '/api/public/edge/$name'
+    | '/api/public/relatorio-ferias/$token'
     | '/api/public/zapi/webhook'
     | '/lovable/email/transactional/preview'
   id:
@@ -171,6 +183,7 @@ export interface FileRouteTypes {
     | '/pmoc/operacao-smart'
     | '/rh/cesta-natal'
     | '/api/public/edge/$name'
+    | '/api/public/relatorio-ferias/$token'
     | '/api/public/zapi/webhook'
     | '/lovable/email/transactional/preview'
   fileRoutesById: FileRoutesById
@@ -186,6 +199,7 @@ export interface RootRouteChildren {
   PmocOperacaoSmartRoute: typeof PmocOperacaoSmartRoute
   RhCestaNatalRoute: typeof RhCestaNatalRoute
   ApiPublicEdgeNameRoute: typeof ApiPublicEdgeNameRoute
+  ApiPublicRelatorioFeriasTokenRoute: typeof ApiPublicRelatorioFeriasTokenRoute
   ApiPublicZapiWebhookRoute: typeof ApiPublicZapiWebhookRoute
   LovableEmailTransactionalPreviewRoute: typeof LovableEmailTransactionalPreviewRoute
 }
@@ -262,6 +276,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiPublicEdgeNameRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/relatorio-ferias/$token': {
+      id: '/api/public/relatorio-ferias/$token'
+      path: '/api/public/relatorio-ferias/$token'
+      fullPath: '/api/public/relatorio-ferias/$token'
+      preLoaderRoute: typeof ApiPublicRelatorioFeriasTokenRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/zapi/webhook': {
       id: '/api/public/zapi/webhook'
       path: '/api/public/zapi/webhook'
@@ -290,6 +311,7 @@ const rootRouteChildren: RootRouteChildren = {
   PmocOperacaoSmartRoute: PmocOperacaoSmartRoute,
   RhCestaNatalRoute: RhCestaNatalRoute,
   ApiPublicEdgeNameRoute: ApiPublicEdgeNameRoute,
+  ApiPublicRelatorioFeriasTokenRoute: ApiPublicRelatorioFeriasTokenRoute,
   ApiPublicZapiWebhookRoute: ApiPublicZapiWebhookRoute,
   LovableEmailTransactionalPreviewRoute: LovableEmailTransactionalPreviewRoute,
 }

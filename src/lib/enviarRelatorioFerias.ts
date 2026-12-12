@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { expiraEmDoRelatorio, tokenDoRelatorio, urlDoRelatorio } from "@/lib/relatorioFeriasLink";
 import {
   gerarPdfFerias,
   gerarExcelFerias,
@@ -118,14 +119,17 @@ export async function montarDadosFerias(): Promise<{ rows: FeriasReportRow[]; es
   return { rows, escala };
 }
 
-const VALIDADE_LINK_S = 60 * 60 * 24 * 60; // 60 dias
-
-async function upload(path: string, blob: Blob) {
+async function upload(path: string, blob: Blob, motivo: string) {
   const { error } = await supabase.storage.from(BUCKET).upload(path, blob, { upsert: true });
   if (error) throw error;
-  const { data, error: signErr } = await supabase.storage.from(BUCKET).createSignedUrl(path, VALIDADE_LINK_S);
-  if (signErr || !data?.signedUrl) throw signErr || new Error("Falha ao gerar link do relatório.");
-  return data.signedUrl;
+  // O link é um endereço do próprio sistema, conferido a cada abertura e
+  // desativável a qualquer momento; não é uma assinatura de arquivo.
+  const token = tokenDoRelatorio();
+  const { error: linkErr } = await (supabase as any)
+    .from("relatorios_ferias_links")
+    .insert({ token, arquivo_path: path, motivo, expira_em: expiraEmDoRelatorio() });
+  if (linkErr) throw new Error("Falha ao gerar link do relatório.");
+  return urlDoRelatorio(window.location.origin, token);
 }
 
 /** Gera PDF + Excel, publica no storage e envia o e-mail ao RH. */
@@ -162,8 +166,8 @@ export async function enviarRelatorioFeriasAgora(
   const stamp = new Date().toISOString().replace(/[:.]/g, "-");
   const pasta = `mapa-ferias/${stamp}`;
   const [pdfUrl, xlsxUrl] = await Promise.all([
-    upload(`${pasta}/relatorio-mapa-ferias.pdf`, pdf),
-    upload(`${pasta}/relatorio-mapa-ferias.xlsx`, xlsx),
+    upload(`${pasta}/relatorio-mapa-ferias.pdf`, pdf, motivo),
+    upload(`${pasta}/relatorio-mapa-ferias.xlsx`, xlsx, motivo),
   ]);
 
   const resumo = {

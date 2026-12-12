@@ -9152,6 +9152,40 @@ export type Database = {
         }
         Relationships: []
       }
+      relatorios_ferias_links: {
+        Row: {
+          aberturas: number
+          arquivo_path: string
+          ativo: boolean
+          criado_em: string
+          expira_em: string
+          id: string
+          motivo: string | null
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          aberturas?: number
+          arquivo_path: string
+          ativo?: boolean
+          criado_em?: string
+          expira_em: string
+          id?: string
+          motivo?: string | null
+          token: string
+        }
+        Update: {
+          aberturas?: number
+          arquivo_path?: string
+          ativo?: boolean
+          criado_em?: string
+          expira_em?: string
+          id?: string
+          motivo?: string | null
+          token?: string
+        }
+        Relationships: []
+      }
       requisicoes: {
         Row: {
           aprovado_por: string | null

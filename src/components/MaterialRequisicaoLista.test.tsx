@@ -12,10 +12,10 @@ vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect()
 Element.prototype.scrollIntoView = vi.fn();
 
 describe("lista escalonada de materiais", () => {
-  it("mostra cinco, antecipa na página 9 e 19, reutiliza ao voltar e reinicia a pesquisa", async () => {
+  it("mostra cinco, antecipa na página 19 e 39, reutiliza ao voltar e reinicia a pesquisa", async () => {
     buscar.mockImplementation(async ({ data }: { data: { busca: string; offset: number } }) => ({
-      total: data.busca ? 3 : 150,
-      itens: Array.from({ length: data.busca ? 3 : 50 }, (_, i) => ({
+      total: data.busca ? 3 : 300,
+      itens: Array.from({ length: data.busca ? 3 : 100 }, (_, i) => ({
         id: String(data.offset + i), codigo: String(data.offset + i),
         descricao: data.busca ? `Pesquisa ${i}` : `Material ${data.offset + i}`,
         nomePratico: "", unidadeMedida: "UN", categoriaId: "", fabricanteId: "",
@@ -26,18 +26,18 @@ describe("lista escalonada de materiais", () => {
     await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(5));
     expect(buscar.mock.calls.map(c => c[0].data.offset)).toEqual([0]);
     const proxima = screen.getByRole("button", { name: "Próxima", exact: true });
-    for (let pagina = 2; pagina <= 9; pagina++) {
+    for (let pagina = 2; pagina <= 19; pagina++) {
       fireEvent.click(proxima);
-      await waitFor(() => expect(screen.getByText(`150 itens · página ${pagina} de 30`)).toBeTruthy());
+      await waitFor(() => expect(screen.getByText(`300 itens · página ${pagina} de 60`)).toBeTruthy());
     }
-    await waitFor(() => expect(buscar.mock.calls.map(c => c[0].data.offset)).toEqual([0, 50]));
-    await waitFor(() => expect(screen.getByText("100 itens carregados")).toBeTruthy());
-    for (let pagina = 10; pagina <= 19; pagina++) {
+    await waitFor(() => expect(buscar.mock.calls.map(c => c[0].data.offset)).toEqual([0, 100]));
+    await waitFor(() => expect(screen.getByText("200 itens carregados")).toBeTruthy());
+    for (let pagina = 20; pagina <= 39; pagina++) {
       fireEvent.click(proxima);
-      await waitFor(() => expect(screen.getByText(`150 itens · página ${pagina} de 30`)).toBeTruthy());
+      await waitFor(() => expect(screen.getByText(`300 itens · página ${pagina} de 60`)).toBeTruthy());
     }
-    await waitFor(() => expect(screen.getByText("150 itens carregados")).toBeTruthy());
-    expect(buscar.mock.calls.map(c => c[0].data.offset)).toEqual([0, 50, 100]);
+    await waitFor(() => expect(screen.getByText("300 itens carregados")).toBeTruthy());
+    expect(buscar.mock.calls.map(c => c[0].data.offset)).toEqual([0, 100, 200]);
     fireEvent.click(screen.getByRole("button", { name: "Anterior", exact: true }));
     expect(buscar).toHaveBeenCalledTimes(3);
     fireEvent.change(screen.getByPlaceholderText("Buscar material/serviço..."), { target: { value: "parafuso" } });

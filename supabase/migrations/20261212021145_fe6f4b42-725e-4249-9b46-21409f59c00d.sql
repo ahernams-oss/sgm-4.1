@@ -1,0 +1,1 @@
+DO $$ DECLARE definicao text; BEGIN definicao := pg_get_functiondef('public.sgm_buscar_materiais_requisicao(text,text,integer)'::regprocedure); IF strpos(definicao,'LIMIT 25 OFFSET') = 0 THEN RAISE EXCEPTION 'Limite atual diferente do esperado'; END IF; EXECUTE replace(definicao,'LIMIT 25 OFFSET','LIMIT 50 OFFSET'); END $$;

@@ -39,4 +39,4 @@
 - Christmas-card batch WhatsApp sends are paced by pausaEnvioCestaMs (10 s between cards, 90–150 s after every 5th) in the browser loop, interruptible by the stop control, to avoid WhatsApp spam blocks.
 - SS budget detail groups saved items through agruparItensPorTabela using unique catalog code/description matches; keep unidentified items visible and subtotal integer cents without changing stored totals or exports.
 - OS approval remarks use the exact director-role helper for read-only editing and omit the field from other users' saves; a database update trigger independently enforces the same role, preserving original SS approval transfers and preventing stale overwrites.
-- Requisitions use fabricantesParaRequisicao group links (unlinked: all). Material RPC pages hold 25, display five, prefetch at penultimate page; search caches and selected-ID details avoid full-catalog loading and stale selections.
+- Requisitions use fabricantesParaRequisicao group links (unlinked: all). Material RPC pages hold 50, display five, prefetch at penultimate page; search caches and selected-ID details avoid full-catalog loading and stale selections.

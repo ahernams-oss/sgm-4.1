@@ -32,6 +32,7 @@ interface Campanha {
   total_destinatarios: number;
   total_sucesso: number;
   total_erro: number;
+  proximo_destinatario: number;
   created_at: string;
 }
 
@@ -79,6 +80,7 @@ export default function ComunicacaoWhatsappPage() {
   const [form, setForm] = useState<Partial<Campanha>>(emptyForm());
   const [delId, setDelId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [enviandoCampanha, setEnviandoCampanha] = useState<string | null>(null);
 
   const [historicoOpen, setHistoricoOpen] = useState(false);
   const [envios, setEnvios] = useState<Envio[]>([]);
@@ -179,16 +181,28 @@ export default function ComunicacaoWhatsappPage() {
 
   const enviarAgora = async (c: Campanha) => {
     if (!podeEnviar) { toast.error("Você não possui permissão para esta ação."); return; }
-    toast.loading(`Enviando "${c.nome}"...`, { id: `send-${c.id}` });
-    const { data, error } = await supabase.functions.invoke("process-whatsapp-campanhas", {
-      body: { campanha_id: c.id },
-    });
-    if (error || !data?.success) {
-      toast.error(`Falha ao enviar: ${error?.message || data?.error || "erro desconhecido"}`, { id: `send-${c.id}` });
-      return;
+    setEnviandoCampanha(c.id);
+    const toastId = `send-${c.id}`;
+    toast.loading(`Enviando "${c.nome}" com intervalos de 12 a 40 segundos...`, { id: toastId });
+    try {
+      for (;;) {
+        const { data, error } = await supabase.functions.invoke("process-whatsapp-campanhas", {
+          body: { campanha_id: c.id },
+        });
+        if (error || !data?.success) {
+          toast.error(`Envio pausado: ${error?.message || data?.error || "erro desconhecido"}. Clique em enviar para continuar do último ponto salvo.`, { id: toastId });
+          return;
+        }
+        toast.loading(`"${c.nome}": ${data.processados} de ${data.destinatarios} processados.`, { id: toastId });
+        if (!data.pendente) {
+          toast.success(`Campanha concluída: ${data.sucesso} sucesso, ${data.erro} erro (de ${data.destinatarios})`, { id: toastId });
+          break;
+        }
+      }
+    } finally {
+      setEnviandoCampanha(null);
+      await load();
     }
-    toast.success(`Enviado: ${data.sucesso} sucesso, ${data.erro} erro (de ${data.destinatarios})`, { id: `send-${c.id}` });
-    await load();
   };
 
   const toggleAtivo = async (c: Campanha) => {
@@ -270,7 +284,9 @@ export default function ComunicacaoWhatsappPage() {
                   <TableCell className="text-sm">{fmtData(c.proximo_envio)}</TableCell>
                   <TableCell className="text-sm">{fmtData(c.ultimo_envio_em)}</TableCell>
                   <TableCell className="text-sm">
-                    {c.ultimo_envio_em ? (
+                    {c.proximo_destinatario > 0 ? (
+                      <span>{c.proximo_destinatario} de {c.total_destinatarios} processados — envio em andamento</span>
+                    ) : c.ultimo_envio_em ? (
                       <span><span className="text-emerald-600 font-medium">{c.total_sucesso}</span> / <span className="text-destructive font-medium">{c.total_erro}</span> de {c.total_destinatarios}</span>
                     ) : "—"}
                   </TableCell>
@@ -280,7 +296,7 @@ export default function ComunicacaoWhatsappPage() {
                     </Button>}
                   </TableCell>
                   <TableCell className="text-right space-x-1">
-                    {podeEnviar && <Button size="icon" variant="ghost" onClick={() => enviarAgora(c)} title="Enviar agora"><Send className="h-4 w-4 text-primary" /></Button>}
+                    {podeEnviar && <Button size="icon" variant="ghost" disabled={enviandoCampanha !== null} onClick={() => enviarAgora(c)} title={c.proximo_destinatario > 0 ? "Continuar envio" : "Enviar agora"}><Send className="h-4 w-4 text-primary" /></Button>}
                     <Button size="icon" variant="ghost" onClick={() => verHistorico(c)} title="Histórico"><Eye className="h-4 w-4" /></Button>
                     {podeEditar && <Button size="icon" variant="ghost" onClick={() => openEdit(c)}><Edit className="h-4 w-4" /></Button>}
                     {podeExcluir && <Button size="icon" variant="ghost" onClick={() => setDelId(c.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>}

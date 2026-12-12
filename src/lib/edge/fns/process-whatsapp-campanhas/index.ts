@@ -3,9 +3,10 @@ import { invocarFuncao } from "@/lib/edge/invocar";
 const __slot = createDenoSlot();
 const serve = __slot.serve;
 const Deno = __slot.Deno;
-import { exigirAcesso, podeModulo, pode } from "@/lib/edge/permissao";
+import { exigirAcesso, podeModulo } from "@/lib/edge/permissao";
 
 import { createClient } from "@supabase/supabase-js";
+import { loteCampanhaWhatsApp } from "@/lib/whatsappCampanha";
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -31,18 +32,22 @@ function calcularProximoEnvio(modo: string, recorrencia: string | null, dias: nu
 }
 
 async function enviarParaCampanha(supabase: any, campanha: any) {
-  const { data: funcionarios } = await supabase
+  const { data: funcionarios, error: erroFuncionarios } = await supabase
     .from('funcionarios')
     .select('id,nome,telefone_whatsapp,status')
-    .neq('status', 'Inativo');
+    .neq('status', 'Inativo')
+    .order('id');
+  if (erroFuncionarios) throw erroFuncionarios;
 
   const destinatarios = (funcionarios || []).filter((f: any) => {
     const t = (f.telefone_whatsapp || '').replace(/\D/g, '');
     return t.length >= 10;
   });
+  const lote = loteCampanhaWhatsApp(destinatarios.length, Number(campanha.proximo_destinatario) || 0);
+  let sucesso = lote.inicio === 0 ? 0 : Number(campanha.total_sucesso) || 0;
+  let erro = lote.inicio === 0 ? 0 : Number(campanha.total_erro) || 0;
 
-  let sucesso = 0, erro = 0;
-  for (const f of destinatarios) {
+  for (const f of destinatarios.slice(lote.inicio, lote.fim)) {
     try {
       const { data: json, error: waErr } = await invocarFuncao('send-whatsapp', {
         body: { telefone: f.telefone_whatsapp, mensagem: campanha.mensagem },
@@ -62,17 +67,28 @@ async function enviarParaCampanha(supabase: any, campanha: any) {
     }
   }
 
-  const proximo = calcularProximoEnvio(campanha.modo, campanha.recorrencia, campanha.dias_semana || [], campanha.hora_envio);
-  await supabase.from('whatsapp_campanhas').update({
-    ultimo_envio_em: new Date().toISOString(),
+  const agora = new Date().toISOString();
+  const proximo = lote.pendente
+    ? agora
+    : calcularProximoEnvio(campanha.modo, campanha.recorrencia, campanha.dias_semana || [], campanha.hora_envio);
+  const { error: erroAtualizacao } = await supabase.from('whatsapp_campanhas').update({
+    ultimo_envio_em: lote.pendente ? campanha.ultimo_envio_em : agora,
     total_destinatarios: destinatarios.length,
     total_sucesso: sucesso,
     total_erro: erro,
+    proximo_destinatario: lote.pendente ? lote.fim : 0,
     proximo_envio: proximo,
-    ativo: campanha.modo === 'recorrente' ? campanha.ativo : false,
+    ativo: lote.pendente ? true : campanha.modo === 'recorrente' ? campanha.ativo : false,
   }).eq('id', campanha.id);
+  if (erroAtualizacao) throw erroAtualizacao;
 
-  return { destinatarios: destinatarios.length, sucesso, erro };
+  return {
+    destinatarios: destinatarios.length,
+    sucesso,
+    erro,
+    processados: lote.processados,
+    pendente: lote.pendente,
+  };
 }
 
 serve(async (req) => {
@@ -92,7 +108,7 @@ serve(async (req) => {
       return new Response(JSON.stringify({ success: true, ...r }), { headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
     }
 
-    // Cron: roda todas devidas
+    // O agendador executa uma pequena parte; proximo_envio=agora mantém a continuação devida.
     const nowIso = new Date().toISOString();
     const { data: pendentes } = await supabase
       .from('whatsapp_campanhas')

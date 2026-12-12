@@ -9940,6 +9940,7 @@ export type Database = {
           mensagem: string
           modo: string
           nome: string
+          proximo_destinatario: number
           proximo_envio: string | null
           recorrencia: string | null
           total_destinatarios: number
@@ -9959,6 +9960,7 @@ export type Database = {
           mensagem: string
           modo?: string
           nome: string
+          proximo_destinatario?: number
           proximo_envio?: string | null
           recorrencia?: string | null
           total_destinatarios?: number
@@ -9977,6 +9979,7 @@ export type Database = {
           mensagem?: string
           modo?: string
           nome?: string
+          proximo_destinatario?: number
           proximo_envio?: string | null
           recorrencia?: string | null
           total_destinatarios?: number

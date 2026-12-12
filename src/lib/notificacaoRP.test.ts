@@ -8,7 +8,7 @@ function banco() {
     usuarios: { telefone: "(21) 97124-4891" },
   };
   const eq = vi.fn();
-  const db = { from: (tabela: string) => {
+  const db = { rpc: vi.fn(async () => ({ data: null, error: null })), from: (tabela: string) => {
     const cadeia = { select: () => cadeia, limit: () => cadeia, eq: (...args: unknown[]) => { eq(...args); return cadeia; }, maybeSingle: async () => ({ data: linhas[tabela], error: null }) };
     return cadeia;
   } };

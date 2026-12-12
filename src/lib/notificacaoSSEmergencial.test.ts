@@ -38,14 +38,16 @@ function banco(situacao = "Aprovada", prioridade = "Emergencial", jid = "1203631
       return { maybeSingle: async () => ({ data: dados[tabela as keyof typeof dados], error: null }) };
     },
   }) }));
-  return { db: { from } as unknown as SupabaseClient, eq };
+  const rpc = vi.fn(async () => ({ data: null, error: null }));
+  return { db: { from, rpc } as unknown as SupabaseClient, eq, rpc };
 }
 
 it("envia só para o JID de emergência do cliente vinculado, não para o grupo normal", async () => {
-  const { db, eq } = banco();
+  const { db, eq, rpc } = banco();
   const enviar = vi.fn(async () => Response.json({ success: true }));
   vi.stubGlobal("fetch", enviar);
   expect(await avisarSSEmergencial(db, "ss-42", "segredo-teste")).toEqual({ success: true });
+  expect(rpc).not.toHaveBeenCalled();
   expect(eq).toHaveBeenCalledWith("clientes", "id", "cliente-correto");
   const chamada = enviar.mock.calls[0] as unknown as [string, RequestInit] | undefined;
   expect(chamada).toBeDefined();
@@ -75,11 +77,12 @@ it("recusa do provedor não é tratada como envio confirmado", async () => {
 
 describe("abertura em setor crítico", () => {
   it.each(["", "Normal", "Urgente", "Emergencial"])("avisa sem aprovação e com prioridade '%s'", async prioridade => {
-    const { db, eq } = banco("Aguardando aprovação", prioridade);
+    const { db, eq, rpc } = banco("Aguardando aprovação", prioridade);
     const enviar = vi.fn(async () => Response.json({ success: true }));
     vi.stubGlobal("fetch", enviar);
     await avisarSSEmergencial(db, "ss-42", "teste", "setor-critico");
     expect(enviar).toHaveBeenCalledTimes(1);
+    expect(rpc).toHaveBeenCalledWith("sgm_aguardar_envio_whatsapp", { _segundos: expect.any(Number) });
     expect(eq).toHaveBeenCalledWith("clientes", "id", "cliente-correto");
     const chamada = enviar.mock.calls[0] as unknown as [string, RequestInit] | undefined;
     if (!chamada) throw new Error("Aviso não enviado");

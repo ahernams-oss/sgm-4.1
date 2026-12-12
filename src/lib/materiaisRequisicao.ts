@@ -17,3 +17,6 @@ export const materialDaConsulta = (m: z.infer<typeof materialRequisicaoSchema>):
 export function deveAnteciparMateriais(pagina: number, carregados: number, total: number) {
   return carregados < total && pagina >= Math.ceil(carregados / 5) - 1;
 }
+export function chaveBuscaMateriais(busca: string) {
+  return busca.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim().replace(/\s+/g, " ");
+}

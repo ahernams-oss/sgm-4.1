@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deveAnteciparMateriais } from "./materiaisRequisicao";
+import { chaveBuscaMateriais, deveAnteciparMateriais } from "./materiaisRequisicao";
 
 describe("antecipação de materiais em blocos de dez páginas", () => {
   it("não antecipa nas primeiras oito páginas", () => {
@@ -15,4 +15,9 @@ describe("antecipação de materiais em blocos de dez páginas", () => {
     expect(deveAnteciparMateriais(9, 43, 43)).toBe(false);
     expect(deveAnteciparMateriais(1, 75, 10384)).toBe(false);
   });
+});
+it("reutiliza buscas equivalentes sem alterar códigos ou termos", () => {
+  expect(chaveBuscaMateriais("  ÁÇO   INOX ")).toBe("aco inox");
+  expect(chaveBuscaMateriais("aco inox")).toBe(chaveBuscaMateriais("ÁÇO INOX"));
+  expect(chaveBuscaMateriais("07.08.02.002048")).toBe("07.08.02.002048");
 });

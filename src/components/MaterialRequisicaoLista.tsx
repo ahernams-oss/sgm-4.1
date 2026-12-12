@@ -3,7 +3,7 @@ import { useInfiniteQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
 import { Check } from "lucide-react";
 import { buscarMateriaisRequisicao } from "@/lib/materiaisRequisicao.functions";
-import { deveAnteciparMateriais, type MaterialRequisicao } from "@/lib/materiaisRequisicao";
+import { chaveBuscaMateriais, deveAnteciparMateriais, type MaterialRequisicao } from "@/lib/materiaisRequisicao";
 import { Command, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
@@ -16,23 +16,24 @@ export default function MaterialRequisicaoLista({ grupo, value, codigoComposto, 
   const [buscaAplicada, setBuscaAplicada] = useState("");
   const [pagina, setPagina] = useState(1);
   const buscar = useServerFn(buscarMateriaisRequisicao);
+  const buscaNormalizada = chaveBuscaMateriais(busca);
   useEffect(() => {
-    if (busca === buscaAplicada) return;
-    const timer = setTimeout(() => { setBuscaAplicada(busca); setPagina(1); }, 250);
+    if (buscaNormalizada === buscaAplicada) return;
+    const timer = setTimeout(() => { setBuscaAplicada(buscaNormalizada); setPagina(1); }, 250);
     return () => clearTimeout(timer);
-  }, [busca, buscaAplicada]);
+  }, [buscaNormalizada, buscaAplicada]);
   const query = useInfiniteQuery({
     queryKey: ["materiais-requisicao", grupo, buscaAplicada], initialPageParam: 0,
     queryFn: ({ pageParam }) => buscar({ data: { busca: buscaAplicada, grupo, offset: pageParam } }),
     getNextPageParam: (ultimo, paginas) => {
       const carregados = paginas.reduce((n, p) => n + p.itens.length, 0);
       return ultimo.itens.length && carregados < ultimo.total ? carregados : undefined;
-    }, staleTime: 5 * 60 * 1000,
+    }, staleTime: 5 * 60 * 1000, refetchOnWindowFocus: false,
   });
   const itens = query.data?.pages.flatMap(p => p.itens) ?? [];
   const total = query.data?.pages[0]?.total ?? 0;
   const totalPaginas = Math.max(1, Math.ceil(total / 5));
-  const pesquisando = busca !== buscaAplicada;
+  const pesquisando = buscaNormalizada !== buscaAplicada;
   useEffect(() => {
     if (!pesquisando && !query.isFetching && !query.isError && query.hasNextPage && deveAnteciparMateriais(pagina, itens.length, total)) {
       void query.fetchNextPage();

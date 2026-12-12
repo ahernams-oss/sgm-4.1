@@ -44,6 +44,9 @@ describe("lista escalonada de materiais", () => {
     await waitFor(() => expect(screen.getAllByRole("option")).toHaveLength(3));
     expect(buscar.mock.calls[3]?.[0].data).toEqual({ busca: "parafuso", grupo: "", offset: 0 });
     expect(screen.getByText("3 itens · página 1 de 1")).toBeTruthy();
+    fireEvent.change(screen.getByPlaceholderText("Buscar material/serviço..."), { target: { value: " PARÁFUSO  " } });
+    expect(screen.getAllByRole("option")).toHaveLength(3);
+    expect(buscar).toHaveBeenCalledTimes(4);
     client.clear();
   });
 });

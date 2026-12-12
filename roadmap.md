@@ -151,3 +151,5 @@ Limite desta correção: aprovação autenticada não testada; não testei com l
 
 Limite da verificação: fluxo autenticado de aceitar e salvar uma O.S. não testado, conforme a preferência do projeto de não testar com login.
 - [x] Criar Operação SMART PLM abaixo de Plano de Manutenção, com cartões, pesquisa, atividades atrasadas/pendentes, checklist e registro de execução no histórico existente; sete testes, tipos e build OK. Visual e fluxo conferidos com dados simulados em computador/celular; não testei com login nem gravei execução real.
+
+- [x] Carregar materiais da requisição em blocos de 25 com cinco itens por página e antecipação nas páginas 4, 9 etc.; oito testes passaram, blocos e pesquisa conferidos no catálogo real, visual com dados simulados em computador/celular. Não testei com login.

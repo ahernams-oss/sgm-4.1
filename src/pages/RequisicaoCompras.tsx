@@ -7,7 +7,11 @@ import { useRequisicaoCompras, RequisicaoCompras, StatusRequisicaoCompras, GrauU
 import { useCotacaoCompras } from "@/contexts/CotacaoComprasContext";
 import { usePedidoCompra } from "@/contexts/PedidoCompraContext";
 
-import { useMateriaisServicos } from "@/contexts/MateriaisServicosContext";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
+import MaterialRequisicaoLista from "@/components/MaterialRequisicaoLista";
+import type { MaterialRequisicao } from "@/lib/materiaisRequisicao";
+import { detalhesMateriaisRequisicao } from "@/lib/materiaisRequisicao.functions";
 import { useCategoriasCompras } from "@/contexts/CategoriasComprasContext";
 import { useFabricantes } from "@/contexts/FabricantesContext";
 import { fabricantesParaRequisicao } from "@/lib/fabricantesRequisicao";
@@ -30,7 +34,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
-import BuscaSelect, { filtrarOpcoesBusca } from "@/components/BuscaSelect";
+import BuscaSelect from "@/components/BuscaSelect";
 import { format } from "date-fns";
 import { useColumnOrder } from "@/hooks/useColumnOrder";
 import { SortableHeaderRow, SortableTableHead } from "@/components/SortableTableHead";
@@ -64,7 +68,8 @@ export default function RequisicaoComprasPage() {
   const { addCotacao, cotacoes } = useCotacaoCompras();
   const { pedidos } = usePedidoCompra();
 
-  const { materiais } = useMateriaisServicos();
+  const [materiaisSelecionados, setMateriaisSelecionados] = useState<MaterialRequisicao[]>([]);
+  const buscarDetalhesMateriais = useServerFn(detalhesMateriaisRequisicao);
   const { getCodigoCompleto, grupos: gruposMercadoria, subGrupos, classes } = useCategoriasCompras();
   const codigoComposto = (m: any) => {
     const cat = m?.categoriaId ? getCodigoCompleto(m.categoriaId) : "";
@@ -189,8 +194,14 @@ export default function RequisicaoComprasPage() {
   // Item form
   const [itemMaterialId, setItemMaterialId] = useState("");
   const [materialPopoverOpen, setMaterialPopoverOpen] = useState(false);
-  const [buscaMaterial, setBuscaMaterial] = useState("");
-  const [paginaMaterial, setPaginaMaterial] = useState(1);
+  const idsMateriais = useMemo(() => [...new Set(itens.map(i => i.materialId).filter(Boolean))].sort(), [itens]);
+  const detalhesMateriais = useQuery({
+    queryKey: ["materiais-requisicao-detalhes", idsMateriais],
+    enabled: dialogOpen && idsMateriais.length > 0,
+    queryFn: () => buscarDetalhesMateriais({ data: { ids: idsMateriais } }),
+    staleTime: 5 * 60 * 1000,
+  });
+  const materiais = useMemo(() => [...new Map([...(detalhesMateriais.data ?? []), ...materiaisSelecionados].map(m => [m.id, m])).values()], [detalhesMateriais.data, materiaisSelecionados]);
   const [itemDescricao, setItemDescricao] = useState("");
   const [itemEspec, setItemEspec] = useState("");
   const [itemObs, setItemObs] = useState("");
@@ -312,6 +323,9 @@ export default function RequisicaoComprasPage() {
   }, [itens, materiais]);
 
   const addItem = () => {
+    if (detalhesMateriais.isFetching || detalhesMateriais.isError) {
+      toast({ title: "Aguarde a recuperação dos materiais da requisição", variant: "destructive" }); return;
+    }
     if (!itemDescricao.trim()) { toast({ title: "Descrição do item é obrigatória", variant: "destructive" }); return; }
     if (!itemQtd || Number(itemQtd) <= 0) { toast({ title: "Quantidade deve ser maior que zero", variant: "destructive" }); return; }
     if (!itemMaterialId) { toast({ title: "Selecione um material/serviço cadastrado", description: "É necessário selecionar um item do catálogo para validar a categoria.", variant: "destructive" }); return; }
@@ -557,15 +571,16 @@ export default function RequisicaoComprasPage() {
     else await mod.gerarExcelEstoque(titulo, REL_COLS, relRows(), relFiltros());
   };
 
-  const handleMaterialSelect = (materialId: string) => {
-    setItemMaterialId(materialId);
+  const handleMaterialSelect = (mat: MaterialRequisicao) => {
+    setMateriaisSelecionados(prev => [...prev.filter(m => m.id !== mat.id), mat]);
+    setItemMaterialId(mat.id);
     setItemFabricanteId("");
-    const mat = materiais.find(m => m.id === materialId);
     if (mat) {
       setItemDescricao(mat.descricao);
       setItemUnidade(mat.unidadeMedida);
       if (mat.fabricanteId) {
-        const gid = grupoIdDoMaterial(materialId);
+        const classe = classes.find(c => c.id === mat.categoriaId);
+        const gid = subGrupos.find(s => s.id === classe?.subGrupoId)?.grupoId ?? "";
         const permitido = fabricantesParaRequisicao(fabricantes, vinculosFabricantes, gid)
           .some(f => f.id === mat.fabricanteId);
         setItemFabricanteId(permitido ? mat.fabricanteId : "");
@@ -916,7 +931,7 @@ export default function RequisicaoComprasPage() {
                   <div className="space-y-3">
                     <div>
                       <Label>Material/Serviço cadastrado</Label>
-                      <Popover open={materialPopoverOpen} onOpenChange={o => { setMaterialPopoverOpen(o); setBuscaMaterial(""); setPaginaMaterial(1); }}>
+                      <Popover open={materialPopoverOpen} onOpenChange={setMaterialPopoverOpen}>
                         <PopoverTrigger asChild>
                           <Button variant="outline" role="combobox" aria-expanded={materialPopoverOpen} className="w-full justify-between font-normal h-10">
                             {itemMaterialId
@@ -926,40 +941,13 @@ export default function RequisicaoComprasPage() {
                           </Button>
                         </PopoverTrigger>
                         <PopoverContent className="w-[min(400px,calc(100vw-2rem))] p-0" align="start">
-                          {(() => {
-                            const opcoes = filtrarOpcoesBusca(
-                              materiais
-                                .filter(m => !grupoTravado || (m.categoriaId && getCodigoCompleto(m.categoriaId).split(".")[0] === grupoTravado))
-                                .map(m => ({ id: m.id, descricao: `${codigoComposto(m)} - ${m.descricao}`, textoBusca: m.nomePratico || "" })),
-                              buscaMaterial,
-                            );
-                            const totalPaginas = Math.max(1, Math.ceil(opcoes.length / 10));
-                            const pagina = Math.min(paginaMaterial, totalPaginas);
-                            const visiveis = opcoes.slice((pagina - 1) * 10, pagina * 10);
-                            return (
-                              <Command shouldFilter={false}>
-                                <CommandInput placeholder="Buscar material/serviço..." value={buscaMaterial} onValueChange={v => { setBuscaMaterial(v); setPaginaMaterial(1); }} />
-                                <CommandList>
-                                  <CommandEmpty>Nenhum material encontrado.</CommandEmpty>
-                                  <CommandGroup>
-                                    {visiveis.map(o => (
-                                      <CommandItem key={o.id} value={o.id} onSelect={() => { handleMaterialSelect(o.id); setMaterialPopoverOpen(false); }}>
-                                        <Check className={cn("mr-2 h-4 w-4 shrink-0", itemMaterialId === o.id ? "opacity-100" : "opacity-0")} />
-                                        {o.descricao}
-                                      </CommandItem>
-                                    ))}
-                                  </CommandGroup>
-                                </CommandList>
-                                <div className="flex items-center justify-between gap-2 border-t border-border px-3 py-2 text-xs text-muted-foreground">
-                                  <span>{opcoes.length} itens · página {pagina} de {totalPaginas}</span>
-                                  <div className="flex gap-1">
-                                    <Button type="button" variant="outline" size="sm" className="h-7 px-2" disabled={pagina <= 1} onClick={() => setPaginaMaterial(pagina - 1)}>Anterior</Button>
-                                    <Button type="button" variant="outline" size="sm" className="h-7 px-2" disabled={pagina >= totalPaginas} onClick={() => setPaginaMaterial(pagina + 1)}>Próxima</Button>
-                                  </div>
-                                </div>
-                              </Command>
-                            );
-                          })()}
+                          {materialPopoverOpen && <MaterialRequisicaoLista
+                            key={grupoTravado}
+                            grupo={grupoTravado}
+                            value={itemMaterialId}
+                            codigoComposto={codigoComposto}
+                            onSelect={m => { handleMaterialSelect(m); setMaterialPopoverOpen(false); }}
+                          />}
                         </PopoverContent>
                       </Popover>
                     </div>

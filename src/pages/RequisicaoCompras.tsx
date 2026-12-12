@@ -10,6 +10,7 @@ import { usePedidoCompra } from "@/contexts/PedidoCompraContext";
 import { useMateriaisServicos } from "@/contexts/MateriaisServicosContext";
 import { useCategoriasCompras } from "@/contexts/CategoriasComprasContext";
 import { useFabricantes } from "@/contexts/FabricantesContext";
+import { fabricantesParaRequisicao } from "@/lib/fabricantesRequisicao";
 import { useClientes } from "@/contexts/ClientesContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -214,17 +215,16 @@ export default function RequisicaoComprasPage() {
   };
 
   const grupoIdMaterialItem = itemMaterialId ? grupoIdDoMaterial(itemMaterialId) : "";
-  const fabricantesDoGrupo = useMemo(() => {
-    if (!grupoIdMaterialItem) return [];
-    const ids = new Set(vinculosFabricantes.filter(v => v.grupo_id === grupoIdMaterialItem).map(v => v.fabricante_id));
-    return fabricantes.filter(f => ids.has(f.id));
-  }, [grupoIdMaterialItem, vinculosFabricantes, fabricantes]);
-  const opcoesFabricantes = useMemo(() => {
-    const doGrupo = new Set(fabricantesDoGrupo.map(f => f.id));
-    return [...fabricantes]
-      .sort((x, y) => Number(doGrupo.has(y.id)) - Number(doGrupo.has(x.id)) || x.nome.localeCompare(y.nome, "pt-BR"))
-      .map(f => ({ id: f.id, descricao: f.nome }));
-  }, [fabricantes, fabricantesDoGrupo]);
+  const opcoesFabricantes = useMemo(() =>
+    fabricantesParaRequisicao(fabricantes, vinculosFabricantes, grupoIdMaterialItem)
+      .map(f => ({ id: f.id, descricao: f.nome })),
+  [fabricantes, vinculosFabricantes, grupoIdMaterialItem]);
+
+  useEffect(() => {
+    if (itemFabricanteId && !opcoesFabricantes.some(f => f.id === itemFabricanteId)) {
+      setItemFabricanteId("");
+    }
+  }, [itemFabricanteId, opcoesFabricantes]);
 
   const clientesLista = useMemo(() => clientes.filter(c => c.tipo === "Cliente"), [clientes]);
 
@@ -559,13 +559,15 @@ export default function RequisicaoComprasPage() {
 
   const handleMaterialSelect = (materialId: string) => {
     setItemMaterialId(materialId);
+    setItemFabricanteId("");
     const mat = materiais.find(m => m.id === materialId);
     if (mat) {
       setItemDescricao(mat.descricao);
       setItemUnidade(mat.unidadeMedida);
       if (mat.fabricanteId) {
         const gid = grupoIdDoMaterial(materialId);
-        const permitido = vinculosFabricantes.some(v => v.grupo_id === gid && v.fabricante_id === mat.fabricanteId);
+        const permitido = fabricantesParaRequisicao(fabricantes, vinculosFabricantes, gid)
+          .some(f => f.id === mat.fabricanteId);
         setItemFabricanteId(permitido ? mat.fabricanteId : "");
       }
     }

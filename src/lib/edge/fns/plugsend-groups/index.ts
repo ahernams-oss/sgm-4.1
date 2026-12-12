@@ -2,7 +2,7 @@ import { createDenoSlot } from "@/lib/edge/deno-shim";
 const __slot = createDenoSlot();
 const serve = __slot.serve;
 const Deno = __slot.Deno;
-import { exigirAcesso, podeModulo, pode } from "@/lib/edge/permissao";
+import { exigirAcesso, podeModulo, temAcessoTotal } from "@/lib/edge/permissao";
 // deno-lint-ignore-file no-explicit-any
 import { corsHeaders } from '@/lib/edge/cors';
 import { falhaPlugsend } from '@/lib/plugsendFalha';
@@ -58,6 +58,24 @@ Deno.serve(async (req) => {
       return new Response(JSON.stringify({ success: false, error: 'action obrigatória' }), {
         status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
       });
+    }
+
+    // Ações sobre um grupo existente só valem para grupos vinculados a um
+    // cadastro do SGM (ex.: cliente). Grupos ainda não vinculados ficam só
+    // com quem tem acesso total, para que ninguém mexa em conversas alheias.
+    const ACOES_GRUPO = ['info', 'addParticipants', 'removeParticipants', 'promote', 'demote', 'updateName', 'leave'];
+    if (ACOES_GRUPO.includes(action)) {
+      const jid = String((payload as any).groupjid ?? '');
+      if (!/^[0-9-]{8,40}@g\.us$/.test(jid)) {
+        return new Response(JSON.stringify({ success: false, error: 'Grupo inválido.' }), {
+          status: 400, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
+      if (!temAcessoTotal(acesso.chamador) && !(await telefoneCadastrado(jid))) {
+        return new Response(JSON.stringify({ success: false, error: 'Este grupo não está vinculado a nenhum cadastro do SGM.' }), {
+          status: 403, headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+        });
+      }
     }
 
     let result: { ok: boolean; status: number; body: any };

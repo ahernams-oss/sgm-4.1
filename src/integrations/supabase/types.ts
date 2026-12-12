@@ -9990,6 +9990,28 @@ export type Database = {
         }
         Relationships: []
       }
+      whatsapp_controle_envio: {
+        Row: {
+          created_at: string
+          id: boolean
+          proximo_envio_em: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: boolean
+          proximo_envio_em?: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          id?: boolean
+          proximo_envio_em?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
       whatsapp_envios: {
         Row: {
           campanha_id: string | null
@@ -10147,10 +10169,6 @@ export type Database = {
       }
       registrar_retirada_cesta: { Args: { _codigo: string }; Returns: Json }
       req_header: { Args: { _name: string }; Returns: string }
-      sgm_aguardar_envio_whatsapp: {
-        Args: { _segundos: number }
-        Returns: undefined
-      }
       sgm_buscar_materiais_requisicao: {
         Args: { _busca?: string; _grupo?: string; _offset?: number }
         Returns: Json
@@ -10169,6 +10187,10 @@ export type Database = {
       sgm_normaliza_cargo: { Args: { _nome: string }; Returns: string }
       sgm_normalizar_busca_material: {
         Args: { _texto: string }
+        Returns: string
+      }
+      sgm_reservar_envio_whatsapp: {
+        Args: { _segundos: number }
         Returns: string
       }
       sgm_tem_permissao: { Args: { _chave: string }; Returns: boolean }

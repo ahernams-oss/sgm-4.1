@@ -18,6 +18,7 @@ import { useCategoriasServicos } from "@/contexts/CategoriasServicosContext";
 import { useServicos } from "@/contexts/ServicosContext";
 import { useClientes } from "@/contexts/ClientesContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { podeEditarRessalvaOs, ressalvaOsParaSalvar } from "@/lib/ressalvaAprovacaoOs";
 import { usePermissao } from "@/hooks/usePermissao";
 import { verificarSenhaUsuario } from "@/lib/verifySenha";
 import { useSco } from "@/contexts/ScoContext";
@@ -398,6 +399,8 @@ export default function OrdensServicoPage() {
   const { pedidos } = usePedidoCompra();
   const { requisicoes } = useRequisicaoCompras();
   const { cargos } = useCargos();
+  const nomeCargoRessalva = cargos.find(c => c.id === usuarioLogado?.cargoId)?.nome;
+  const podeEditarRessalva = podeEditarRessalvaOs(nomeCargoRessalva);
   const navigate = useNavigate();
 
   const clientesFiltrados = clientes.filter(c => c.tipo === "Cliente");
@@ -1084,7 +1087,7 @@ export default function OrdensServicoPage() {
       categoria,
       servico,
       descricao_servicos: descricaoServicos,
-      ressalva_aprovacao: ressalvaAprovacao,
+      ...ressalvaOsParaSalvar(nomeCargoRessalva, ressalvaAprovacao),
       descricao_conclusao: descricaoConclusao,
       materiais,
       materiais_estoque: materiaisEstoque,
@@ -2179,8 +2182,9 @@ export default function OrdensServicoPage() {
               }} />}
             </div>
             <div>
-              <Label>Ressalva da Aprovação</Label>
-              <Textarea rows={3} value={ressalvaAprovacao} onChange={e => setRessalvaAprovacao(e.target.value)} placeholder="Ressalvas para aprovação" />
+              <Label htmlFor="ressalva-aprovacao-os">Ressalva da Aprovação</Label>
+              <Textarea id="ressalva-aprovacao-os" rows={3} value={ressalvaAprovacao} readOnly={!podeEditarRessalva} onChange={e => { if (podeEditarRessalva) setRessalvaAprovacao(e.target.value); }} placeholder="Ressalvas para aprovação" aria-describedby={!podeEditarRessalva ? "ressalva-aprovacao-os-ajuda" : undefined} />
+              {!podeEditarRessalva && <p id="ressalva-aprovacao-os-ajuda" className="text-xs text-muted-foreground mt-1">Somente o Diretor Geral Lasant pode editar esta ressalva.</p>}
             </div>
             {(editingId && situacao === "Concluída") && (
               <div>

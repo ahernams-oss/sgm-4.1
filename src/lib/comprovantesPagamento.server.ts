@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { comprovanteNovoSchema, comprovantesSalvos, tipoComprovante, validarArquivosComprovantes, type ComprovanteNovo } from './comprovantesPagamento';
+import { arquivoEmBase64 } from './edge/fns/_shared/arquivo-base64.ts';
 export const BUCKET_COMPROVANTES = 'faturamento-comprovantes';
 export async function validarConteudoComprovante(entrada: ComprovanteNovo) {
   const arquivo = comprovanteNovoSchema.parse(entrada);
@@ -58,7 +59,7 @@ export async function comNovosComprovantes<T>(db: SupabaseClient, prefixo: strin
   }
 }
 
-/** Caller authorization is checked by the server function; read with the caller's RLS client before signing. */
+/** Caller authorization is checked by the server function; read with the caller's RLS client before downloading. */
 export async function obterLinkComprovante(db: SupabaseClient, admin: SupabaseClient, data: { clienteId: string; contratoId: string; faturamentoId: string; path: string }) {
   const { data: cliente, error } = await db.from('clientes').select('contratos').eq('id', data.clienteId).single();
   if (error || !cliente || !Array.isArray(cliente.contratos)) throw new Error('Cliente não disponível.');
@@ -66,7 +67,7 @@ export async function obterLinkComprovante(db: SupabaseClient, admin: SupabaseCl
   const faturamento = contrato && typeof contrato === 'object' && !Array.isArray(contrato) && Array.isArray(contrato.faturamentos) ? contrato.faturamentos.find((f: unknown) => f && typeof f === 'object' && !Array.isArray(f) && 'id' in f && f.id === data.faturamentoId) : null;
   const anexo = comprovantesSalvos(faturamento && typeof faturamento === 'object' && !Array.isArray(faturamento) ? faturamento.comprovantesPagamento : []).find(a => a.path === data.path);
   if (!anexo || !anexo.path.startsWith(`${data.clienteId}/${data.contratoId}/${data.faturamentoId}/`)) throw new Error('Comprovante não encontrado.');
-  const { data: link, error: linkError } = await admin.storage.from(BUCKET_COMPROVANTES).createSignedUrl(anexo.path, 60, { download: anexo.nome });
-  if (linkError || !link) throw new Error('Não foi possível baixar o comprovante.');
-  return { url: link.signedUrl };
+  const arquivo = await arquivoEmBase64(admin, BUCKET_COMPROVANTES, anexo.path);
+  if (!arquivo) throw new Error('Não foi possível baixar o comprovante.');
+  return { base64: arquivo.base64, nome: anexo.nome };
 }

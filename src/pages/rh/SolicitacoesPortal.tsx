@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { portalCall } from "@/lib/portalClient";
+import { abrirCopiaMemoria, urlDeBase64 } from "@/lib/arquivoPrivado";
 import { useAuth } from "@/contexts/AuthContext";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -119,8 +120,9 @@ export default function SolicitacoesPortalRH() {
 
   const baixarAnexo = async (id: string) => {
     try {
-      const { url } = await portalCall<{ url: string }>("admin-solicitacao-anexo-url", { id });
-      window.open(url, "_blank");
+      const { base64, nome } = await portalCall<{ base64?: string; nome?: string }>("admin-solicitacao-anexo-url", { id });
+      if (!base64) throw new Error("Anexo não disponível.");
+      abrirCopiaMemoria(urlDeBase64(base64, nome || "anexo"), nome || "anexo");
     } catch (e: any) {
       toast.error(e.message);
     }

@@ -5,6 +5,7 @@ const Deno = __slot.Deno;
 import { exigirAcesso, podeModulo, pode } from "@/lib/edge/permissao";
 import { createClient } from "@supabase/supabase-js";
 import { corsHeaders } from "@/lib/edge/cors";
+import { arquivoEmBase64 } from "../_shared/arquivo-base64.ts";
 
 const BASE = "https://api.brasilnfe.com.br/services/fiscal";
 
@@ -78,9 +79,9 @@ Deno.serve(async (req) => {
       await admin.from(tbl).update({ xml_url: storagePath }).eq("chave", String(chave));
     }
 
-    const { data, error } = await admin.storage.from("nfes-xml").createSignedUrl(storagePath!, 300);
-    if (error) return json({ ok: false, error: error.message }, 500);
-    return json({ ok: true, url: data.signedUrl, path: storagePath });
+    const arquivo = await arquivoEmBase64(admin, "nfes-xml", storagePath!);
+    if (!arquivo) return json({ ok: false, error: "XML não está mais disponível" }, 500);
+    return json({ ok: true, base64: arquivo.base64, path: storagePath });
   } catch (e) {
     return json({ ok: false, error: (e as Error).message }, 500);
   }

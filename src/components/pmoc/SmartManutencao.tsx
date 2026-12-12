@@ -7,7 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { gravarPmocSmart } from "@/lib/pmocSmart.functions";
 import { proximaSmart, validarFotoSmart, type SmartExecucao } from "@/lib/pmocSmart";
-import { fotoPmocSmartUrl } from "@/lib/pmocSmartFotos";
+import { fotoPmocSmartCopia } from "@/lib/pmocSmartFotos";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 
@@ -51,9 +51,15 @@ export default function SmartManutencao({ execucao, titulo, local, periodicidade
   }, [texto, editavel]);
   useEffect(() => {
     let ativa = true;
-    void Promise.all((registro.fotos || []).map(async (ref) => [ref, await fotoPmocSmartUrl(ref)] as const))
-      .then((pares) => { if (ativa) setUrls(Object.fromEntries(pares)); }).catch(() => { if (ativa) setErro("Não foi possível carregar uma foto."); });
-    return () => { ativa = false; };
+    const copias: string[] = [];
+    void Promise.all((registro.fotos || []).map(async (ref) => [ref, await fotoPmocSmartCopia(ref)] as const))
+      .then((pares) => {
+        copias.push(...pares.map(([, u]) => u));
+        if (!ativa) { copias.forEach((u) => URL.revokeObjectURL(u)); return; }
+        setUrls(Object.fromEntries(pares));
+      })
+      .catch(() => { if (ativa) setErro("Não foi possível carregar uma foto."); });
+    return () => { ativa = false; copias.forEach((u) => URL.revokeObjectURL(u)); };
   }, [registro.fotos]);
   useEffect(() => {
     const aviso = (event: BeforeUnloadEvent) => { if (sujo || ocupado || pendentes.length) { event.preventDefault(); event.returnValue = ""; } };

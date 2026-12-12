@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { abrirArquivoPrivado } from "@/lib/arquivoPrivado";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 import { Paperclip, Eye, Download, Trash2 } from "lucide-react";
@@ -8,10 +9,9 @@ import type { ContratoAnexo } from "@/contexts/ClientesContext";
 const BUCKET = "contratos-anexos";
 export const MAX_ANEXOS_CONTRATO = 10;
 
-async function urlAssinada(path: string, download?: string) {
-  const { data, error } = await supabase.storage.from(BUCKET).createSignedUrl(path, 600, download ? { download } : undefined);
-  if (error || !data) { toast.error("Não foi possível abrir o documento."); return null; }
-  return data.signedUrl;
+async function abrirAnexo(a: ContratoAnexo, baixar: boolean) {
+  const aberto = await abrirArquivoPrivado(BUCKET, a.path, a.nome, baixar);
+  if (!aberto) toast.error("Não foi possível abrir o documento.");
 }
 
 export default function ContratoAnexos({ value, onChange }: { value: ContratoAnexo[]; onChange: (v: ContratoAnexo[]) => void }) {
@@ -38,8 +38,7 @@ export default function ContratoAnexos({ value, onChange }: { value: ContratoAne
   };
 
   const abrir = async (a: ContratoAnexo, baixar = false) => {
-    const url = await urlAssinada(a.path, baixar ? a.nome : undefined);
-    if (url) window.open(url, "_blank");
+    await abrirAnexo(a, baixar);
   };
 
   const remover = async (a: ContratoAnexo) => {

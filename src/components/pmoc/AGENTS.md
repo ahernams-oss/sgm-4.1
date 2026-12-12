@@ -1,3 +1,3 @@
 - SMART maintenance mutations use authenticated server functions calling a user-scoped transactional RPC; progress and PMOC orders stay synchronized without early billing.
-- Store SMART photo references as private bucket/path strings and resolve signed URLs only when displaying or printing; never persist temporary signed URLs.
+- Store SMART photo references as private bucket/path strings and resolve them only when displaying or printing: on screen download with the user's session into an in-memory copy, in PDFs use a short-lived signed URL; never persist temporary URLs.
 - Queue autosave mutations and prevent finalization with unsaved observations or unfinished photo uploads so a failed save never appears successful.

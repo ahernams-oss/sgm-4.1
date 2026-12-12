@@ -6,6 +6,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ACCEPT_COMPROVANTES, validarArquivosComprovantes, type ComprovantePagamento } from '@/lib/comprovantesPagamento';
 import { linkComprovantePagamento } from '@/lib/pagamentoFaturamento.functions';
+import { abrirCopiaMemoria, urlDeBase64 } from '@/lib/arquivoPrivado';
 
 export function CampoComprovantesPagamento({ arquivos, onChange, existentes = 0, disabled = false }: { arquivos: File[]; onChange: (arquivos: File[]) => void; existentes?: number; disabled?: boolean }) {
   const id = useId();
@@ -31,8 +32,8 @@ export function ListaComprovantesPagamento({ anexos = [], clienteId, contratoId,
   const obterLink = useServerFn(linkComprovantePagamento);
   const download = useMutation({
     mutationFn: (path: string) => obterLink({ data: { clienteId, contratoId, faturamentoId, path } }),
-    onSuccess: ({ url }) => {
-      const a = document.createElement('a'); a.href = url; a.rel = 'noopener'; document.body.appendChild(a); a.click(); a.remove();
+    onSuccess: ({ base64, nome }) => {
+      abrirCopiaMemoria(urlDeBase64(base64, nome), nome, true);
     },
     onError: error => toast.error(error instanceof Error ? error.message : 'Não foi possível baixar o comprovante.'),
   });

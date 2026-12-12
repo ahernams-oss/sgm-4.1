@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { abrirArquivoPrivado } from "@/lib/arquivoPrivado";
 import { useClientes } from "@/contexts/ClientesContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -21,17 +21,6 @@ interface LinhaDoc {
   contratoNumero: string;
   contratoDescricao: string;
   anexo: ContratoAnexo;
-}
-
-async function urlAssinada(path: string, download?: string) {
-  const { data, error } = await supabase.storage
-    .from(BUCKET)
-    .createSignedUrl(path, 600, download ? { download } : undefined);
-  if (error || !data) {
-    toast.error("Não foi possível abrir o documento.");
-    return null;
-  }
-  return data.signedUrl;
 }
 
 function normalizar(s: string) {
@@ -118,8 +107,8 @@ export default function DocumentosContratos() {
   const temFiltro = !!busca || clienteFiltro !== "todos" || tipoFiltro !== "todos";
 
   const abrir = async (l: LinhaDoc, baixar = false) => {
-    const url = await urlAssinada(l.anexo.path, baixar ? l.anexo.nome : undefined);
-    if (url) window.open(url, "_blank");
+    const aberto = await abrirArquivoPrivado(BUCKET, l.anexo.path, l.anexo.nome, baixar);
+    if (!aberto) toast.error("Não foi possível abrir o documento.");
   };
 
   return (

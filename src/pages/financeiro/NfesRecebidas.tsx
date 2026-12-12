@@ -1,4 +1,5 @@
 import { useEffect, useState, useMemo, useRef } from "react";
+import { blobDeBase64, textoDeBase64 } from "@/lib/arquivoPrivado";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -280,21 +281,21 @@ export default function NfesRecebidas() {
     await load(); await loadNfse();
   };
 
-  const obterUrlXml = async (n: any, t: "nfe" | "nfse") => {
+  const obterXmlBase64 = async (n: any, t: "nfe" | "nfse") => {
     const { data, error } = await supabase.functions.invoke("nfe-xml-url", {
       body: { path: n.xml_url || undefined, chave: n.chave, tabela: t },
     });
     if (error) throw error;
     const r: any = data;
     if (!r?.ok) throw new Error(r?.error || "Falha ao obter XML");
-    return r.url as string;
+    if (!r.base64) throw new Error("XML não está mais disponível");
+    return r.base64 as string;
   };
 
   const baixarXml = async (n: Nfe | Nfse, t: "nfe" | "nfse" = "nfe") => {
     try {
-      const url = await obterUrlXml(n, t);
-      const resp = await fetch(url);
-      const blob = await resp.blob();
+      const base64 = await obterXmlBase64(n, t);
+      const blob = blobDeBase64(base64, `${n.chave}.xml`);
       const a = document.createElement("a");
       a.href = URL.createObjectURL(blob);
       a.download = `${n.chave}.xml`;
@@ -312,9 +313,8 @@ export default function NfesRecebidas() {
     setDocSel(n); setDocTipo(t); setVerOpen(true); setXmlTexto("");
     setXmlLoading(true);
     try {
-      const url = await obterUrlXml(n, t);
-      const resp = await fetch(url);
-      setXmlTexto(await resp.text());
+      const base64 = await obterXmlBase64(n, t);
+      setXmlTexto(textoDeBase64(base64));
     } catch (e: any) {
       toast.error(e.message || "Erro ao carregar XML");
     } finally {

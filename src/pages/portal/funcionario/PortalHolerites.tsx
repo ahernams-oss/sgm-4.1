@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import PortalLayout from "@/components/portal/PortalLayout";
 import { portalCall } from "@/lib/portalClient";
+import { urlDeBase64 } from "@/lib/arquivoPrivado";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -27,10 +28,9 @@ export default function PortalHolerites() {
   }, []);
 
   const blobDoHolerite = async (id: string) => {
-    const { url } = await portalCall<{ url: string }>("download-holerite", { id });
-    const resp = await fetch(url);
-    if (!resp.ok) throw new Error("Não foi possível obter o arquivo.");
-    return URL.createObjectURL(await resp.blob());
+    const { base64 } = await portalCall<{ base64?: string }>("download-holerite", { id });
+    if (!base64) throw new Error("Não foi possível obter o arquivo.");
+    return urlDeBase64(base64, "holerite.pdf");
   };
 
   const exigirAssinatura = (h: H) => {

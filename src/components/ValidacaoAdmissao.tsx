@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback } from "react";
 import JSZip from "jszip";
 import { portalCall } from "@/lib/portalClient";
+import { blobDeBase64 } from "@/lib/arquivoPrivado";
 import { deliverFile, baixarUrlComoArquivo, baixarDataUrlComoArquivo, nomeSeguroArquivo } from "@/lib/downloadArquivo";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -137,11 +138,9 @@ export default function ValidacaoAdmissao({ candidato, onExameChange, onDadosBan
 
 
   const buscarDocumento = async (id: string) => {
-    const { url, nome } = await portalCall<{ url: string; nome?: string }>("admin-cand-doc-url", { id });
-    if (!url) throw new Error("URL do documento não foi gerada.");
-    const res = await fetch(url);
-    if (!res.ok) throw new Error("Não foi possível carregar o documento.");
-    return { blob: await res.blob(), nome };
+    const { base64, nome } = await portalCall<{ base64?: string; nome?: string }>("admin-cand-doc-url", { id });
+    if (!base64) throw new Error("Documento não disponível.");
+    return { blob: blobDeBase64(base64, nome || "documento"), nome };
   };
 
   const abrirDoc = async (id: string) => {
@@ -190,10 +189,9 @@ export default function ValidacaoAdmissao({ candidato, onExameChange, onDadosBan
       for (let i = 0; i < docs.length; i++) {
         const d = docs[i];
         try {
-          const { url, nome } = await portalCall<{ url: string; nome?: string }>("admin-cand-doc-url", { id: d.id });
-          const res = await fetch(url);
-          if (!res.ok) throw new Error("fetch falhou");
-          const blob = await res.blob();
+          const { base64, nome } = await portalCall<{ base64?: string; nome?: string }>("admin-cand-doc-url", { id: d.id });
+          if (!base64) throw new Error("Documento não disponível.");
+          const blob = blobDeBase64(base64, nome || d.nome_arquivo || "documento");
           const base = (nome || d.nome_arquivo || `doc-${i + 1}`).replace(/[\\/:*?"<>|]/g, "_");
           const tipo = (d.tipo_documento || "Outros").replace(/[\\/:*?"<>|]/g, "_");
           let nomeFinal = `${tipo}/${base}`;

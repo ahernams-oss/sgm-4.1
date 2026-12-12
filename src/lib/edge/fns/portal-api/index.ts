@@ -7,6 +7,7 @@ import * as bcrypt from "@/lib/edge/bcrypt";
 import { create, verify, getNumericDate } from "@/lib/edge/djwt";
 import { exigirAcesso, pode, podeModulo } from "@/lib/edge/permissao";
 import { MSG_SENHA_VAZADA, senhaVazada } from "../_shared/senha-vazada.ts";
+import { arquivoEmBase64 } from "../_shared/arquivo-base64.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -255,8 +256,9 @@ Deno.serve(async (req) => {
       const id = String(body.id || "");
       const { data: d } = await sb.from("portal_documentos_candidato").select("storage_path,nome_arquivo").eq("id", id).maybeSingle();
       if (!d) return json({ error: "Documento não encontrado." }, 404);
-      const { data: u } = await sb.storage.from("portal-candidato-docs").createSignedUrl(d.storage_path, 300);
-      return json({ url: u?.signedUrl, nome: d.nome_arquivo });
+      const arquivo = await arquivoEmBase64(sb, "portal-candidato-docs", d.storage_path);
+      if (!arquivo) return json({ error: "Documento não disponível." }, 404);
+      return json({ base64: arquivo.base64, nome: d.nome_arquivo });
     }
     if (action === "admin-cand-doc-status") {
       const id = String(body.id || "");
@@ -391,8 +393,9 @@ Deno.serve(async (req) => {
       const id = String(body.id || "");
       const { data: s } = await sb.from("portal_solicitacoes_rh").select("anexo_path,anexo_nome").eq("id", id).maybeSingle();
       if (!s?.anexo_path) return json({ error: "Anexo não disponível." }, 404);
-      const { data: u } = await sb.storage.from("funcionarios-anexos").createSignedUrl(s.anexo_path, 300);
-      return json({ url: u?.signedUrl, nome: s.anexo_nome });
+      const arquivo = await arquivoEmBase64(sb, "funcionarios-anexos", s.anexo_path);
+      if (!arquivo) return json({ error: "Anexo não disponível." }, 404);
+      return json({ base64: arquivo.base64, nome: s.anexo_nome });
     }
 
     const cred = await requireAuth(req);
@@ -505,10 +508,11 @@ Deno.serve(async (req) => {
       const id = String(body.id || "");
       const { data: h } = await sb.from("portal_holerites").select("*").eq("id", id).eq("funcionario_id", cred.funcionario_id).maybeSingle();
       if (!h) return json({ error: "Não encontrado." }, 404);
-      const { data: url } = await sb.storage.from("portal-holerites").createSignedUrl(h.arquivo_path, 60);
+      const arquivo = await arquivoEmBase64(sb, "portal-holerites", h.arquivo_path);
+      if (!arquivo) return json({ error: "Holerite não disponível." }, 404);
       await sb.from("portal_holerites").update({ visualizado_em: new Date().toISOString() }).eq("id", id);
       await log(cred.cpf, cred.id, "download-holerite", true, { id }, req);
-      return json({ url: url?.signedUrl });
+      return json({ base64: arquivo.base64 });
     }
     if (action === "func-documentos") {
       if (cred.tipo_acesso !== "funcionario") return json({ error: "Acesso negado." }, 403);
@@ -748,8 +752,9 @@ Deno.serve(async (req) => {
       const { data: s } = await sb.from("portal_solicitacoes_rh").select("anexo_path,anexo_nome,funcionario_id")
         .eq("id", id).maybeSingle();
       if (!s || s.funcionario_id !== cred.funcionario_id || !s.anexo_path) return json({ error: "Anexo não disponível." }, 404);
-      const { data: u } = await sb.storage.from("funcionarios-anexos").createSignedUrl(s.anexo_path, 300);
-      return json({ url: u?.signedUrl, nome: s.anexo_nome });
+      const arquivo = await arquivoEmBase64(sb, "funcionarios-anexos", s.anexo_path);
+      if (!arquivo) return json({ error: "Anexo não disponível." }, 404);
+      return json({ base64: arquivo.base64, nome: s.anexo_nome });
     }
 
     // ---- AVISOS ----

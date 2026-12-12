@@ -13,6 +13,11 @@ import {
 const TIMEOUT_MS = 10 * 60 * 1000; // 10 minutos de inatividade
 const AVISO_MS = 30 * 1000; // aviso nos últimos 30 segundos
 
+// Regra desativada por pedido do dono do sistema (12/12/2026) para permitir o
+// envio dos cartões de Natal sem interrupção. Para voltar com a regra, mude
+// para true.
+const REGRA_DESLOGAR_POR_INATIVIDADE = false;
+
 const EVENTOS = [
   "mousemove",
   "mousedown",
@@ -41,7 +46,7 @@ const InatividadeMonitor = () => {
   }, []);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || !REGRA_DESLOGAR_POR_INATIVIDADE) return;
 
     registrarAtividade();
     EVENTOS.forEach((ev) =>
@@ -64,7 +69,7 @@ const InatividadeMonitor = () => {
     };
   }, [isAuthenticated, logout, registrarAtividade]);
 
-  if (!isAuthenticated) return null;
+  if (!isAuthenticated || !REGRA_DESLOGAR_POR_INATIVIDADE) return null;
 
   const mostrarAviso = restante <= AVISO_MS && restante > 0;
 

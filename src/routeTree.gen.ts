@@ -18,6 +18,7 @@ import { Route as EngenhariaPainelSmartSsosRouteImport } from './routes/engenhar
 import { Route as ObrasPrevisaoTempoRouteImport } from './routes/obras.previsao-tempo'
 import { Route as PmocOperacaoSmartRouteImport } from './routes/pmoc.operacao-smart'
 import { Route as RhCestaNatalRouteImport } from './routes/rh.cesta-natal'
+import { Route as PortalFuncionarioCampanhaRouteImport } from './routes/portal.funcionario.campanha'
 import { Route as ApiPublicEdgeNameRouteImport } from './routes/api/public/edge/$name'
 import { Route as ApiPublicRelatorioFeriasTokenRouteImport } from './routes/api/public/relatorio-ferias/$token'
 import { Route as ApiPublicZapiWebhookRouteImport } from './routes/api/public/zapi/webhook'
@@ -71,6 +72,12 @@ const RhCestaNatalRoute = RhCestaNatalRouteImport.update({
   path: '/rh/cesta-natal',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PortalFuncionarioCampanhaRoute =
+  PortalFuncionarioCampanhaRouteImport.update({
+    id: '/portal/funcionario/campanha',
+    path: '/portal/funcionario/campanha',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const ApiPublicEdgeNameRoute = ApiPublicEdgeNameRouteImport.update({
   id: '/api/public/edge/$name',
   path: '/api/public/edge/$name',
@@ -104,6 +111,7 @@ export interface FileRoutesByFullPath {
   '/obras/previsao-tempo': typeof ObrasPrevisaoTempoRoute
   '/pmoc/operacao-smart': typeof PmocOperacaoSmartRoute
   '/rh/cesta-natal': typeof RhCestaNatalRoute
+  '/portal/funcionario/campanha': typeof PortalFuncionarioCampanhaRoute
   '/api/public/edge/$name': typeof ApiPublicEdgeNameRoute
   '/api/public/relatorio-ferias/$token': typeof ApiPublicRelatorioFeriasTokenRoute
   '/api/public/zapi/webhook': typeof ApiPublicZapiWebhookRoute
@@ -119,6 +127,7 @@ export interface FileRoutesByTo {
   '/obras/previsao-tempo': typeof ObrasPrevisaoTempoRoute
   '/pmoc/operacao-smart': typeof PmocOperacaoSmartRoute
   '/rh/cesta-natal': typeof RhCestaNatalRoute
+  '/portal/funcionario/campanha': typeof PortalFuncionarioCampanhaRoute
   '/api/public/edge/$name': typeof ApiPublicEdgeNameRoute
   '/api/public/relatorio-ferias/$token': typeof ApiPublicRelatorioFeriasTokenRoute
   '/api/public/zapi/webhook': typeof ApiPublicZapiWebhookRoute
@@ -135,6 +144,7 @@ export interface FileRoutesById {
   '/obras/previsao-tempo': typeof ObrasPrevisaoTempoRoute
   '/pmoc/operacao-smart': typeof PmocOperacaoSmartRoute
   '/rh/cesta-natal': typeof RhCestaNatalRoute
+  '/portal/funcionario/campanha': typeof PortalFuncionarioCampanhaRoute
   '/api/public/edge/$name': typeof ApiPublicEdgeNameRoute
   '/api/public/relatorio-ferias/$token': typeof ApiPublicRelatorioFeriasTokenRoute
   '/api/public/zapi/webhook': typeof ApiPublicZapiWebhookRoute
@@ -152,6 +162,7 @@ export interface FileRouteTypes {
     | '/obras/previsao-tempo'
     | '/pmoc/operacao-smart'
     | '/rh/cesta-natal'
+    | '/portal/funcionario/campanha'
     | '/api/public/edge/$name'
     | '/api/public/relatorio-ferias/$token'
     | '/api/public/zapi/webhook'
@@ -167,6 +178,7 @@ export interface FileRouteTypes {
     | '/obras/previsao-tempo'
     | '/pmoc/operacao-smart'
     | '/rh/cesta-natal'
+    | '/portal/funcionario/campanha'
     | '/api/public/edge/$name'
     | '/api/public/relatorio-ferias/$token'
     | '/api/public/zapi/webhook'
@@ -182,6 +194,7 @@ export interface FileRouteTypes {
     | '/obras/previsao-tempo'
     | '/pmoc/operacao-smart'
     | '/rh/cesta-natal'
+    | '/portal/funcionario/campanha'
     | '/api/public/edge/$name'
     | '/api/public/relatorio-ferias/$token'
     | '/api/public/zapi/webhook'
@@ -198,6 +211,7 @@ export interface RootRouteChildren {
   ObrasPrevisaoTempoRoute: typeof ObrasPrevisaoTempoRoute
   PmocOperacaoSmartRoute: typeof PmocOperacaoSmartRoute
   RhCestaNatalRoute: typeof RhCestaNatalRoute
+  PortalFuncionarioCampanhaRoute: typeof PortalFuncionarioCampanhaRoute
   ApiPublicEdgeNameRoute: typeof ApiPublicEdgeNameRoute
   ApiPublicRelatorioFeriasTokenRoute: typeof ApiPublicRelatorioFeriasTokenRoute
   ApiPublicZapiWebhookRoute: typeof ApiPublicZapiWebhookRoute
@@ -269,6 +283,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RhCestaNatalRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/portal/funcionario/campanha': {
+      id: '/portal/funcionario/campanha'
+      path: '/portal/funcionario/campanha'
+      fullPath: '/portal/funcionario/campanha'
+      preLoaderRoute: typeof PortalFuncionarioCampanhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/api/public/edge/$name': {
       id: '/api/public/edge/$name'
       path: '/api/public/edge/$name'
@@ -310,6 +331,7 @@ const rootRouteChildren: RootRouteChildren = {
   ObrasPrevisaoTempoRoute: ObrasPrevisaoTempoRoute,
   PmocOperacaoSmartRoute: PmocOperacaoSmartRoute,
   RhCestaNatalRoute: RhCestaNatalRoute,
+  PortalFuncionarioCampanhaRoute: PortalFuncionarioCampanhaRoute,
   ApiPublicEdgeNameRoute: ApiPublicEdgeNameRoute,
   ApiPublicRelatorioFeriasTokenRoute: ApiPublicRelatorioFeriasTokenRoute,
   ApiPublicZapiWebhookRoute: ApiPublicZapiWebhookRoute,

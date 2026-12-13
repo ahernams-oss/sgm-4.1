@@ -160,3 +160,5 @@ Limite da verificação: fluxo autenticado de aceitar e salvar uma O.S. não tes
 - [x] Fechar os alertas de segurança dos três grupos escolhidos: portal do candidato (cadastro só com CPF e nascimento que conferem, chamadas fora do formato recusadas), links de arquivos (documentos do RH, holerites, XMLs das notas, anexos e fotos de contratos, comprovantes e fotos do PMOC passam a abrir como cópia na memória, sem link durável; PDFs usam link curto) e permissões de medição, holerite, fornecedores, usuário desativado e fluxo de caixa. O link do relatório de férias mantém 60 dias, mas é conferido a cada abertura e pode ser cortado. Onze testes passaram, tipos e build OK; abertura conferida no servidor nos casos válido, desativado, vencido e inválido. Não testei com login.
 
 - [ ] Voltar com a regra de deslogar por inatividade (10 minutos) assim que o envio dos cartões terminar: mudar REGRA_DESLOGAR_POR_INATIVIDADE para true em src/components/InatividadeMonitor.tsx. Aguardando o dono do sistema avisar que pode voltar.
+
+- [ ] Criar Enviar ao Portal para cartões selecionados, com publicação individual segura e consulta/PDF na aba Campanha; sem disparar WhatsApp.

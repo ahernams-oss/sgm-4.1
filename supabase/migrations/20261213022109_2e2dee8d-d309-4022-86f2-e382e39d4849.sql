@@ -1,0 +1,1 @@
+ALTER POLICY cestas_portal_enviar ON public.cestas_natal_portal WITH CHECK (enviado_por = (select auth.uid()) AND public.has_module('campanhas') AND EXISTS (SELECT 1 FROM public.cestas_natal c WHERE c.id = cartao_id));

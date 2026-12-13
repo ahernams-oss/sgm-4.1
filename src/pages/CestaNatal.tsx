@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Gift, QrCode, FileDown, Sheet, Trash2, CheckCircle2, XCircle, AlertTriangle, Send, Loader2 } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
+import { useMutation, useQueryClient } from "@tanstack/react-query";
 import { toast } from "sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { useFuncionarios } from "@/contexts/FuncionariosContext";
@@ -15,6 +16,8 @@ import LeitorCodigoDialog from "@/components/LeitorCodigoDialog";
 import { codigoDoQr, formatarRetiradaKit, horarioRetiradaKitValido, gerarPdfCartoesCesta, diaBrasiliaCesta, validadeQrCesta, novosFuncionariosCesta, pendentesCestaPorCliente, opcoesClientesCesta, clienteCestaSelecionado, type CartaoCesta } from "@/lib/cestaNatal";
 import { telefoneWhatsappCesta, intervaloCampanhaCestaSegundos, type ResultadoEnvioCesta } from "@/lib/cestaWhatsapp";
 import { enviarCartaoCesta } from "@/lib/cestaWhatsapp.functions";
+import { enviarCartoesAoPortal } from "@/lib/cestaPortal.functions";
+import { cartoesSelecionadosPortal } from "@/lib/cestaPortal";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
 import BuscaSelect from "@/components/BuscaSelect";
 import BuscaMultiSelect from "@/components/BuscaMultiSelect";
@@ -45,6 +48,17 @@ export default function CestaNatal() {
   const [leitor, setLeitor] = useState(false);
   const [resultado, setResultado] = useState<Resultado | null>(null);
   const enviarCartao = useServerFn(enviarCartaoCesta);
+  const enviarAoPortal = useServerFn(enviarCartoesAoPortal);
+  const queryClient = useQueryClient();
+  const publicacaoPortal = useMutation({
+    mutationFn: enviarAoPortal,
+    onSuccess: ({ quantidade }) => {
+      toast.success(`${quantidade} cartão(ões) disponibilizado(s) no Portal de RH.`);
+      void queryClient.invalidateQueries({ queryKey: ["portal-campanha"] });
+      void carregar();
+    },
+    onError: () => toast.error("Não foi possível enviar os cartões ao portal. Nenhum WhatsApp foi enviado."),
+  });
   const [selecionados, setSelecionados] = useState<Set<string>>(new Set());
   const [lote, setLote] = useState<Linha[]>([]);
   const [envioAberto, setEnvioAberto] = useState(false);
@@ -83,10 +97,11 @@ export default function CestaNatal() {
 
   const retiradas = linhas.filter((l) => l.retirado_em).length;
   const { paginated: linhasDaPagina, safePage } = paginate(filtradas, pagina, 20);
-  const elegiveis = filtradas.filter(l => telefoneWhatsappCesta(funcMap.get(l.funcionario_id)?.telefoneWhatsapp));
+  const elegiveis = filtradas;
   const todosSelecionados = elegiveis.length > 0 && elegiveis.every(l => selecionados.has(l.id));
-  const selecionadasNoFiltro = filtradas.filter(l => selecionados.has(l.id));
+  const selecionadasNoFiltro = cartoesSelecionadosPortal(filtradas, selecionados);
   function prepararEnvio(cartoes: Linha[]) {
+    cartoes = cartoes.filter(l => telefoneWhatsappCesta(funcMap.get(l.funcionario_id)?.telefoneWhatsapp));
     if (!cartoes.length) { toast.info("Selecione ao menos um funcionário com WhatsApp cadastrado."); return; }
     setLote(cartoes); setResultadosEnvio({}); setEnvioAberto(true);
   }
@@ -253,16 +268,19 @@ export default function CestaNatal() {
         </select>
         <Button variant="outline" onClick={baixarPdf} disabled={ocupado}><FileDown className="mr-2 h-4 w-4" />Cartões PDF ({filtradas.length})</Button>
         <Button variant="outline" onClick={baixarExcel}><Sheet className="mr-2 h-4 w-4" />Excel</Button>
+        <Button variant="outline" disabled={ocupado || publicacaoPortal.isPending || !selecionadasNoFiltro.length} onClick={() => publicacaoPortal.mutate({ data: { cartaoIds: selecionadasNoFiltro.map(l => l.id) } })}>
+          {publicacaoPortal.isPending ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Gift className="mr-2 h-4 w-4" />}Enviar ao Portal ({selecionadasNoFiltro.length})
+        </Button>
         <Button onClick={() => prepararEnvio(selecionadasNoFiltro)} disabled={ocupado || !selecionadasNoFiltro.length}><Send className="mr-2 h-4 w-4" />Enviar WhatsApp ({selecionadasNoFiltro.length})</Button>
       </div>
 
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-sm">
-          <thead className="bg-muted"><tr><th className="p-2"><Checkbox aria-label="Selecionar todos com WhatsApp no filtro" disabled={ocupado || !elegiveis.length} checked={todosSelecionados} onCheckedChange={v => setSelecionados(anteriores => { const novos = new Set(anteriores); for (const l of elegiveis) { if (v === true) novos.add(l.id); else novos.delete(l.id); } return novos; })} /></th><th className="p-2 text-left">Controle</th><th className="p-2 text-left">Colaborador</th><th className="p-2 text-left">Local de trabalho</th><th className="p-2 text-left">Local de retirada</th><th className="p-2 text-left">Data de retirada</th><th className="p-2 text-left">Situação</th><th className="p-2 text-left">Entregue por</th><th className="p-2 text-left">WhatsApp</th>{isDiretor && <th className="p-2" />}</tr></thead>
+          <thead className="bg-muted"><tr><th className="p-2"><Checkbox aria-label="Selecionar todos no filtro" disabled={ocupado || publicacaoPortal.isPending || !elegiveis.length} checked={todosSelecionados} onCheckedChange={v => setSelecionados(anteriores => { const novos = new Set(anteriores); for (const l of elegiveis) { if (v === true) novos.add(l.id); else novos.delete(l.id); } return novos; })} /></th><th className="p-2 text-left">Controle</th><th className="p-2 text-left">Colaborador</th><th className="p-2 text-left">Local de trabalho</th><th className="p-2 text-left">Local de retirada</th><th className="p-2 text-left">Data de retirada</th><th className="p-2 text-left">Situação</th><th className="p-2 text-left">Entregue por</th><th className="p-2 text-left">WhatsApp</th>{isDiretor && <th className="p-2" />}</tr></thead>
           <tbody>
             {linhasDaPagina.map((l) => (
               <tr key={l.id} className="border-t">
-                <td className="p-2"><Checkbox aria-label={`Selecionar ${funcMap.get(l.funcionario_id)?.nome ?? l.controle}`} checked={selecionados.has(l.id)} disabled={ocupado || !telefoneWhatsappCesta(funcMap.get(l.funcionario_id)?.telefoneWhatsapp)} onCheckedChange={v => setSelecionados(anteriores => { const novos = new Set(anteriores); if (v === true) novos.add(l.id); else novos.delete(l.id); return novos; })} /></td>
+                <td className="p-2"><Checkbox aria-label={`Selecionar ${funcMap.get(l.funcionario_id)?.nome ?? l.controle}`} checked={selecionados.has(l.id)} disabled={ocupado || publicacaoPortal.isPending} onCheckedChange={v => setSelecionados(anteriores => { const novos = new Set(anteriores); if (v === true) novos.add(l.id); else novos.delete(l.id); return novos; })} /></td>
                 <td className="p-2">{l.controle}</td>
                 <td className="p-2">{funcMap.get(l.funcionario_id)?.nome ?? "—"}</td>
                 <td className="p-2">{localDe(l.funcionario_id)}</td>

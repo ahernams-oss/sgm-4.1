@@ -1,1 +1,2 @@
 - Employee campaign UI uses PortalLayout with requireTipo="funcionario" and the existing App providers; keep campaign administration separate from the employee portal.
+- Portal campaign cards are explicitly published through the scoped transactional RPC; listing uses the verified portal credential's employee ID and an inner publication join, never browser employee IDs. PDF delivery reuses the existing renderer and prepared-file mobile policy.

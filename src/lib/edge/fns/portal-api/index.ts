@@ -757,6 +757,14 @@ Deno.serve(async (req) => {
       return json({ base64: arquivo.base64, nome: s.anexo_nome });
     }
 
+    // ---- CAMPANHA: identity comes exclusively from the verified portal credential ----
+    if (action === "func-campanha-list") {
+      if (cred.tipo_acesso !== "funcionario" || !cred.funcionario_id) return json({ error: "Acesso negado." }, 403);
+      const { listarCartoesPortal } = await import("@/lib/cestaPortal.server");
+      const cartoes = await listarCartoesPortal(sb, cred.funcionario_id);
+      return json({ cartoes });
+    }
+
     // ---- AVISOS ----
     if (action === "func-avisos-list") {
       if (cred.tipo_acesso !== "funcionario") return json({ error: "Acesso negado." }, 403);

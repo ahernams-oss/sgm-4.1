@@ -97,7 +97,8 @@ export async function gerarPdfCartoesCesta(cartoes: CartaoCesta[], campanha: str
 export async function criarPdfCartoesCesta(cartoes: CartaoCesta[], campanha: string, logo: string | null = null, formatoIndividual = false) {
   const [{ jsPDF }, QR] = await Promise.all([import("jspdf"), import("qrcode")]);
   const individual = formatoIndividual && cartoes.length === 1;
-  const pdf = new jsPDF({ unit: "mm", format: individual ? [114, 155] : "a4" });
+  // compress: grava as imagens e o conteúdo da página comprimidos, sem perda de qualidade.
+  const pdf = new jsPDF({ unit: "mm", format: individual ? [114, 155] : "a4", compress: true });
   // Um cartão por página: na folha A4 o cartão é ampliado para aproveitar o espaço.
   const escala = individual ? 1 : 1.6;
   const e = (v: number) => v * escala;

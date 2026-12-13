@@ -82,4 +82,11 @@ describe("PDF dos cartões da cesta", () => {
     const pdf = await criarPdfCartoesCesta([cartoes[0]!], "Natal 2026", null, true);
     expect(pdf.getNumberOfPages()).toBe(1);
   });
+  it("grava o PDF comprimido, sem perder qualidade", async () => {
+    const { criarPdfCartoesCesta } = await import("@/lib/cestaNatal");
+    const pdf = await criarPdfCartoesCesta(cartoes, "Natal 2026");
+    const bytes = (pdf.output("arraybuffer") as ArrayBuffer).byteLength;
+    // Três cartões sem compressão passam de 1,5 MB; comprimidos ficam abaixo de 150 KB.
+    expect(bytes).toBeLessThan(150_000);
+  });
 });

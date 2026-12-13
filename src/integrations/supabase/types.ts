@@ -721,6 +721,33 @@ export type Database = {
           },
         ]
       }
+      cestas_natal_portal: {
+        Row: {
+          cartao_id: string
+          enviado_em: string
+          enviado_por: string
+        }
+        ComputedFields: never
+        Insert: {
+          cartao_id: string
+          enviado_em?: string
+          enviado_por?: string
+        }
+        Update: {
+          cartao_id?: string
+          enviado_em?: string
+          enviado_por?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cestas_natal_portal_cartao_id_fkey"
+            columns: ["cartao_id"]
+            isOneToOne: true
+            referencedRelation: "cestas_natal"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       checklist_preenchimentos: {
         Row: {
           checklist_id: string
@@ -10216,6 +10243,10 @@ export type Database = {
       sgm_clientes_acesso_atual: {
         Args: Record<PropertyKey, never>
         Returns: string[]
+      }
+      sgm_enviar_cartoes_portal: {
+        Args: { _cartao_ids: string[] }
+        Returns: number
       }
       sgm_modulo_exige_perfil: { Args: { _chave: string }; Returns: boolean }
       sgm_normaliza_cargo: { Args: { _nome: string }; Returns: string }

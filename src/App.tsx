@@ -146,6 +146,7 @@ const PortalFuncFerias = lazy(() => import("./pages/portal/funcionario/PortalFun
 const PortalFuncTreinamentos = lazy(() => import("./pages/portal/funcionario/PortalFuncTreinamentos"));
 const PortalFuncSolicitacoes = lazy(() => import("./pages/portal/funcionario/PortalFuncSolicitacoes"));
 const PortalFuncAvisos = lazy(() => import("./pages/portal/funcionario/PortalFuncAvisos"));
+const PortalFuncCampanha = lazy(() => import("./components/portal/PortalFuncCampanha"));
 const PortalCandHome = lazy(() => import("./pages/portal/candidato/PortalCandHome"));
 const PortalFicha = lazy(() => import("./pages/portal/candidato/PortalFicha"));
 const PortalCandDocumentos = lazy(() => import("./pages/portal/candidato/PortalCandDocumentos"));
@@ -683,6 +684,7 @@ const App = ({ children }: { children?: ReactNode }) => (
           <Route path="/portal/funcionario/treinamentos" element={<PortalFuncTreinamentos />} />
           <Route path="/portal/funcionario/solicitacoes" element={<PortalFuncSolicitacoes />} />
           <Route path="/portal/funcionario/avisos" element={<PortalFuncAvisos />} />
+          <Route path="/portal/funcionario/campanha" element={<PortalFuncCampanha />} />
           <Route path="/portal/candidato" element={<PortalCandHome />} />
           <Route path="/portal/candidato/ficha" element={<PortalFicha />} />
           <Route path="/portal/candidato/documentos" element={<PortalCandDocumentos />} />

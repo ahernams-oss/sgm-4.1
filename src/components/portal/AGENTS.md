@@ -1,0 +1,1 @@
+- Employee campaign UI uses PortalLayout with requireTipo="funcionario" and the existing App providers; keep campaign administration separate from the employee portal.

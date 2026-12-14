@@ -2153,20 +2153,21 @@ export default function OrdensServicoPage() {
               </div>
               <div>
                 <Label>Serviço</Label>
-                <Select value={servico} onValueChange={setServico}>
-                  <SelectTrigger><SelectValue placeholder="Selecione o serviço..." /></SelectTrigger>
-                  <SelectContent>
-                    {servicosCadastrados
-                      .filter(s => {
-                        if (!categoria) return true;
-                        const cat = categoriasServicos.find(c => c.nome === categoria);
-                        return cat ? s.categoriaId === cat.id : true;
-                      })
-                      .map(s => (
-                        <SelectItem key={s.id} value={s.nome}>{s.nome}</SelectItem>
-                      ))}
-                  </SelectContent>
-                </Select>
+                <BuscaSelect
+                  value={servico}
+                  onValueChange={setServico}
+                  label="Serviço"
+                  placeholder="Selecione o serviço..."
+                  placeholderBusca="Digite o nome do serviço..."
+                  limite={100}
+                  options={servicosCadastrados
+                    .filter(s => {
+                      if (!categoria) return true;
+                      const cat = categoriasServicos.find(c => c.nome === categoria);
+                      return cat ? s.categoriaId === cat.id : true;
+                    })
+                    .map(s => ({ id: s.nome, descricao: s.nome }))}
+                />
               </div>
             </div>
 

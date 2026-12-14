@@ -1,3 +1,4 @@
+import BuscaSelect from "@/components/BuscaSelect";
 import { useState, useMemo, useCallback, useRef, useEffect, type ReactNode } from "react"; // OS page
 import GradeRequerFiltro from "@/components/GradeRequerFiltro";
 import CongelarPrimeiraColuna, { useCongelarPrimeiraColuna } from "@/components/CongelarPrimeiraColuna";
@@ -2542,18 +2543,27 @@ export default function OrdensServicoPage() {
                   <div className="flex gap-2 items-end">
                     <div className="flex-1">
                       <Label>Funcionário</Label>
-                      <Select onValueChange={v => {
-                        const func = funcionarios.find(f => f.id === v);
-                        if (func && !profissionais.find(p => p.funcionarioId === v)) {
-                          const cargoNome = cargos.find(c => c.id === func.cargoId)?.nome || "";
-                          setProfissionais([...profissionais, { id: crypto.randomUUID(), funcionarioId: func.id, nome: func.nome, cargo: cargoNome }]);
-                        }
-                      }}>
-                        <SelectTrigger><SelectValue placeholder="Selecionar profissional..." /></SelectTrigger>
-                        <SelectContent>
-                          {funcionarios.filter(f => f.status !== "Inativo" && f.clienteId === clienteId).map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}
-                        </SelectContent>
-                      </Select>
+                      <BuscaSelect
+                        label="Funcionário"
+                        value=""
+                        onValueChange={v => {
+                          const func = funcionarios.find(f => f.id === v);
+                          if (func && !profissionais.find(p => p.funcionarioId === v)) {
+                            const cargoNome = cargos.find(c => c.id === func.cargoId)?.nome || "";
+                            setProfissionais([...profissionais, { id: crypto.randomUUID(), funcionarioId: func.id, nome: func.nome, cargo: cargoNome }]);
+                          }
+                        }}
+                        options={funcionarios
+                          .filter(f => f.status !== "Inativo" && f.clienteId === clienteId && !profissionais.some(p => p.funcionarioId === f.id))
+                          .sort((x, y) => x.nome.localeCompare(y.nome, "pt-BR"))
+                          .map(f => {
+                            const cargoNome = cargos.find(c => c.id === f.cargoId)?.nome || "";
+                            return { id: f.id, descricao: cargoNome ? `${f.nome} — ${cargoNome}` : f.nome, textoBusca: `${cargoNome} ${f.cpf || ""}` };
+                          })}
+                        placeholder="Selecionar profissional..."
+                        placeholderBusca="Digite nome, cargo ou CPF..."
+                        limite={100}
+                      />
                     </div>
                   </div>
                   {profissionais.length > 0 && (

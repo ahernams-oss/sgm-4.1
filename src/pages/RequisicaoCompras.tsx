@@ -389,6 +389,20 @@ export default function RequisicaoComprasPage() {
         anexos,
       });
       await updateStatus(editingId, "Enviada", usuarioLogado?.nome || "Usuário", "Requisição corrigida e reenviada");
+      const reqEditada = requisicoes.find(x => x.id === editingId);
+      if (cliente?.grupoWhatsapp && reqEditada) {
+        notificarCompras({
+          jid: cliente.grupoWhatsapp,
+          clienteNome: cliente.nome,
+          pedido: formatarPedido(reqEditada.numero, reqEditada.dataCriacao),
+          statusLabel: "REQUISIÇÃO DE COMPRA EDITADA E REENVIADA",
+          dataSolicitacao: formatarDataHora(reqEditada.dataCriacao),
+          solicitante: usuarioLogado?.nome || "Usuário",
+          prioridade: formatarPrioridade(urgencia),
+          obs: justificativa,
+          entregaPrevista: prazoDesejado ? formatarData(prazoDesejado) : undefined,
+        });
+      }
       toast({ title: "Requisição reenviada com sucesso!" });
     } else {
       // Regra: alertar quando mais de 3 RCs "Urgente" no mesmo dia pelo mesmo solicitante
@@ -506,6 +520,21 @@ export default function RequisicaoComprasPage() {
     if (!recusaReq) return;
     if (!recusaMotivo.trim()) { toast({ title: "Selecione ou informe um motivo", variant: "destructive" }); return; }
     await updateStatus(recusaReq.id, "Recusada", usuarioLogado?.nome || "Comprador", recusaMotivo);
+    const cliRecusa = clientesLista.find(c => c.id === recusaReq.centroCusto);
+    if (cliRecusa?.grupoWhatsapp) {
+      notificarCompras({
+        jid: cliRecusa.grupoWhatsapp,
+        clienteNome: cliRecusa.nome,
+        pedido: formatarPedido(recusaReq.numero, recusaReq.dataCriacao),
+        statusLabel: "REQUISIÇÃO DE COMPRA RECUSADA",
+        dataSolicitacao: formatarDataHora(recusaReq.dataCriacao),
+        dataExtraLabel: "Recusada por",
+        dataExtraValor: usuarioLogado?.nome || "Comprador",
+        solicitante: recusaReq.solicitante,
+        prioridade: formatarPrioridade(recusaReq.urgencia),
+        obs: `Motivo: ${recusaMotivo}`,
+      });
+    }
     toast({ title: "Requisição recusada" });
     setRecusaReq(null);
     setRecusaMotivo("");

@@ -1,3 +1,4 @@
+import BuscaSelect from "@/components/BuscaSelect";
 // Tela de cadastro de usuários do SGM.
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, useMemo, useEffect, useCallback } from "react";
@@ -362,12 +363,7 @@ const Usuarios = () => {
                   </div>
                   <div className="space-y-1.5">
                     <Label className="text-xs font-semibold text-foreground/80">Cargo *</Label>
-                    <Select value={form.cargoId} onValueChange={(v) => update("cargoId", v)}>
-                      <SelectTrigger><SelectValue placeholder="Selecione o cargo" /></SelectTrigger>
-                      <SelectContent>
-                        {cargos.map((c) => (<SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>))}
-                      </SelectContent>
-                    </Select>
+                    <BuscaSelect value={form.cargoId} onValueChange={(v) => update("cargoId", v)} label="Cargo" placeholder="Selecione o cargo" placeholderBusca="Digite parte do cargo..." options={[...cargos].sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR", { sensitivity: "base" })).map((c) => ({ id: c.id, descricao: c.nome }))} />
                   </div>
                   <div className="space-y-1.5">
                     <Label className="text-xs font-semibold text-foreground/80">Telefone</Label>

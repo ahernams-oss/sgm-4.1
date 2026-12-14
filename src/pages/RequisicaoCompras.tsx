@@ -201,7 +201,20 @@ export default function RequisicaoComprasPage() {
     queryFn: () => buscarDetalhesMateriais({ data: { ids: idsMateriais } }),
     staleTime: 5 * 60 * 1000,
   });
-  const materiais = useMemo(() => [...new Map([...(detalhesMateriais.data ?? []), ...materiaisSelecionados].map(m => [m.id, m])).values()], [detalhesMateriais.data, materiaisSelecionados]);
+  // Materiais citados nas requisições da lista: necessários para mostrar e filtrar o Grupo.
+  const idsMateriaisLista = useMemo(() => [...new Set(requisicoes.flatMap(r => r.itens.map(i => i.materialId)).filter(Boolean))].sort(), [requisicoes]);
+  const detalhesMateriaisLista = useQuery({
+    queryKey: ["materiais-requisicao-detalhes-lista", idsMateriaisLista],
+    enabled: idsMateriaisLista.length > 0,
+    staleTime: 10 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    queryFn: async () => {
+      const blocos: string[][] = [];
+      for (let i = 0; i < idsMateriaisLista.length; i += 500) blocos.push(idsMateriaisLista.slice(i, i + 500));
+      return (await Promise.all(blocos.map(ids => buscarDetalhesMateriais({ data: { ids } })))).flat();
+    },
+  });
+  const materiais = useMemo(() => [...new Map([...(detalhesMateriaisLista.data ?? []), ...(detalhesMateriais.data ?? []), ...materiaisSelecionados].map(m => [m.id, m])).values()], [detalhesMateriaisLista.data, detalhesMateriais.data, materiaisSelecionados]);
   const [itemDescricao, setItemDescricao] = useState("");
   const [itemEspec, setItemEspec] = useState("");
   const [itemObs, setItemObs] = useState("");

@@ -3,6 +3,7 @@ import { DoubleConfirmDelete, useDoubleConfirmDelete } from "@/components/Double
 import PaginationControls, { paginate } from "@/components/PaginationControls";
 import { useI0, emptyI0Form } from "@/contexts/I0Context";
 import { useSco } from "@/contexts/ScoContext";
+import BuscaSelect, { type OpcaoBuscaSelect } from "@/components/BuscaSelect";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -66,6 +67,17 @@ export default function I0Page() {
     return m;
   }, [scos]);
   const getScoDesc = (cod: string) => descPorCod.get(cod) ?? "";
+
+  const opcoesSco = useMemo<OpcaoBuscaSelect[]>(() => {
+    const vistos = new Set<string>();
+    const lista: OpcaoBuscaSelect[] = [];
+    for (const s of scos) {
+      if (!s.codSco || vistos.has(s.codSco)) continue;
+      vistos.add(s.codSco);
+      lista.push({ id: s.codSco, descricao: `${s.codSco} — ${s.descricaoSco ?? ""}` });
+    }
+    return lista;
+  }, [scos]);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -302,16 +314,15 @@ export default function I0Page() {
             </div>
             <div>
               <Label>Código SCO *</Label>
-              <Select value={form.codSco} onValueChange={(v) => setForm({ ...form, codSco: v })}>
-                <SelectTrigger><SelectValue placeholder="Selecione um item SCO" /></SelectTrigger>
-                <SelectContent>
-                  {scos.map((s) => (
-                    <SelectItem key={s.id} value={s.codSco}>
-                      {s.codSco} — {s.descricaoSco}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <BuscaSelect
+                label="Código SCO"
+                value={form.codSco}
+                onValueChange={(v) => setForm({ ...form, codSco: v })}
+                options={opcoesSco}
+                placeholder="Selecione um item SCO"
+                placeholderBusca="Digite código ou descrição..."
+                limite={100}
+              />
             </div>
             <div>
               <Label>Valor (R$) *</Label>

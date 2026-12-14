@@ -21,9 +21,11 @@ export function filtrarOpcoesBusca(options: OpcaoBuscaSelect[], busca: string) {
   });
 }
 
-export default function BuscaSelect({ value, onValueChange, options, placeholder = "Selecione...", placeholderBusca = "Digite para buscar...", disabled, label, className, contentClassName }: {
+export default function BuscaSelect({ value, onValueChange, options, placeholder = "Selecione...", placeholderBusca = "Digite para buscar...", disabled, label, className, contentClassName, limite }: {
   value: string; onValueChange: (id: string) => void; options: OpcaoBuscaSelect[];
   placeholder?: string; placeholderBusca?: string; disabled?: boolean; label?: string; className?: string; contentClassName?: string;
+  /** Máximo de opções desenhadas na lista (listas muito grandes travam a tela). */
+  limite?: number;
 }) {
   const [open, setOpen] = useState(false);
   const [busca, setBusca] = useState("");
@@ -43,7 +45,7 @@ export default function BuscaSelect({ value, onValueChange, options, placeholder
           <CommandList className="max-h-72">
             <CommandEmpty>Nada encontrado.</CommandEmpty>
             <CommandGroup>
-              {resultados.map(o => (
+              {(limite ? resultados.slice(0, limite) : resultados).map(o => (
                 <CommandItem key={o.id} value={o.id} onSelect={() => { onValueChange(o.id); setOpen(false); }} className="gap-2">
                   <Check className={cn("h-4 w-4 shrink-0", o.id === value ? "opacity-100" : "opacity-0")} />
                   <span className="whitespace-normal break-words">{o.descricao}</span>
@@ -51,7 +53,7 @@ export default function BuscaSelect({ value, onValueChange, options, placeholder
               ))}
             </CommandGroup>
           </CommandList>
-          <div className="border-t border-border px-3 py-2 text-xs text-muted-foreground">{resultados.length} de {options.length}</div>
+          <div className="border-t border-border px-3 py-2 text-xs text-muted-foreground">{limite && resultados.length > limite ? `Mostrando ${limite} de ${resultados.length} — digite para refinar` : `${resultados.length} de ${options.length}`}</div>
         </Command>
       </PopoverContent>
     </Popover>

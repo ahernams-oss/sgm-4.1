@@ -6,6 +6,8 @@ import { emailsCadastrados, MSG_DESTINO_NAO_CADASTRADO } from "@/lib/edge/fns/_s
 import { exigirAcesso, podeModulo, MODULOS_EMAIL_COMPRAS } from "@/lib/edge/permissao";
 import { sendTemplateEmail } from '../_shared/transactional-email-templates/send-email.ts'
 import { enviarComLog } from '../_shared/transactional-email-templates/log-send.ts'
+import { createClient } from '@supabase/supabase-js'
+import { emailsCompras, resumoRequisicao } from './resumoRequisicao'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -19,6 +21,53 @@ const TEMPLATES_PERMITIDOS = new Set([
   'cotacao-confirmation',
   'ordem-compra-confirmation',
 ])
+
+const TEMPLATE_REQUISICAO_ABERTA = 'requisicao-compra-aberta'
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/**
+ * Envia o resumo da solicitação de compra recém-aberta ao "E-mail Compras"
+ * cadastrado nos dados da empresa. Vale só para a abertura (status Enviada).
+ */
+async function avisarRequisicaoAberta(requisicaoId: string): Promise<Response> {
+  if (!UUID_RE.test(requisicaoId)) return json({ error: 'requisicaoId inválido' }, 400)
+  const db = createClient(Deno.env.get('SUPABASE_URL')!, Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!, {
+    auth: { persistSession: false, autoRefreshToken: false },
+  })
+  const [{ data: requisicao, error: erroReq }, { data: empresa, error: erroEmp }] = await Promise.all([
+    db.from('requisicoes_compras').select('*').eq('id', requisicaoId).maybeSingle(),
+    db.from('empresa').select('email_compras').limit(1).maybeSingle(),
+  ])
+  if (erroReq || erroEmp) {
+    console.error('Falha ao ler dados da solicitação de compra', { erroReq: erroReq?.message, erroEmp: erroEmp?.message })
+    return json({ error: 'Falha ao ler a solicitação' }, 500)
+  }
+  if (!requisicao) return json({ error: 'Solicitação não encontrada' }, 404)
+  if (requisicao.status !== 'Enviada') return json({ success: false, reason: 'fora_da_abertura' })
+
+  const destinos = emailsCompras(empresa?.email_compras)
+  if (destinos.length === 0) return json({ success: false, reason: 'sem_email_compras' })
+
+  const templateData = resumoRequisicao(requisicao)
+  let enviados = 0
+  for (const destino of destinos) {
+    try {
+      const r = await enviarComLog(TEMPLATE_REQUISICAO_ABERTA, destino, () =>
+        sendTemplateEmail(TEMPLATE_REQUISICAO_ABERTA, destino, {
+          templateData,
+          idempotencyKey: `${TEMPLATE_REQUISICAO_ABERTA}-${requisicaoId}-${destinos.indexOf(destino)}`,
+        })
+      )
+      if (r.sent) enviados++
+    } catch (error) {
+      console.error('Falha ao enviar resumo da solicitação de compra', {
+        message: error instanceof Error ? error.message : String(error),
+      })
+    }
+  }
+  if (enviados === 0) return json({ error: 'Falha ao enviar e-mail' }, 500)
+  return json({ success: true })
+}
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -43,6 +92,10 @@ Deno.serve(async (req) => {
   try {
     const body = await req.json()
     templateName = String(body.templateName || '')
+    // Solicitação de compra aberta: destino e conteúdo saem do banco, nunca do navegador.
+    if (templateName === TEMPLATE_REQUISICAO_ABERTA) {
+      return await avisarRequisicaoAberta(String(body.requisicaoId || ''))
+    }
     recipientEmail = String(body.recipientEmail || '').trim()
     idempotencyKey = String(body.idempotencyKey || crypto.randomUUID())
     if (body.templateData && typeof body.templateData === 'object') {

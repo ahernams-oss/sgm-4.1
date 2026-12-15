@@ -43,6 +43,7 @@ import { usePermissao } from "@/hooks/usePermissao";
 import { fetchAll, insertRow, deleteRow } from "@/lib/supabaseHelper";
 import { supabase } from "@/integrations/supabase/client";
 import { enviarWhatsApp } from "@/lib/whatsapp";
+import { avisarSolicitacaoCompraAberta } from "@/lib/emailCompras";
 import { notificarCompras, formatarPrioridade, formatarDataHora, formatarData, formatarPedido } from "@/lib/notificacoesCompras";
 
 const statusColors: Record<StatusRequisicaoCompras, string> = {
@@ -460,7 +461,8 @@ export default function RequisicaoComprasPage() {
           })();
         }
       }
-      addRequisicao({
+      // Resumo por e-mail ao "E-mail Compras" da empresa — somente na abertura da solicitação.
+      void addRequisicao({
         solicitante: usuarioLogado?.nome || "Usuário",
         centroCusto,
         centroCustoNome: cliente?.nome || "",
@@ -470,7 +472,7 @@ export default function RequisicaoComprasPage() {
         prazoDesejado,
         itens,
         anexos,
-      });
+      }).then((idCriada) => { if (idCriada) void avisarSolicitacaoCompraAberta(idCriada); });
       // Notifica grupo de WhatsApp do cliente
       if (cliente?.grupoWhatsapp) {
         const proxNumero = (requisicoes.length > 0 ? Math.max(...requisicoes.map(r => r.numero)) : 0) + 1;

@@ -33,7 +33,7 @@ export interface RequisicaoCompras {
 
 interface RequisicaoComprasContextType {
   requisicoes: RequisicaoCompras[];
-  addRequisicao: (data: Omit<RequisicaoCompras, "id" | "numero" | "dataCriacao" | "status" | "historicoStatus">) => void;
+  addRequisicao: (data: Omit<RequisicaoCompras, "id" | "numero" | "dataCriacao" | "status" | "historicoStatus">) => Promise<string | null>;
   updateRequisicao: (id: string, data: Partial<Omit<RequisicaoCompras, "id" | "numero" | "dataCriacao">>) => void;
   updateStatus: (id: string, status: StatusRequisicaoCompras, usuario: string, observacao?: string) => void;
   cancelarRequisicao: (id: string, usuario: string, motivo: string) => void;
@@ -79,8 +79,9 @@ export function RequisicaoComprasProvider({ children }: { children: ReactNode })
       ...data, id: "", numero: 0, dataCriacao: now, status: "Enviada",
       historicoStatus: [{ status: "Enviada", dataHora: now, usuario: data.solicitante, observacao: "Solicitação criada" }],
     };
-    await insertRow("requisicoes_compras", reqToRow(req));
+    const criada = await insertRow("requisicoes_compras", reqToRow(req));
     invalidate();
+    return (criada?.id as string | undefined) ?? null;
   };
 
   const updateRequisicao = async (id: string, data: Partial<Omit<RequisicaoCompras, "id" | "numero" | "dataCriacao">>) => {

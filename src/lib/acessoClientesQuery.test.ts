@@ -2,14 +2,13 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { carregarClientesLiberados } from "./acessoClientesQuery";
 import { filtrarClientesPermitidos } from "./acessoClientes";
 
-const { rpc, range, order } = vi.hoisted(() => ({ rpc: vi.fn(), range: vi.fn(), order: vi.fn() }));
+const { rpc, range } = vi.hoisted(() => ({ rpc: vi.fn(), range: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc } }));
 
 describe("liberação de clientes pela sessão", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    rpc.mockReturnValue({ order });
-    order.mockReturnValue({ range });
+    rpc.mockReturnValue({ range });
   });
   it("inclui o novo MGI quando o banco libera os clientes do Diretor Geral Lasant", async () => {
     const mgi = "fe477264-d4a1-4358-9193-0c013bd979b8";
@@ -30,8 +29,12 @@ describe("liberação de clientes pela sessão", () => {
   it("carrega mais de mil IDs sem truncar a liberação", async () => {
     const primeira = Array.from({ length: 1000 }, (_, i) => `cliente-${i}`);
     range.mockResolvedValueOnce({ data: primeira, error: null }).mockResolvedValueOnce({ data: ["mgi"], error: null });
-    expect(await carregarClientesLiberados()).toEqual([...primeira, "mgi"]);
+    expect(await carregarClientesLiberados()).toEqual([...primeira, "mgi"].sort((a, b) => a.localeCompare(b)));
     expect(range).toHaveBeenNthCalledWith(2, 1000, 1999);
+  });
+  it("ordena os IDs localmente sem solicitar uma coluna inexistente na função", async () => {
+    range.mockResolvedValue({ data: ["cliente-z", "cliente-a"], error: null });
+    expect(await carregarClientesLiberados()).toEqual(["cliente-a", "cliente-z"]);
   });
   it("não transforma falha da consulta em liberação geral", async () => {
     range.mockResolvedValue({ data: null, error: new Error("Sessão inválida") });

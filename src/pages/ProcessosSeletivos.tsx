@@ -25,6 +25,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useProcessoSeletivo } from "@/contexts/ProcessoSeletivoContext";
+import { ROTULOS_STATUS_PROCESSO, statusProcessoSeletivo } from "@/lib/statusProcessoSeletivo";
 import { useRequisicoes } from "@/contexts/RequisicaoContext";
 import ProcessoSeletivoKPIs from "@/components/ProcessoSeletivoKPIs";
 
@@ -130,14 +131,8 @@ const ProcessosSeletivos = () => {
     [processosComReq]
   );
 
-  const getProcessoStatus = (p: typeof processosComReq[0]) => {
-    const total = p.candidatos.length;
-    if (total === 0) return "em_andamento";
-    // Só é concluído quando a contratação foi efetivamente finalizada
-    if (p.candidatos.some((c) => c.contratacaoFinalizada)) return "concluido";
-    if (p.candidatos.some((c) => c.etapaAtual === "liberacao")) return "liberacao";
-    return "em_andamento";
-  };
+  const getProcessoStatus = (p: typeof processosComReq[0]) =>
+    statusProcessoSeletivo(p.candidatos, p.requisicao?.status);
 
   const parseData = (s: string) => {
     const [d, m, y] = (s || "").split("/");
@@ -219,11 +214,7 @@ const ProcessosSeletivos = () => {
     { label: "Este ano", range: () => { const n = new Date(); return [toISO(new Date(n.getFullYear(), 0, 1)), toISO(n)] as const; } },
   ];
 
-  const statusLabels: Record<string, string> = {
-    em_andamento: "Em andamento",
-    liberacao: "Em liberação",
-    concluido: "Concluído",
-  };
+  const statusLabels: Record<string, string> = ROTULOS_STATUS_PROCESSO;
 
   const formatBr = (s: string) => (s ? s.split("-").reverse().join("/") : "");
 
@@ -341,6 +332,7 @@ const ProcessosSeletivos = () => {
                     <SelectItem value="em_andamento">Em andamento</SelectItem>
                     <SelectItem value="liberacao">Em liberação</SelectItem>
                     <SelectItem value="concluido">Concluído</SelectItem>
+                    <SelectItem value="cancelado">Cancelado</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -460,12 +452,14 @@ const ProcessosSeletivos = () => {
                   c.statusLiberacao === "reprovado"
               ).length;
               const st = getProcessoStatus(p);
-              const stLabel = st === "concluido" ? "Concluído" : st === "liberacao" ? "Em liberação" : "Em andamento";
+              const stLabel = ROTULOS_STATUS_PROCESSO[st];
               const stClass =
                 st === "concluido"
                   ? "bg-emerald-100 text-emerald-800 border-emerald-200"
                   : st === "liberacao"
                   ? "bg-blue-100 text-blue-800 border-blue-200"
+                  : st === "cancelado"
+                  ? "bg-gray-200 text-gray-700 border-gray-300"
                   : "bg-amber-100 text-amber-800 border-amber-200";
               return (
                 <Card

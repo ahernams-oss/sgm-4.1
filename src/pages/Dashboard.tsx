@@ -1,3 +1,4 @@
+import { requisicaoCancelada } from "@/lib/statusProcessoSeletivo";
 import DashboardKpiCard from "@/components/dashboard/DashboardKpiCard";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import DashboardExportButtons from "@/components/dashboard/DashboardExportButtons";
@@ -174,10 +175,11 @@ const Dashboard = () => {
       candidatosTotal += cands.length;
       contratados += cands.filter((c: any) => c.contratacaoFinalizada).length;
       const hasActive = cands.some((c: any) => !c.contratacaoFinalizada && c.statusPsicologico !== "reprovado" && c.statusTecnico !== "reprovado" && c.statusLiberacao !== "reprovado");
-      if (hasActive) emAndamento++;
+      const cancelado = requisicaoCancelada(requisicoes.find((r) => r.id === p.requisicaoId)?.status);
+      if (hasActive && !cancelado) emAndamento++;
     });
     return { total, candidatosTotal, contratados, emAndamento };
-  }, [processos]);
+  }, [processos, requisicoes]);
 
   const psCandidatosPorEtapa = useMemo(() => {
     const counts = { "Entrevista Psicológica": 0, "Entrevista Técnica": 0, "Liberação Final": 0, "Contratação": 0 };

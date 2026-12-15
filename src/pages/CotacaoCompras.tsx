@@ -1570,13 +1570,18 @@ export default function CotacaoComprasPage() {
           </div>
           <div className="w-full sm:w-56">
             <Label className="text-xs">Centro de Custo</Label>
-            <Select value={filterCentroCusto} onValueChange={v => { setFilterCentroCusto(v); setPageCot(1); }}>
-              <SelectTrigger><SelectValue /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="Todos">Todos Centros de Custo</SelectItem>
-                {centrosCustoUnicos.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <BuscaSelect
+              label="Centro de Custo"
+              value={filterCentroCusto}
+              onValueChange={v => { setFilterCentroCusto(v); setPageCot(1); }}
+              options={[
+                { id: "Todos", descricao: "Todos Centros de Custo" },
+                ...centrosCustoUnicos.map(c => ({ id: c, descricao: c })),
+              ]}
+              placeholder="Todos Centros de Custo"
+              placeholderBusca="Digite parte do centro de custo..."
+              limite={100}
+            />
           </div>
           <div className="w-full sm:w-44">
             <Label className="text-xs">Status</Label>

@@ -556,15 +556,14 @@ export default function CotacaoComprasPage() {
     setFinalizarDialogOpen(true);
   };
 
-  const handleFinalizar = () => {
+  const handleFinalizar = async () => {
     const cot = cotacoes.find(c => c.id === finalizarCotacaoId);
     if (!cot) return;
     if (cot.propostas.length < 1) {
       toast({ title: "É necessário ao menos 1 proposta para finalizar", variant: "destructive" });
       return;
     }
-    submeterAprovacao(finalizarCotacaoId);
-    updateStatus(cot.requisicaoId, "Em Cotação", usuarioLogado?.nome || "Comprador", "Cotação submetida para aprovação");
+    await submeterAprovacao(finalizarCotacaoId);
     notificarStatusReq(cot.requisicaoId, "COTAÇÃO CONCLUIDA - AGUARDANDO APROVAÇÃO", "Data da cotação");
     toast({ title: "Cotação finalizada e enviada para aprovação!" });
     setFinalizarDialogOpen(false);
@@ -672,12 +671,10 @@ export default function CotacaoComprasPage() {
     // A aprovação (Diretoria/Coordenação) apenas homologa a cotação.
     // A confirmação de valores e a emissão da OC ficam com o Time de Compras.
     if (plano.itemizado) {
-      aprovarCotacao(plano.cotacaoId, plano.principalFornecedorId, plano.justificativa, plano.itensVencedores || []);
+      await aprovarCotacao(plano.cotacaoId, plano.principalFornecedorId, plano.justificativa, plano.itensVencedores || []);
     } else {
-      aprovarCotacao(plano.cotacaoId, plano.principalFornecedorId, plano.justificativa);
+      await aprovarCotacao(plano.cotacaoId, plano.principalFornecedorId, plano.justificativa);
     }
-    updateStatus(plano.requisicaoId, "Aprovada", usuarioLogado?.nome || "Aprovador",
-      "Cotação aprovada — aguardando confirmação de valores pelo Time de Compras");
     notificarStatusReq(plano.requisicaoId, "APROVADA - AGUARDANDO CONFIRMAÇÃO DE VALORES", "Data da aprovação");
 
     setAprovarDialogOpen(false);
@@ -926,7 +923,7 @@ export default function CotacaoComprasPage() {
         `Redirecionamento de fornecedor: ${redirecionamentos.map(r => `${r.descricao} — ${r.de} → ${r.para} (${r.motivo})`).join("; ")}`);
     }
 
-    concluirRevisaoConfirmacao(plano.cotacaoId);
+    await concluirRevisaoConfirmacao(plano.cotacaoId);
 
     toast({ title: `Valores confirmados! ${pedidosCriados.length} pedido(s) emitido(s) e assinado(s) eletronicamente.` });
     setConfirmacaoDialogOpen(false);
@@ -1816,7 +1813,7 @@ export default function CotacaoComprasPage() {
                             </DropdownMenuItem>
                           )}
                           <DropdownMenuSeparator />
-                          <DropdownMenuItem className="text-destructive" onClick={() => { cancelarCotacao(c.id); toast({ title: "Cotação cancelada" }); }}>
+                          <DropdownMenuItem className="text-destructive" onClick={async () => { await cancelarCotacao(c.id); toast({ title: "Cotação cancelada; requisição liberada para nova cotação" }); }}>
                             <XCircle className="mr-2 h-4 w-4" />Cancelar
                           </DropdownMenuItem>
                         </>

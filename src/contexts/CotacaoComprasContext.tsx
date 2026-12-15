@@ -3,6 +3,9 @@ import { createContext, useContext, ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchAll, insertRow, updateRow } from "@/lib/supabaseHelper";
 import { useProviderGate, useActivateProvider } from "@/lib/providerGate";
+import { useAuth } from "@/contexts/AuthContext";
+import { useRequisicaoCompras } from "@/contexts/RequisicaoComprasContext";
+import { statusRequisicaoDaCotacao } from "@/lib/statusCotacaoRequisicao";
 
 export type StatusCotacao = "Em Andamento" | "Aguardando Aprovação" | "Revisão de Confirmação" | "Finalizada" | "Cancelada";
 
@@ -61,6 +64,9 @@ const cotacaoToRow = (c: CotacaoCompras) => ({
 export function CotacaoComprasProvider({ children }: { children: ReactNode }) {
   const __active = useProviderGate("CotacaoCompras");
   const qc = useQueryClient();
+  const { usuarioLogado } = useAuth();
+  // Não ativa a carga de requisições em páginas que não usam compras.
+  const { requisicoes, updateStatus } = useRequisicaoCompras(false);
   const { data: cotacoes = [] } = useQuery({
     enabled: __active,
     queryKey: QK,
@@ -72,8 +78,20 @@ export function CotacaoComprasProvider({ children }: { children: ReactNode }) {
   const invalidate = () => qc.invalidateQueries({ queryKey: QK });
 
   const saveAndReload = async (id: string, updated: CotacaoCompras) => {
+    const anterior = cotacoes.find(c => c.id === id);
     await updateRow("cotacoes_compras", id, cotacaoToRow(updated));
     invalidate();
+
+    if (!anterior || anterior.status === updated.status) return;
+    const statusRequisicao = statusRequisicaoDaCotacao(updated.status);
+    const requisicaoAtual = requisicoes.find(r => r.id === updated.requisicaoId);
+    if (requisicaoAtual?.status === statusRequisicao) return;
+
+    const cotacaoNumero = `COT-${String(updated.numero).padStart(4, "0")}`;
+    const observacao = updated.status === "Cancelada"
+      ? `${cotacaoNumero} cancelada; requisição liberada para nova cotação`
+      : `${cotacaoNumero} alterada para ${updated.status}`;
+    await updateStatus(updated.requisicaoId, statusRequisicao, usuarioLogado?.nome || "Comprador", observacao);
   };
 
   const addCotacao = (data: Omit<CotacaoCompras, "id" | "numero" | "dataCriacao" | "status" | "propostas" | "fornecedorVencedorId" | "justificativaEscolha" | "itensVencedores">) => {

@@ -41,3 +41,4 @@
 - OS approval remarks use the exact director-role helper for read-only editing and omit the field from other users' saves; a database update trigger independently enforces the same role, preserving original SS approval transfers and preventing stale overwrites.
 - Requisitions use fabricantesParaRequisicao group links (unlinked: all). Material RPC blocks hold 100, show five, prefetch at page 19; normalized caches avoid duplicates. RPC normalizes once per row, skipping empty searches.
 - Private files open as in-memory copies (arquivoPrivado in the browser, arquivoEmBase64 on the server) instead of a signed URL; the emailed vacation report uses a revocable system link checked on every open (relatorioFeriasLink).
+- Personnel-requisition free search uses filtrarRequisicoesPessoal (all terms, accent/case-insensitive, every grid column including the number; #/RP prefixes mean the exact number); presentation-only and resets to page 1.

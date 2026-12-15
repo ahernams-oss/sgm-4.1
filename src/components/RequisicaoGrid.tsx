@@ -1,4 +1,5 @@
 import { podeReverterCancelarRP } from "@/lib/cargosReversaoRP";
+import { filtrarRequisicoesPessoal } from "@/lib/buscaRequisicaoPessoal";
 import { Undo2, Ban, Eye } from "lucide-react";
 import { useState, useMemo, ReactNode } from "react";
 import { useColumnOrder } from "@/hooks/useColumnOrder";
@@ -288,17 +289,7 @@ const RequisicaoGrid = () => {
 
   const filteredRequisicoes = useMemo(() => {
     let result = requisicoes;
-    if (search.trim()) {
-      const term = search.toLowerCase();
-      result = result.filter(
-        (r) =>
-          r.cargoNome.toLowerCase().includes(term) ||
-          r.unidade.toLowerCase().includes(term) ||
-          (r.nomeSubstituido || "").toLowerCase().includes(term) ||
-          (r.origemVaga || "").toLowerCase().includes(term) ||
-          r.dataCriacao.toLowerCase().includes(term)
-      );
-    }
+    result = filtrarRequisicoesPessoal(result, search);
     if (filterStatus !== "todos") {
       result = result.filter((r) => r.status === filterStatus);
     }
@@ -397,7 +388,7 @@ const RequisicaoGrid = () => {
           <Input type="date" value={filterDataAte} onChange={(e) => setFilterDataAte(e.target.value)} className="h-9 w-[140px] text-xs" placeholder="Até" title="Data final" />
           <div className="relative w-52">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
-            <Input placeholder="Pesquisar requisições..." value={search} onChange={(e) => setSearch(e.target.value)} className="pl-9 h-9" />
+            <Input placeholder="Nº, cargo, unidade, solicitante..." aria-label="Pesquisar requisições" value={search} onChange={(e) => { setSearch(e.target.value); setPage(1); }} className="pl-9 h-9" />
           </div>
         </div>
       </div>

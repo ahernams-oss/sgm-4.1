@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { enviarAguardandoVez } from "@/lib/whatsappEspera";
 
 interface PlugSendOptions {
   telefone: string;
@@ -24,14 +25,12 @@ async function enviarPlugSendComOpcoes(
   options: PlugSendOptions
 ): Promise<{ success: boolean; error?: string }> {
   try {
-    const { data, error } = await supabase.functions.invoke("send-plugsend", {
-      body: options,
-    });
-    if (error) {
-      console.error("Erro PlugSend:", error);
-      return { success: false, error: error.message };
-    }
-    return data;
+    const r = await enviarAguardandoVez(
+      corpo => supabase.functions.invoke("send-plugsend", { body: corpo }),
+      { ...options },
+    );
+    if (!r.success) console.error("Erro PlugSend:", r.error);
+    return r;
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : "Erro desconhecido";
     return { success: false, error: msg };

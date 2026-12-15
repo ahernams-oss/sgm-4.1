@@ -6,7 +6,7 @@ import { exigirAcesso, podeModulo, pode, MODULOS_MENSAGENS } from "@/lib/edge/pe
 import { emailsCadastrados, telefoneCadastrado, sanitizarHtmlEmail, MSG_DESTINO_NAO_CADASTRADO } from "@/lib/edge/fns/_shared/destinatarios";
 // deno-lint-ignore-file no-explicit-any
 import { corsHeaders } from '@/lib/edge/cors';
-import { aguardarEnvioWhatsApp } from '@/lib/whatsappPacing';
+import { corpoAguardando, impressaoEnvio, lerContinuacao, vezDoEnvio } from "@/lib/edge/fns/_shared/vez-whatsapp";
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') return new Response('ok', { headers: corsHeaders });
@@ -23,7 +23,8 @@ Deno.serve(async (req) => {
     }
 
     const body = await req.json().catch(() => ({}));
-    const { telefone, mensagem, documentUrl, documentFilename } = body as {
+    const { telefone, mensagem, documentUrl, documentFilename, continuar } = body as {
+      continuar?: string;
       telefone?: string;
       mensagem?: string;
       documentUrl?: string;
@@ -43,9 +44,20 @@ Deno.serve(async (req) => {
     }
     const results: any[] = [];
 
+    // Chamadas da tela não ficam presas até o fim do intervalo: recebem a vez e voltam depois.
+    const bloquear = acesso.chamador.tipo === "servico";
+    const impressao = await impressaoEnvio([numero, mensagem, documentUrl, documentFilename]);
+    const continuacao = await lerContinuacao(continuar, impressao);
+    const aguardando = (vez: Parameters<typeof corpoAguardando>[0]) =>
+      new Response(JSON.stringify(corpoAguardando(vez)), {
+        status: 202,
+        headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+      });
+
     // 1) Envia texto (se houver)
-    if (mensagem && mensagem.trim()) {
-      await aguardarEnvioWhatsApp();
+    if (mensagem && mensagem.trim() && continuacao?.etapa !== 'documento') {
+      const vez = await vezDoEnvio({ etapa: 'texto', impressao, continuacao, bloquear });
+      if (!vez.pronto) return aguardando(vez);
       const r = await fetch('https://plugsend.uazapi.com/send/text', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', token },
@@ -63,7 +75,8 @@ Deno.serve(async (req) => {
 
     // 2) Envia documento (se houver)
     if (documentUrl) {
-      await aguardarEnvioWhatsApp();
+      const vez = await vezDoEnvio({ etapa: 'documento', impressao, continuacao, bloquear });
+      if (!vez.pronto) return aguardando(vez);
       const r = await fetch('https://plugsend.uazapi.com/send/media', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', token },

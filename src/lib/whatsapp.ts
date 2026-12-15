@@ -1,4 +1,5 @@
 import { supabase } from "@/integrations/supabase/client";
+import { enviarAguardandoVez } from "@/lib/whatsappEspera";
 
 interface WhatsAppOptions {
   telefone: string;
@@ -17,16 +18,12 @@ export async function enviarWhatsAppComDocumento(options: WhatsAppOptions): Prom
 
 async function enviarWhatsAppComOpcoes(options: WhatsAppOptions): Promise<{ success: boolean; error?: string }> {
   try {
-    const { data, error } = await supabase.functions.invoke('send-whatsapp', {
-      body: options,
-    });
-
-    if (error) {
-      console.error('Erro ao enviar WhatsApp:', error);
-      return { success: false, error: error.message };
-    }
-
-    return data;
+    const r = await enviarAguardandoVez(
+      corpo => supabase.functions.invoke('send-whatsapp', { body: corpo }),
+      { ...options },
+    );
+    if (!r.success) console.error('Erro ao enviar WhatsApp:', r.error);
+    return r;
   } catch (err: unknown) {
     const msg = err instanceof Error ? err.message : 'Erro desconhecido';
     return { success: false, error: msg };

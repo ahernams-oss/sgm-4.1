@@ -4,7 +4,7 @@ const serve = __slot.serve;
 const Deno = __slot.Deno;
 import { exigirAcesso, podeModulo, pode, MODULOS_MENSAGENS } from "@/lib/edge/permissao";
 import { emailsCadastrados, telefoneCadastrado, sanitizarHtmlEmail, MSG_DESTINO_NAO_CADASTRADO } from "@/lib/edge/fns/_shared/destinatarios";
-import { aguardarEnvioWhatsApp } from "@/lib/whatsappPacing";
+import { corpoAguardando, impressaoEnvio, lerContinuacao, vezDoEnvio } from "@/lib/edge/fns/_shared/vez-whatsapp";
 // Proxy compatível com a antiga API do send-whatsapp — encaminha para PlugSend (uazapi).
 // Mantido para não quebrar chamadas existentes de módulos que ainda invocam "send-whatsapp".
 
@@ -23,7 +23,7 @@ serve(async (req) => {
     const token = Deno.env.get("PLUGSEND_TOKEN");
     if (!token) throw new Error("PLUGSEND_TOKEN não configurado");
 
-    const { telefone, mensagem, documentUrl, documentFilename } = await req.json();
+    const { telefone, mensagem, documentUrl, documentFilename, continuar } = await req.json();
 
     if (!telefone || (!mensagem && !documentUrl) || String(mensagem ?? "").length > 4000) {
       return new Response(
@@ -54,8 +54,19 @@ serve(async (req) => {
     }
     const results: unknown[] = [];
 
-    if (mensagem && mensagem.toString().trim()) {
-      await aguardarEnvioWhatsApp();
+    // Chamadas da tela não ficam presas até o fim do intervalo: recebem a vez e voltam depois.
+    const bloquear = acesso.chamador.tipo === "servico";
+    const impressao = await impressaoEnvio([destino, mensagem, documentUrl, documentFilename]);
+    const continuacao = await lerContinuacao(continuar, impressao);
+    const aguardando = (vez: Parameters<typeof corpoAguardando>[0]) =>
+      new Response(JSON.stringify(corpoAguardando(vez)), {
+        status: 202,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+
+    if (mensagem && mensagem.toString().trim() && continuacao?.etapa !== "documento") {
+      const vez = await vezDoEnvio({ etapa: "texto", impressao, continuacao, bloquear });
+      if (!vez.pronto) return aguardando(vez);
       const r = await fetch("https://plugsend.uazapi.com/send/text", {
         method: "POST",
         headers: { "Content-Type": "application/json", token },
@@ -67,7 +78,8 @@ serve(async (req) => {
     }
 
     if (documentUrl) {
-      await aguardarEnvioWhatsApp();
+      const vez = await vezDoEnvio({ etapa: "documento", impressao, continuacao, bloquear });
+      if (!vez.pronto) return aguardando(vez);
       const r = await fetch("https://plugsend.uazapi.com/send/media", {
         method: "POST",
         headers: { "Content-Type": "application/json", token },

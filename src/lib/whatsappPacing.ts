@@ -26,11 +26,8 @@ function bancoServico(): SupabaseClient {
   return clienteServico;
 }
 
-/**
- * A reserva no banco é rápida e comum a todos os módulos e instâncias. A espera
- * ocorre aqui, sem pg_sleep. Somente a aprovação de SS Emergencial não chama isto.
- */
-export async function aguardarEnvioWhatsApp(): Promise<void> {
+/** Reserva o próximo horário livre da fila e devolve o instante (ms) em que o envio é liberado. */
+export async function reservarEnvioWhatsApp(): Promise<number> {
   const { data, error } = await bancoServico().rpc("sgm_reservar_envio_whatsapp", {
     _segundos: intervaloEnvioWhatsAppSegundos(),
   });
@@ -40,6 +37,14 @@ export async function aguardarEnvioWhatsApp(): Promise<void> {
   }
   const liberadoEm = Date.parse(data);
   if (!Number.isFinite(liberadoEm)) throw new Error("A fila do WhatsApp retornou um horário inválido.");
-  const esperaMs = Math.max(0, liberadoEm - Date.now());
+  return liberadoEm;
+}
+
+/**
+ * A reserva no banco é rápida e comum a todos os módulos e instâncias. A espera
+ * ocorre aqui, sem pg_sleep. Somente a aprovação de SS Emergencial não chama isto.
+ */
+export async function aguardarEnvioWhatsApp(): Promise<void> {
+  const esperaMs = Math.max(0, (await reservarEnvioWhatsApp()) - Date.now());
   if (esperaMs > 0) await new Promise<void>(resolve => setTimeout(resolve, esperaMs));
 }

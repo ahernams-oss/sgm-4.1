@@ -2370,6 +2370,16 @@ export default function CotacaoComprasPage() {
               </div>
               {(() => {
                 const reqView = requisicoes.find(r => r.id === viewCotacao.requisicaoId);
+                const descricaoPedido = (reqView?.justificativa || "").trim();
+                return (
+                  <div className="rounded-md border bg-muted/40 p-3 text-sm">
+                    <span className="font-medium text-muted-foreground">Descrição do pedido:</span>
+                    <p className="mt-1 whitespace-pre-line">{descricaoPedido || "Sem descrição informada na requisição vinculada."}</p>
+                  </div>
+                );
+              })()}
+              {(() => {
+                const reqView = requisicoes.find(r => r.id === viewCotacao.requisicaoId);
                 const itensView = reqView?.itens || [];
                 return (
                   <div>

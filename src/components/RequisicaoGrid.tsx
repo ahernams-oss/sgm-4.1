@@ -1,4 +1,5 @@
 import { podeReverterCancelarRP } from "@/lib/cargosReversaoRP";
+import BuscaSelect from "@/components/BuscaSelect";
 import { filtrarRequisicoesPessoal } from "@/lib/buscaRequisicaoPessoal";
 import { Undo2, Ban, Eye } from "lucide-react";
 import { useState, useMemo, ReactNode } from "react";
@@ -319,11 +320,24 @@ const RequisicaoGrid = () => {
     });
   }, [requisicoes, search, filterStatus, filterUnidade, filterOrigem, filterSolicitante, filterDataDe, filterDataAte]);
 
+  const unidadesFiltro = useMemo(() => {
+    const nomes = new Set<string>();
+    clientes.filter((c) => c.tipo === "Cliente").forEach((c) => { if (c.nome) nomes.add(c.nome); });
+    // Unidades já usadas em requisições continuam filtráveis mesmo sem cadastro atual.
+    requisicoes.forEach((r) => { if (r.unidade) nomes.add(r.unidade); });
+    const ordenadas = Array.from(nomes).sort((a, b) => a.localeCompare(b, "pt-BR", { sensitivity: "base" }));
+    return [{ id: "todos", descricao: "Todas Unidades" }, ...ordenadas.map((n) => ({ id: n, descricao: n }))];
+  }, [clientes, requisicoes]);
+
   const solicitantesUnicos = useMemo(
     () => Array.from(new Set(requisicoes.map((r) => r.solicitante).filter(Boolean))).sort((a, b) =>
       (a as string).localeCompare(b as string)
     ) as string[],
     [requisicoes]
+  );
+  const solicitantesFiltro = useMemo(
+    () => [{ id: "todos", descricao: "Todos Solicitantes" }, ...solicitantesUnicos.map((n) => ({ id: n, descricao: n }))],
+    [solicitantesUnicos]
   );
 
 
@@ -340,17 +354,16 @@ const RequisicaoGrid = () => {
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-3">
         <h2 className="section-title mb-0">Acompanhamento de Requisições</h2>
         <div className="flex flex-wrap items-center gap-2">
-          <Select value={filterUnidade} onValueChange={setFilterUnidade}>
-            <SelectTrigger className="h-9 w-[180px] text-xs">
-              <SelectValue placeholder="Unidade" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todos">Todas Unidades</SelectItem>
-              {clientes.filter(c => c.tipo === "Cliente").map((c) => (
-                <SelectItem key={c.id} value={c.nome}>{c.nome}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <BuscaSelect
+            label="Filtrar por unidade"
+            value={filterUnidade}
+            onValueChange={(v) => { setFilterUnidade(v); setPage(1); }}
+            options={unidadesFiltro}
+            placeholder="Todas Unidades"
+            placeholderBusca="Digite parte da unidade..."
+            className="min-h-9 w-[220px] py-1 text-xs"
+            contentClassName="w-[360px]"
+          />
           <Select value={filterStatus} onValueChange={setFilterStatus}>
             <SelectTrigger className="h-9 w-[140px] text-xs">
               <SelectValue placeholder="Status" />
@@ -373,17 +386,16 @@ const RequisicaoGrid = () => {
               ))}
             </SelectContent>
           </Select>
-          <Select value={filterSolicitante} onValueChange={setFilterSolicitante}>
-            <SelectTrigger className="h-9 w-[170px] text-xs">
-              <SelectValue placeholder="Solicitante" />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="todos">Todos Solicitantes</SelectItem>
-              {solicitantesUnicos.map((s) => (
-                <SelectItem key={s} value={s}>{s}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          <BuscaSelect
+            label="Filtrar por solicitante"
+            value={filterSolicitante}
+            onValueChange={(v) => { setFilterSolicitante(v); setPage(1); }}
+            options={solicitantesFiltro}
+            placeholder="Todos Solicitantes"
+            placeholderBusca="Digite parte do nome..."
+            className="min-h-9 w-[190px] py-1 text-xs"
+            contentClassName="w-[300px]"
+          />
           <Input type="date" value={filterDataDe} onChange={(e) => setFilterDataDe(e.target.value)} className="h-9 w-[140px] text-xs" placeholder="De" title="Data inicial" />
           <Input type="date" value={filterDataAte} onChange={(e) => setFilterDataAte(e.target.value)} className="h-9 w-[140px] text-xs" placeholder="Até" title="Data final" />
           <div className="relative w-52">

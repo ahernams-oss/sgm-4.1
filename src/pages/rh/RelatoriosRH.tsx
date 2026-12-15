@@ -16,6 +16,7 @@ import { FileDown, FileSpreadsheet, Users, UserPlus, CalendarClock, Hourglass } 
 import { toast } from "sonner";
 import { exportarPdfRH, exportarExcelRH, type RelatorioRH } from "@/lib/gerarRelatoriosRH";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
+import { requisicaoCancelada } from "@/lib/statusProcessoSeletivo";
 
 const parseData = (s?: string | null): Date | null => {
   if (!s) return null;
@@ -99,7 +100,13 @@ export default function RelatoriosRH() {
       const cargo = cargos.find((c) => c.id === req?.cargoId);
       (p.candidatos || []).forEach((c) => {
         const reprovado = [c.statusPsicologico, c.statusTecnico, c.statusLiberacao].includes("reprovado");
-        const situacao = c.contratacaoFinalizada ? "Contratado" : reprovado ? "Reprovado" : "Em andamento";
+        const situacao = c.contratacaoFinalizada
+          ? "Contratado"
+          : reprovado
+          ? "Reprovado"
+          : requisicaoCancelada(req?.status)
+          ? "Cancelado"
+          : "Em andamento";
         out.push({
           ...c,
           rp: req?.numero ?? "—",
@@ -205,7 +212,7 @@ export default function RelatoriosRH() {
   };
 
   const opcoesStatus =
-    aba === "quadro" ? ["Ativo", "Férias", "Afastado", "Inativo"] : aba === "contratacoes" ? ["Em andamento", "Contratado", "Reprovado"] : [];
+    aba === "quadro" ? ["Ativo", "Férias", "Afastado", "Inativo"] : aba === "contratacoes" ? ["Em andamento", "Contratado", "Reprovado", "Cancelado"] : [];
 
   const kpis = [
     { label: "Funcionários ativos", value: contStatus("Ativo"), icon: Users },

@@ -7,6 +7,8 @@ export interface CandidatoResumo {
   statusLiberacao?: string;
   etapaAtual?: string;
   contratacaoFinalizada?: boolean;
+  /** O processo do candidato foi cancelado junto com a requisição. */
+  processoCancelado?: boolean;
 }
 
 interface Props {
@@ -25,7 +27,11 @@ export const contarIndicadoresPS = (candidatos: CandidatoResumo[]) => {
   const liberados = candidatos.filter(
     (c) => c.etapaAtual === "contratacao" || c.contratacaoFinalizada,
   ).length;
-  const ativos = Math.max(0, total - reprovados - liberados);
+  const reprovado = (c: CandidatoResumo) =>
+    c.statusPsicologico === "reprovado" || c.statusTecnico === "reprovado" || c.statusLiberacao === "reprovado";
+  const liberado = (c: CandidatoResumo) => c.etapaAtual === "contratacao" || Boolean(c.contratacaoFinalizada);
+  const encerrados = candidatos.filter((c) => c.processoCancelado && !reprovado(c) && !liberado(c)).length;
+  const ativos = Math.max(0, total - reprovados - liberados - encerrados);
   return { total, reprovados, liberados, ativos };
 };
 

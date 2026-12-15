@@ -1,3 +1,4 @@
+import { requisicaoCancelada } from "@/lib/statusProcessoSeletivo";
 import { denoEnv } from "@/lib/edge/deno-shim";
 const Deno = { env: denoEnv } as any;
 // Ferramentas que a Duda pode chamar para consultar dados REAIS do SGM.
@@ -431,6 +432,11 @@ export async function executeTool(name: string, args: ToolArgs): Promise<unknown
           ? await supa.from("requisicoes_compras").select("id,numero,itens,centro_custo_nome,status,solicitante").in("id", rcIds)
           : { data: [] as any[] };
         const rcMap = new Map((rcs ?? []).map((r: any) => [r.id, r]));
+        // Situação da requisição de pessoal vinculada: cancelada encerra o processo.
+        const { data: rps } = rcIds.length
+          ? await supa.from("requisicoes").select("id,status").in("id", rcIds)
+          : { data: [] as any[] };
+        const rpStatus = new Map((rps ?? []).map((r: any) => [String(r.id), String(r.status ?? "")]));
         let lista = (data ?? []).map((p: any) => {
           const rc = rcMap.get(p.requisicao_id) as any;
           const itens = Array.isArray(rc?.itens) ? rc.itens : [];
@@ -442,7 +448,11 @@ export async function executeTool(name: string, args: ToolArgs): Promise<unknown
             cargo: cargoNome || "—",
             centro_custo: rc?.centro_custo_nome,
             qtd_candidatos: cands.length,
-            status: finalizado ? "Concluído" : "Em Andamento",
+            status: finalizado
+              ? "Concluído"
+              : requisicaoCancelada(rpStatus.get(String(p.requisicao_id)))
+              ? "Cancelado"
+              : "Em Andamento",
             criado_em: p.created_at,
           };
         });

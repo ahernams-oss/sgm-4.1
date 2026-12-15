@@ -184,6 +184,7 @@ const Dashboard = () => {
   const psCandidatosPorEtapa = useMemo(() => {
     const counts = { "Entrevista Psicológica": 0, "Entrevista Técnica": 0, "Liberação Final": 0, "Contratação": 0 };
     processos.forEach(p => {
+      if (requisicaoCancelada(requisicoes.find((r) => r.id === p.requisicaoId)?.status)) return;
       (p.candidatos || []).forEach((c: any) => {
         if (c.contratacaoFinalizada) return;
         if (c.etapaAtual === "entrevista_psicologica") counts["Entrevista Psicológica"]++;
@@ -193,7 +194,7 @@ const Dashboard = () => {
       });
     });
     return Object.entries(counts).map(([name, value]) => ({ name, value }));
-  }, [processos]);
+  }, [processos, requisicoes]);
 
   // ---- EPIs ----
   const episStats = useMemo(() => {

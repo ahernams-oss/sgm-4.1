@@ -427,12 +427,21 @@ const RequisicaoGrid = () => {
                       const ps = processos.find((p) => p.requisicaoId === req.id);
                       const total = ps?.candidatos.length ?? 0;
                       const finalizados = ps?.candidatos.filter((c) => c.contratacaoFinalizada).length ?? 0;
-                      const estado = !ps || total === 0 ? "nao_iniciado" : finalizados > 0 ? "concluido" : "andamento";
+                      const estado =
+                        finalizados > 0
+                          ? "concluido"
+                          : req.status === "Cancelada"
+                          ? "cancelado"
+                          : !ps || total === 0
+                          ? "nao_iniciado"
+                          : "andamento";
                       const cor =
-                        estado === "concluido" ? "bg-emerald-500" : estado === "andamento" ? "bg-amber-500" : "bg-red-500";
+                        estado === "concluido" ? "bg-emerald-500" : estado === "andamento" ? "bg-amber-500" : estado === "cancelado" ? "bg-gray-400" : "bg-red-500";
                       const titulo =
                         estado === "concluido"
                           ? "Processo seletivo concluído"
+                          : estado === "cancelado"
+                          ? (ps ? "Processo seletivo cancelado" : "Requisição cancelada")
                           : estado === "andamento"
                           ? "Processo seletivo em andamento"
                           : "Processo seletivo não iniciado";

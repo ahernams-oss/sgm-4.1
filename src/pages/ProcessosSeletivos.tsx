@@ -251,7 +251,10 @@ const ProcessosSeletivos = () => {
 
         {/* Indicadores consolidados */}
         <ProcessoSeletivoKPIs
-          candidatos={filtered.flatMap((p) => p.candidatos)}
+          candidatos={filtered.flatMap((p) => {
+            const processoCancelado = getProcessoStatus(p) === "cancelado";
+            return p.candidatos.map((c) => ({ ...c, processoCancelado }));
+          })}
           className="mb-6"
         />
 

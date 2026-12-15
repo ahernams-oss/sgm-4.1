@@ -17,3 +17,16 @@ describe("status do processo seletivo", () => {
     expect(statusProcessoSeletivo([{ contratacaoFinalizada: true }], "Cancelada")).toBe("concluido");
   });
 });
+
+import { contarIndicadoresPS } from "@/components/ProcessoSeletivoKPIs";
+
+describe("indicadores de candidatos", () => {
+  it("não conta como em andamento o candidato de processo cancelado", () => {
+    const candidatos = [
+      { etapaAtual: "entrevista_tecnica", processoCancelado: true },
+      { etapaAtual: "entrevista_tecnica" },
+      { contratacaoFinalizada: true, processoCancelado: true },
+    ];
+    expect(contarIndicadoresPS(candidatos)).toMatchObject({ total: 3, ativos: 1, liberados: 1 });
+  });
+});

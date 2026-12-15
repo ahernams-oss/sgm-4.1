@@ -58,6 +58,7 @@ import { usePermissao } from "@/hooks/usePermissao";
 import { toast } from "sonner";
 import { isValidCPF } from "@/lib/validators";
 import ProcessoSeletivoKPIs from "@/components/ProcessoSeletivoKPIs";
+import { statusProcessoSeletivo } from "@/lib/statusProcessoSeletivo";
 
 // Debounced Input to avoid saving on every keystroke
 function DebouncedInput({ value: externalValue, onChange, delay = 800, ...props }: React.ComponentProps<"input"> & { delay?: number; onChange: (e: React.ChangeEvent<HTMLInputElement>) => void }) {
@@ -587,6 +588,7 @@ const ProcessoSeletivoPage = () => {
   };
 
   const etapas: EtapaCandidato[] = ["entrevista_psicologica", "entrevista_tecnica", "liberacao"];
+  const processoCancelado = statusProcessoSeletivo(processo.candidatos, requisicao.status) === "cancelado";
 
   return (
     <div className="bg-background">
@@ -601,6 +603,9 @@ const ProcessoSeletivoPage = () => {
             <span className="text-xs font-medium uppercase tracking-wider">
               Processo Seletivo Nº {formatNumeroPS(processo)}
             </span>
+            {processoCancelado && (
+              <Badge variant="outline" className="bg-gray-200 text-gray-700 border-gray-300">Cancelado</Badge>
+            )}
           </div>
           <h1 className="text-xl font-bold text-foreground">
             {requisicao.cargoNome} — {requisicao.unidade}
@@ -624,7 +629,10 @@ const ProcessoSeletivoPage = () => {
         </div>
 
         {/* Indicadores resumidos do processo */}
-        <ProcessoSeletivoKPIs candidatos={processo.candidatos} className="mb-6" />
+        <ProcessoSeletivoKPIs
+          candidatos={processo.candidatos.map((c) => ({ ...c, processoCancelado: processoCancelado }))}
+          className="mb-6"
+        />
 
         {/* Histórico de Eventos da Requisição */}
         <Card className="mb-6 animate-fade-up">

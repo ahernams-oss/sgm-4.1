@@ -45,6 +45,7 @@ import ConfirmacaoValoresDialog, { AjusteConfirmacao, AlternativaFornecedor, Ite
 import { LIMITE_ALCADA_PERCENTUAL, calcularDiasAtraso, calcularImpactoAtraso } from "@/lib/alcadaReajuste";
 import { useConfirmacoesValores } from "@/hooks/useConfirmacoesValores";
 import FornecedorCombobox from "@/components/FornecedorCombobox";
+import BuscaSelect from "@/components/BuscaSelect";
 import EstoqueItensCotacao from "@/components/EstoqueItensCotacao";
 import { useEstoque } from "@/contexts/EstoqueContext";
 import TransferenciaEstoqueDialog from "@/components/TransferenciaEstoqueDialog";
@@ -1952,15 +1953,19 @@ export default function CotacaoComprasPage() {
               </div>
               <div>
                 <Label>Condição de Pagamento</Label>
-                <Select value={propCondicao} onValueChange={setPropCondicao}>
-                  <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                  <SelectContent>
-                    {propCondicao && !condicoesPagamento.some(c => c.nome === propCondicao) && (
-                      <SelectItem value={propCondicao}>{propCondicao}</SelectItem>
-                    )}
-                    {condicoesPagamento.map(c => <SelectItem key={c.id} value={c.nome}>{c.nome}</SelectItem>)}
-                  </SelectContent>
-                </Select>
+                <BuscaSelect
+                  label="Condição de Pagamento"
+                  value={propCondicao}
+                  onValueChange={setPropCondicao}
+                  options={[
+                    ...(propCondicao && !condicoesPagamento.some(c => c.nome === propCondicao)
+                      ? [{ id: propCondicao, descricao: propCondicao }]
+                      : []),
+                    ...condicoesPagamento.map(c => ({ id: c.nome, descricao: c.nome })),
+                  ]}
+                  placeholder="Selecione..."
+                  placeholderBusca="Digite os dias ou parte da condição..."
+                />
               </div>
               <div>
                 <Label>Prazo de Entrega</Label>

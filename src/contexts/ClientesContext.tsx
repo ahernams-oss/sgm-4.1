@@ -1,4 +1,4 @@
-import { createContext, useContext, ReactNode } from "react";
+import { createContext, useContext, useEffect, ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchAll, insertRow, updateRow, deleteRow } from "@/lib/supabaseHelper";
 import { supabase } from "@/integrations/supabase/client";
@@ -207,6 +207,27 @@ export function ClientesProvider({ children }: { children: ReactNode }) {
     qc.invalidateQueries({ queryKey: QK }),
     qc.invalidateQueries({ queryKey: ACESSO_CLIENTES_QK }),
   ]);
+
+  // Fornecedor criado ou alterado por outro usuário aparece sem atualizar a página.
+  // Exclusões não são assinadas: o aviso de exclusão não respeita filtro nem regras de acesso.
+  useEffect(() => {
+    if (!__active) return;
+    let espera: ReturnType<typeof setTimeout> | undefined;
+    const atualizar = () => {
+      clearTimeout(espera);
+      espera = setTimeout(() => { void qc.invalidateQueries({ queryKey: QK }); }, 1500);
+    };
+    const filtro = { schema: "public", table: "clientes", filter: "tipo=eq.Fornecedor" } as const;
+    const canal = supabase
+      .channel(`fornecedores-${Math.random().toString(36).slice(2)}`)
+      .on("postgres_changes", { event: "INSERT", ...filtro }, atualizar)
+      .on("postgres_changes", { event: "UPDATE", ...filtro }, atualizar)
+      .subscribe();
+    return () => {
+      clearTimeout(espera);
+      void supabase.removeChannel(canal);
+    };
+  }, [__active, qc]);
 
   const addCliente = async (c: Omit<Cliente, "id">) => {
     await insertRow("clientes", clienteToRow(c));

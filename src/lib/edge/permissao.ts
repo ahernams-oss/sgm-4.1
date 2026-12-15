@@ -8,6 +8,7 @@ import { clienteSelecionado } from "@/lib/acessoClientes";
 import {
   cargoTemAcessoTotal,
   temPermissao,
+  permissoesComTimeCompras,
   temPermissaoNoModulo,
   type Permissoes,
 } from "@/lib/permissoes";
@@ -55,9 +56,10 @@ type LinhaUsuario = {
   perfil_acesso_id: string | null;
   ativo?: boolean | null;
   clientes_permitidos?: unknown;
+  time_compras?: boolean | null;
 };
 
-const COLUNAS = "id, nome, email, auth_user_id, cargo_id, perfil_acesso_id, ativo, clientes_permitidos";
+const COLUNAS = "id, nome, email, auth_user_id, cargo_id, perfil_acesso_id, ativo, clientes_permitidos, time_compras";
 
 const emailNormal = (s: string | null | undefined) => (s ?? "").trim().toLowerCase();
 
@@ -82,7 +84,7 @@ async function completar(linha: LinhaUsuario): Promise<UsuarioSgm> {
     email: linha.email ?? "",
     acessoTotal: cargo?.data ? cargoTemAcessoTotal(cargo.data.nome) : false,
     cargoNome: cargo?.data?.nome ?? "",
-    permissoes: p && typeof p === "object" && !Array.isArray(p) ? (p as Permissoes) : {},
+    permissoes: permissoesComTimeCompras(p && typeof p === "object" && !Array.isArray(p) ? (p as Permissoes) : {}, linha.time_compras),
     clientesPermitidos: Array.isArray(linha.clientes_permitidos) ? linha.clientes_permitidos.filter((id): id is string => typeof id === "string") : [],
   };
 }

@@ -76,3 +76,20 @@ export function temPermissaoNoModulo(
   }
   return false;
 }
+
+/**
+ * "Time compras" é marcado no cadastro do usuário e libera somente abrir a tela de
+ * Fornecedores e cadastrar fornecedor. O banco aplica a mesma lista em sgm_tem_permissao.
+ */
+export const PERMISSOES_TIME_COMPRAS = ["fornecedores", "fornecedores.criar"] as const;
+
+export function permissoesComTimeCompras(
+  permissoes: Permissoes | null | undefined,
+  timeCompras: boolean | null | undefined,
+): Permissoes {
+  const base = permissoes ?? {};
+  if (timeCompras !== true) return base;
+  const liberadas: Permissoes = { ...base };
+  for (const chave of PERMISSOES_TIME_COMPRAS) liberadas[chave] = true;
+  return liberadas;
+}

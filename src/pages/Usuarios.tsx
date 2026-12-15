@@ -39,6 +39,7 @@ const emptyForm = {
   matricula: "", ramal: "",
   limiteAprovacaoCompras: 0, limiteAprovacaoOS: 0,
   destinadoCliente: false,
+  timeCompras: false,
 };
 
 const Usuarios = () => {
@@ -186,6 +187,7 @@ const Usuarios = () => {
       limiteAprovacaoCompras: u.limiteAprovacaoCompras ?? 0,
       limiteAprovacaoOS: u.limiteAprovacaoOS ?? 0,
       destinadoCliente: u.destinadoCliente === true,
+      timeCompras: u.timeCompras === true,
     });
     setEditingId(u.id);
     setShowForm(true);
@@ -424,6 +426,13 @@ const Usuarios = () => {
                   <div className="flex items-center gap-2">
                     <Checkbox id="usuario-destinado-cliente" checked={form.destinadoCliente} onCheckedChange={(checked) => setForm(prev => ({ ...prev, destinadoCliente: checked === true }))} />
                     <Label htmlFor="usuario-destinado-cliente">Usuário destinado a cliente</Label>
+                  </div>
+                  <div className="flex items-start gap-2">
+                    <Checkbox id="usuario-time-compras" className="mt-0.5" checked={form.timeCompras} onCheckedChange={(checked) => setForm(prev => ({ ...prev, timeCompras: checked === true }))} />
+                    <div>
+                      <Label htmlFor="usuario-time-compras">Time compras</Label>
+                      <p className="text-xs text-muted-foreground">Pode abrir a tela de Fornecedores e cadastrar fornecedor, mesmo sem essa permissão no perfil.</p>
+                    </div>
                   </div>
                   <div className="space-y-1.5">
                     <Label className="text-xs font-semibold text-foreground/80">Limite Aprovação Compras (R$)</Label>

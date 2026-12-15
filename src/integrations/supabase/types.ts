@@ -9918,6 +9918,7 @@ export type Database = {
           ramal: string | null
           senha_status: string
           telefone: string | null
+          time_compras: boolean
         }
         ComputedFields: never
         Insert: {
@@ -9938,6 +9939,7 @@ export type Database = {
           ramal?: string | null
           senha_status?: string
           telefone?: string | null
+          time_compras?: boolean
         }
         Update: {
           ativo?: boolean
@@ -9957,6 +9959,7 @@ export type Database = {
           ramal?: string | null
           senha_status?: string
           telefone?: string | null
+          time_compras?: boolean
         }
         Relationships: []
       }

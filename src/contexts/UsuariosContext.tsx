@@ -14,6 +14,7 @@ export interface Usuario {
   senhaStatus?: "sem_senha" | "legado" | "seguro";
   ativo?: boolean;
   destinadoCliente?: boolean;
+  timeCompras?: boolean;
 }
 
 interface UsuariosContextType {
@@ -36,6 +37,7 @@ const rowToUsuario = (r: any): Usuario => ({
   limiteAprovacaoOS: Number(r.limite_aprovacao_os ?? 0),
   ativo: r.ativo !== false,
   destinadoCliente: lerMarcadorCliente(r),
+  timeCompras: r.time_compras === true,
   senhaStatus: (r.senha_status ?? "sem_senha") as Usuario["senhaStatus"],
 });
 
@@ -47,6 +49,7 @@ const usuarioToRow = (u: Omit<Usuario, "id">) => ({
   perfil_acesso_id: u.perfilAcessoId, matricula: u.matricula, ramal: u.ramal,
   limite_aprovacao_compras: u.limiteAprovacaoCompras ?? 0,
   limite_aprovacao_os: u.limiteAprovacaoOS ?? 0,
+  time_compras: u.timeCompras === true,
 });
 
 export function UsuariosProvider({ children }: { children: ReactNode }) {

@@ -47,3 +47,22 @@ describe("valor do orçamento antes do envio", () => {
     expect(temPermissao(false, { "solicitacao_servicos.editar": true }, PERMISSAO_VALOR_ORCAMENTO_ANTES_ENVIO)).toBe(false);
   });
 });
+describe("Time compras", () => {
+  it("libera abrir Fornecedores e cadastrar, sem liberar editar, excluir ou importar", async () => {
+    const { permissoesComTimeCompras, temPermissao, temPermissaoNoModulo } = await import("@/lib/permissoes");
+    const perms = permissoesComTimeCompras({ cotacoes: true }, true);
+    expect(temPermissaoNoModulo(false, perms, "fornecedores")).toBe(true);
+    expect(temPermissao(false, perms, "fornecedores.criar")).toBe(true);
+    expect(temPermissao(false, perms, "fornecedores.editar")).toBe(false);
+    expect(temPermissao(false, perms, "fornecedores.excluir")).toBe(false);
+    expect(temPermissao(false, perms, "fornecedores.importar")).toBe(false);
+    expect(temPermissao(false, perms, "clientes.criar")).toBe(false);
+    expect(temPermissao(false, perms, "cotacoes")).toBe(true);
+  });
+
+  it("não libera nada quando a caixa está desmarcada", async () => {
+    const { permissoesComTimeCompras, temPermissao } = await import("@/lib/permissoes");
+    expect(temPermissao(false, permissoesComTimeCompras({}, false), "fornecedores.criar")).toBe(false);
+    expect(temPermissao(false, permissoesComTimeCompras(null, undefined), "fornecedores")).toBe(false);
+  });
+});

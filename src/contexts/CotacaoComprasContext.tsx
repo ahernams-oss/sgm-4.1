@@ -30,7 +30,7 @@ export interface CotacaoCompras {
 
 interface CotacaoComprasContextType {
   cotacoes: CotacaoCompras[];
-  addCotacao: (data: Omit<CotacaoCompras, "id" | "numero" | "dataCriacao" | "status" | "propostas" | "fornecedorVencedorId" | "justificativaEscolha" | "itensVencedores">) => CotacaoCompras;
+  addCotacao: (data: Omit<CotacaoCompras, "id" | "numero" | "dataCriacao" | "status" | "propostas" | "fornecedorVencedorId" | "justificativaEscolha" | "itensVencedores">) => Promise<CotacaoCompras | null>;
   addProposta: (cotacaoId: string, proposta: Omit<PropostaFornecedor, "id" | "valorTotal">) => void;
   updateProposta: (cotacaoId: string, propostaId: string, proposta: Omit<PropostaFornecedor, "id" | "valorTotal">) => void;
   removeProposta: (cotacaoId: string, propostaId: string) => void;
@@ -94,15 +94,17 @@ export function CotacaoComprasProvider({ children }: { children: ReactNode }) {
     await updateStatus(updated.requisicaoId, statusRequisicao, usuarioLogado?.nome || "Comprador", observacao);
   };
 
-  const addCotacao = (data: Omit<CotacaoCompras, "id" | "numero" | "dataCriacao" | "status" | "propostas" | "fornecedorVencedorId" | "justificativaEscolha" | "itensVencedores">) => {
-    const maxNum = cotacoes.length > 0 ? Math.max(...cotacoes.map(c => c.numero)) : 0;
+  const addCotacao = async (data: Omit<CotacaoCompras, "id" | "numero" | "dataCriacao" | "status" | "propostas" | "fornecedorVencedorId" | "justificativaEscolha" | "itensVencedores">) => {
+    // numero = 0 → o banco atribui o próximo número considerando todas as cotações,
+    // inclusive as de clientes que este usuário não enxerga.
     const cot: CotacaoCompras = {
-      ...data, id: crypto.randomUUID(), numero: maxNum + 1,
+      ...data, id: "", numero: 0,
       dataCriacao: new Date().toISOString(), status: "Em Andamento",
       propostas: [], fornecedorVencedorId: "", justificativaEscolha: "", itensVencedores: [],
     };
-    insertRow("cotacoes_compras", cotacaoToRow(cot)).then(() => invalidate());
-    return cot;
+    const criada = await insertRow("cotacoes_compras", cotacaoToRow(cot));
+    invalidate();
+    return criada ? rowToCotacao(criada) : null;
   };
 
   const addProposta = async (cotacaoId: string, proposta: Omit<PropostaFornecedor, "id" | "valorTotal">) => {

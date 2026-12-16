@@ -486,11 +486,13 @@ export default function CotacaoComprasPage() {
     });
   };
 
-  const handleCriarCotacao = () => {
+  const handleCriarCotacao = async () => {
     if (!selectedReqId) { toast({ title: "Selecione uma requisição", variant: "destructive" }); return; }
     const req = requisicoes.find(r => r.id === selectedReqId);
     if (!req) return;
-    addCotacao({ requisicaoId: req.id, requisicaoNumero: req.numero, comprador: usuarioLogado?.nome || "Comprador" });
+    const criada = await addCotacao({ requisicaoId: req.id, requisicaoNumero: req.numero, comprador: usuarioLogado?.nome || "Comprador" });
+    // Gravação recusada: o erro já foi exibido; não avança a requisição nem avisa o grupo.
+    if (!criada) return;
     updateStatus(req.id, "Em Cotação", usuarioLogado?.nome || "Comprador", "Cotação iniciada");
     notificarStatusReq(req.id, "COTAÇÃO INICIADA", "Data início cotação");
     toast({ title: "Cotação criada com sucesso!" });
@@ -823,7 +825,7 @@ export default function CotacaoComprasPage() {
         valorTotal: l.precoFinal * l.item.quantidade,
       }));
 
-      const novo = addPedido({
+      const novo = await addPedido({
         cotacaoId: plano.cotacaoId,
         requisicaoId: plano.requisicaoId,
         requisicaoNumero: plano.requisicaoNumero,

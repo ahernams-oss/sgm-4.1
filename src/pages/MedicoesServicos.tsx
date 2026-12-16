@@ -190,8 +190,6 @@ const MedicoesServicos = () => {
     const valorTotal = itens.reduce((s, i) => s + (i.quantidade_contratada * i.valor_unitario), 0);
     const itensCalc = itens.map(i => ({ ...i, valor_total_contratado: i.quantidade_contratada * i.valor_unitario }));
 
-    const nextNum = editId ? undefined : (medicoes.length > 0 ? Math.max(...medicoes.map(m => m.numero)) + 1 : 1);
-
     const payload: any = {
       cliente_id: clienteId,
       cliente_nome: clienteNome,
@@ -209,8 +207,6 @@ const MedicoesServicos = () => {
       observacoes,
       anexos,
     };
-    if (nextNum !== undefined) payload.numero = nextNum;
-
     if (editId) {
       await updateMedicao(editId, payload);
       toast({ title: "Medição atualizada com sucesso" });
@@ -219,7 +215,10 @@ const MedicoesServicos = () => {
       payload.valor_total_medido = 0;
       payload.percentual_medido = 0;
       payload.medicoes = [];
-      await addMedicao(payload);
+      // numero = 0 → o banco atribui o próximo número considerando todas as medições.
+      payload.numero = 0;
+      // Gravação recusada: o erro já foi exibido; mantém o formulário para nova tentativa.
+      if (!(await addMedicao(payload))) return;
       toast({ title: "Medição criada com sucesso" });
     }
     setShowForm(false);

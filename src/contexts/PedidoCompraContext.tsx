@@ -23,7 +23,7 @@ export interface PedidoCompra {
 
 interface PedidoCompraContextType {
   pedidos: PedidoCompra[];
-  addPedido: (data: Omit<PedidoCompra, "id" | "numero" | "dataCriacao" | "status" | "historicoStatus" | "valorTotal">) => PedidoCompra;
+  addPedido: (data: Omit<PedidoCompra, "id" | "numero" | "dataCriacao" | "status" | "historicoStatus" | "valorTotal">) => Promise<PedidoCompra>;
   updateStatus: (id: string, status: StatusPedido, usuario: string, observacao?: string) => void;
   cancelarPedido: (id: string, usuario: string, motivo: string) => void;
 }
@@ -66,19 +66,22 @@ export function PedidoCompraProvider({ children }: { children: ReactNode }) {
   });
   const invalidate = () => qc.invalidateQueries({ queryKey: QK });
 
-  const addPedido = (data: Omit<PedidoCompra, "id" | "numero" | "dataCriacao" | "status" | "historicoStatus" | "valorTotal">) => {
+  const addPedido = async (data: Omit<PedidoCompra, "id" | "numero" | "dataCriacao" | "status" | "historicoStatus" | "valorTotal">) => {
     const now = new Date().toISOString();
     const valorTotal = data.itens.reduce((sum, i) => sum + i.valorTotal, 0);
-    const maxNum = pedidos.length > 0 ? Math.max(...pedidos.map(p => p.numero)) : 0;
-    const pedido: PedidoCompra = {
-      ...data, id: crypto.randomUUID(), numero: maxNum + 1, dataCriacao: now,
+    // numero = 0 → o banco atribui o próximo número considerando todas as ordens de compra,
+    // inclusive as de clientes que este usuário não enxerga.
+    const rascunho: PedidoCompra = {
+      ...data, id: "", numero: 0, dataCriacao: now,
       valorTotal, status: "Emitido",
       historicoStatus: [{ status: "Emitido", dataHora: now, usuario: data.comprador, observacao: "Pedido emitido" }],
     };
-    insertRow("pedidos_compra", pedidoToRow(pedido)).then(() => {
-      invalidate();
-      gerarContasPagarDePC(pedido, { silent: false });
-    });
+    const criada = await insertRow("pedidos_compra", pedidoToRow(rascunho));
+    invalidate();
+    // Sem gravação confirmada não há ordem de compra para assinar, avisar ou lançar no financeiro.
+    if (!criada) throw new Error("Ordem de compra não foi gravada.");
+    const pedido = rowToPedido(criada);
+    gerarContasPagarDePC(pedido, { silent: false });
     return pedido;
   };
 

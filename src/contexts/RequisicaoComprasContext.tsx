@@ -33,7 +33,7 @@ export interface RequisicaoCompras {
 
 interface RequisicaoComprasContextType {
   requisicoes: RequisicaoCompras[];
-  addRequisicao: (data: Omit<RequisicaoCompras, "id" | "numero" | "dataCriacao" | "status" | "historicoStatus">) => Promise<string | null>;
+  addRequisicao: (data: Omit<RequisicaoCompras, "id" | "numero" | "dataCriacao" | "status" | "historicoStatus">) => Promise<RequisicaoCompras | null>;
   updateRequisicao: (id: string, data: Partial<Omit<RequisicaoCompras, "id" | "numero" | "dataCriacao">>) => void;
   updateStatus: (id: string, status: StatusRequisicaoCompras, usuario: string, observacao?: string) => void;
   cancelarRequisicao: (id: string, usuario: string, motivo: string) => void;
@@ -81,7 +81,8 @@ export function RequisicaoComprasProvider({ children }: { children: ReactNode })
     };
     const criada = await insertRow("requisicoes_compras", reqToRow(req));
     invalidate();
-    return (criada?.id as string | undefined) ?? null;
+    // Devolve o registro gravado: o número definitivo só existe depois que o banco confirma.
+    return criada ? rowToReq(criada) : null;
   };
 
   const updateRequisicao = async (id: string, data: Partial<Omit<RequisicaoCompras, "id" | "numero" | "dataCriacao">>) => {

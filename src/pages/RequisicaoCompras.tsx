@@ -462,7 +462,7 @@ export default function RequisicaoComprasPage() {
         }
       }
       // Resumo por e-mail ao "E-mail Compras" da empresa — somente na abertura da solicitação.
-      void addRequisicao({
+      const criada = await addRequisicao({
         solicitante: usuarioLogado?.nome || "Usuário",
         centroCusto,
         centroCustoNome: cliente?.nome || "",
@@ -472,17 +472,18 @@ export default function RequisicaoComprasPage() {
         prazoDesejado,
         itens,
         anexos,
-      }).then((idCriada) => { if (idCriada) void avisarSolicitacaoCompraAberta(idCriada); });
-      // Notifica grupo de WhatsApp do cliente
+      });
+      // Gravação recusada: o erro já foi exibido; mantém o formulário para nova tentativa.
+      if (!criada) return;
+      void avisarSolicitacaoCompraAberta(criada.id);
+      // Notifica grupo de WhatsApp do cliente com o número definitivo da requisição
       if (cliente?.grupoWhatsapp) {
-        const proxNumero = (requisicoes.length > 0 ? Math.max(...requisicoes.map(r => r.numero)) : 0) + 1;
-        const nowIso = new Date().toISOString();
         notificarCompras({
           jid: cliente.grupoWhatsapp,
           clienteNome: cliente.nome,
-          pedido: formatarPedido(proxNumero, nowIso),
+          pedido: formatarPedido(criada.numero, criada.dataCriacao),
           statusLabel: "REQUISIÇÃO DE COMPRA CRIADA",
-          dataSolicitacao: formatarDataHora(nowIso),
+          dataSolicitacao: formatarDataHora(criada.dataCriacao),
           solicitante: usuarioLogado?.nome || "Usuário",
           prioridade: formatarPrioridade(urgencia),
           obs: justificativa,
@@ -847,7 +848,7 @@ export default function RequisicaoComprasPage() {
                           if (existente) {
                             toast({ title: "Cotação já existente", description: `Cotação Nº ${String(existente.numero).padStart(4, "0")} vinculada a esta RCS.` });
                           } else {
-                            addCotacao({ requisicaoId: r.id, requisicaoNumero: r.numero, comprador: usuarioLogado?.nome || "Comprador" });
+                            void addCotacao({ requisicaoId: r.id, requisicaoNumero: r.numero, comprador: usuarioLogado?.nome || "Comprador" });
                             updateStatus(r.id, "Em Cotação", usuarioLogado?.nome || "Comprador", "Cotação iniciada");
                             const cli = clientes.find(c => c.id === r.centroCusto);
                             if (cli?.grupoWhatsapp) {

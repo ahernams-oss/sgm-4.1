@@ -1,0 +1,72 @@
+// Fila de WhatsApp vista pela tela: a mensagem é guardada no servidor, que devolve a previsão
+// de envio; a tela não fica presa ao intervalo de segurança e confirma depois, lendo a fila.
+export interface ItemFila { telefone: string; mensagem: string; origem: string; referencia: string }
+export interface ResultadoFila { success: boolean; id?: string; previstoPara?: string; error?: string }
+export interface LinhaFila {
+  id: string; origem: string; referencia: string;
+  status: "pendente" | "enviando" | "enviado" | "falhou" | "cancelado";
+  previsto_para: string; enviado_em: string | null; erro: string | null; created_at?: string;
+}
+export type InvocarFila = (corpo: Record<string, unknown>) => Promise<{ data: any; error: { message: string } | null }>;
+
+const FALHA_FILA = "Não foi possível colocar a mensagem na fila.";
+
+/** Um resultado por item, na mesma ordem; nunca lança. */
+export async function enfileirar(itens: ItemFila[], invocar: InvocarFila): Promise<ResultadoFila[]> {
+  if (itens.length === 0) return [];
+  const falha = (error: string) => itens.map(() => ({ success: false, error }));
+  try {
+    const { data, error } = await invocar({ acao: "enfileirar", itens });
+    if (error) return falha(error.message || FALHA_FILA);
+    if (!data?.success || !Array.isArray(data.itens) || data.itens.length !== itens.length) return falha(data?.error || FALHA_FILA);
+    return data.itens;
+  } catch (e) {
+    return falha(e instanceof Error ? e.message : FALHA_FILA);
+  }
+}
+
+const ESPERA_MAXIMA_MS = 30_000;
+
+/**
+ * Envia as mensagens da fila, uma por chamada, aguardando o intervalo indicado pelo servidor.
+ * Para quando a fila esvazia ou o servidor falha; o que sobrar continua guardado na fila.
+ */
+export async function drenarFila(
+  invocar: InvocarFila,
+  aoMudar: () => void = () => {},
+  dormir: (ms: number) => Promise<void> = ms => new Promise(r => setTimeout(r, ms)),
+  maxEtapas = 400,
+): Promise<void> {
+  for (let i = 0; i < maxEtapas; i++) {
+    let data: any;
+    try {
+      const r = await invocar({ acao: "processar" });
+      if (r.error) return;
+      data = r.data;
+    } catch {
+      return;
+    }
+    if (!data?.success || data.vazia) return;
+    aoMudar();
+    const espera = Number(data.esperaMs) || 0;
+    if (espera > 0) await dormir(Math.min(ESPERA_MAXIMA_MS, Math.max(1000, espera) + 500));
+  }
+}
+
+export type SituacaoEnvio =
+  | { tipo: "nenhum" }
+  | { tipo: "fila"; previsao: string }
+  | { tipo: "enviado"; em: string }
+  | { tipo: "falhou"; erro: string };
+
+/** A fila prevalece; sem registro nela, vale a confirmação antiga gravada no cadastro. */
+export function situacaoEnvio(linha: LinhaFila | undefined, enviadoEmLegado?: string): SituacaoEnvio {
+  if (linha) {
+    if (linha.status === "enviado" && linha.enviado_em) return { tipo: "enviado", em: linha.enviado_em };
+    if (linha.status === "pendente" || linha.status === "enviando") return { tipo: "fila", previsao: linha.previsto_para };
+    return { tipo: "falhou", erro: linha.erro || "Envio não confirmado." };
+  }
+  return enviadoEmLegado ? { tipo: "enviado", em: enviadoEmLegado } : { tipo: "nenhum" };
+}
+
+export const naFila = (linhas: LinhaFila[]) => linhas.some(l => l.status === "pendente" || l.status === "enviando");

@@ -28,6 +28,7 @@ export const edgeFunctions: Record<string, () => Promise<{ default: EdgeFn }>> =
   "epi-devolucao-publico": () => import("./fns/epi-devolucao-publico/index"),
   "epi-recebimento-publico": () => import("./fns/epi-recebimento-publico/index"),
   "extract-document-dates": () => import("./fns/extract-document-dates/index"),
+  "fila-whatsapp": () => import("./fns/fila-whatsapp/index"),
   "fornecedor-login": () => import("./fns/fornecedor-login/index"),
   "fornecedor-set-senha": () => import("./fns/fornecedor-set-senha/index"),
   "fornecedor-trocar-senha": () => import("./fns/fornecedor-trocar-senha/index"),

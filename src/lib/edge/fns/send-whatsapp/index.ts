@@ -4,6 +4,7 @@ const serve = __slot.serve;
 const Deno = __slot.Deno;
 import { exigirAcesso, podeModulo, pode, MODULOS_MENSAGENS } from "@/lib/edge/permissao";
 import { emailsCadastrados, telefoneCadastrado, sanitizarHtmlEmail, MSG_DESTINO_NAO_CADASTRADO } from "@/lib/edge/fns/_shared/destinatarios";
+import { destinoWhatsApp, enviarTextoPlugSend } from "@/lib/edge/fns/_shared/plugsend";
 import { corpoAguardando, impressaoEnvio, lerContinuacao, vezDoEnvio } from "@/lib/edge/fns/_shared/vez-whatsapp";
 // Proxy compatível com a antiga API do send-whatsapp — encaminha para PlugSend (uazapi).
 // Mantido para não quebrar chamadas existentes de módulos que ainda invocam "send-whatsapp".
@@ -32,22 +33,7 @@ serve(async (req) => {
       );
     }
 
-    // Detecta grupo (JID @g.us, id antigo "numero-timestamp" ou id longo) vs número.
-    // Hífen sozinho não indica grupo: "(21) 99999-0000" é um telefone formatado.
-    const telefoneStr = String(telefone).trim();
-    const apenasDigitos = telefoneStr.replace(/\D/g, "");
-    const grupoAntigo = /^\d{8,15}-\d{8,12}$/.test(telefoneStr);
-    const isGrupo = telefoneStr.includes("@g.us") || grupoAntigo || apenasDigitos.length > 15;
-    // Número brasileiro sem DDI (10 ou 11 dígitos) ganha o 55, como no mfa-send-otp.
-    const numero =
-      apenasDigitos.length === 10 || apenasDigitos.length === 11 ? `55${apenasDigitos}` : apenasDigitos;
-    const destino = isGrupo
-      ? telefoneStr.includes("@g.us")
-        ? telefoneStr
-        : grupoAntigo
-          ? `${telefoneStr}@g.us`
-          : `${apenasDigitos}@g.us`
-      : numero;
+    const destino = destinoWhatsApp(telefone);
 
     if (!(await telefoneCadastrado(destino))) {
       return new Response(JSON.stringify({ success: false, error: MSG_DESTINO_NAO_CADASTRADO }), { status: 403, headers: { ...corsHeaders, "Content-Type": "application/json" } });
@@ -67,14 +53,7 @@ serve(async (req) => {
     if (mensagem && mensagem.toString().trim() && continuacao?.etapa !== "documento") {
       const vez = await vezDoEnvio({ etapa: "texto", impressao, bloquear });
       if (!vez.pronto) return aguardando(vez);
-      const r = await fetch("https://plugsend.uazapi.com/send/text", {
-        method: "POST",
-        headers: { "Content-Type": "application/json", token },
-        body: JSON.stringify({ number: destino, text: mensagem, linkPreview: true }),
-      });
-      const t = await r.text();
-      if (!r.ok) throw new Error(`PlugSend text [${r.status}]: ${t}`);
-      try { results.push(JSON.parse(t)); } catch { results.push({ raw: t }); }
+      results.push(await enviarTextoPlugSend(token, destino, mensagem));
     }
 
     if (documentUrl) {

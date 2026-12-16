@@ -10121,6 +10121,55 @@ export type Database = {
           },
         ]
       }
+      whatsapp_fila: {
+        Row: {
+          created_at: string
+          criado_por: string | null
+          enviado_em: string | null
+          erro: string | null
+          id: string
+          mensagem: string
+          origem: string
+          previsto_para: string
+          referencia: string
+          reservado_ate: string | null
+          status: string
+          telefone: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          criado_por?: string | null
+          enviado_em?: string | null
+          erro?: string | null
+          id?: string
+          mensagem: string
+          origem: string
+          previsto_para?: string
+          referencia?: string
+          reservado_ate?: string | null
+          status?: string
+          telefone: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          criado_por?: string | null
+          enviado_em?: string | null
+          erro?: string | null
+          id?: string
+          mensagem?: string
+          origem?: string
+          previsto_para?: string
+          referencia?: string
+          reservado_ate?: string | null
+          status?: string
+          telefone?: string
+          updated_at?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
@@ -10253,6 +10302,28 @@ export type Database = {
       sgm_enviar_cartoes_portal: {
         Args: { _cartao_ids: string[] }
         Returns: number
+      }
+      sgm_fila_whatsapp_incluir: {
+        Args: {
+          _criado_por: string
+          _mensagem: string
+          _origem: string
+          _referencia: string
+          _segundos: number
+          _telefone: string
+        }
+        Returns: {
+          id: string
+          previsto_para: string
+        }[]
+      }
+      sgm_fila_whatsapp_reservar: {
+        Args: Record<PropertyKey, never>
+        Returns: {
+          id: string
+          mensagem: string
+          telefone: string
+        }[]
       }
       sgm_modulo_exige_perfil: { Args: { _chave: string }; Returns: boolean }
       sgm_normaliza_cargo: { Args: { _nome: string }; Returns: string }

@@ -64,6 +64,8 @@ export interface Candidato {
   agendamentoData?: string; agendamentoHora?: string; agendamentoLocal?: string; agendamentoEnviadoEm?: string;
   agendamentoEntrevistadorEnviadoEm?: string;
   agendamentoEntrevistadorErro?: string;
+  /** Registros da fila de WhatsApp do último agendamento salvo. */
+  agendamentoFilaCandidatoId?: string; agendamentoFilaEntrevistadorId?: string;
 }
 
 export interface ProcessoSeletivo {

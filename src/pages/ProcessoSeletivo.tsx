@@ -8,7 +8,7 @@ import { formatNumeroPS } from "./ProcessosSeletivos";
 import { enviarWhatsApp } from "@/lib/whatsapp";
 import { useClientes } from "@/contexts/ClientesContext";
 import { useState, useRef, useEffect, useCallback } from "react";
-import { ArrowLeft, Plus, UserPlus, ClipboardCheck, ShieldCheck, CheckCircle2, XCircle, Clock, MinusCircle, Paperclip, FileText, Trash2, Pencil, CalendarDays, FileCheck, Zap, MoreVertical, Users, Printer } from "lucide-react";
+import { ArrowLeft, Plus, UserPlus, ClipboardCheck, ShieldCheck, CheckCircle2, XCircle, Clock, MinusCircle, Paperclip, FileText, Trash2, Pencil, CalendarDays, FileCheck, Zap, MoreVertical, Users, Printer, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -59,6 +59,7 @@ import { toast } from "sonner";
 import { isValidCPF } from "@/lib/validators";
 import ProcessoSeletivoKPIs from "@/components/ProcessoSeletivoKPIs";
 import { statusProcessoSeletivo } from "@/lib/statusProcessoSeletivo";
+import { confirmarEnvioWhatsapp } from "@/lib/confirmacaoEnvioWhatsapp";
 
 // Debounced Input to avoid saving on every keystroke
 function DebouncedInput({ value: externalValue, onChange, delay = 800, ...props }: React.ComponentProps<"input"> & { delay?: number; onChange: (e: React.ChangeEvent<HTMLInputElement>) => void }) {
@@ -191,6 +192,8 @@ const ProcessoSeletivoPage = () => {
   };
   const [agenda, setAgenda] = useState<Record<string, { data: string; hora: string; local: string }>>({});
   const [enviandoAgenda, setEnviandoAgenda] = useState<string | null>(null);
+  const [enviandoWhatsappLiberacao, setEnviandoWhatsappLiberacao] = useState<string | null>(null);
+  const [falhaWhatsappLiberacao, setFalhaWhatsappLiberacao] = useState<Record<string, string>>({});
   const podeAddCandidato = tem("processos_seletivos.adicionar_candidato");
   const podeEditar = tem("processos_seletivos.editar");
   const podeAvaliar = tem("processos_seletivos.avaliar_candidato");
@@ -427,6 +430,59 @@ const ProcessoSeletivoPage = () => {
     updateCandidato(processo!.id, candidatoId, { [field]: value });
   };
 
+  const enviarMensagemLiberacao = async (
+    candidato: Candidato,
+    tipo: "aprovacao" | "portal",
+    mensagem: string,
+  ): Promise<boolean> => {
+    const toastId = `whatsapp-liberacao-${candidato.id}`;
+    const rotulo = tipo === "portal" ? "link do portal" : "aviso de aprovação";
+    setEnviandoWhatsappLiberacao(candidato.id);
+    setFalhaWhatsappLiberacao((prev) => ({ ...prev, [candidato.id]: "" }));
+    toast.loading(`Enviando ${rotulo} para ${candidato.nome}...`, { id: toastId });
+    try {
+      const campo = tipo === "portal" ? "portalEnviadoEm" : "avisoAprovacaoEnviadoEm";
+      const resultado = await confirmarEnvioWhatsapp({
+        enviar: () => enviarWhatsApp(candidato.telefone, mensagem),
+        registrar: async (enviadoEm) => {
+          await updateCandidato(processo!.id, candidato.id, { [campo]: enviadoEm });
+        },
+      });
+      if (resultado.success) {
+        toast.success(`WhatsApp enviado para ${candidato.nome}.`, { id: toastId });
+        return true;
+      }
+      const erro = resultado.error || "O WhatsApp não confirmou o envio.";
+      setFalhaWhatsappLiberacao((prev) => ({ ...prev, [candidato.id]: erro }));
+      toast.error(`Não foi possível enviar o ${rotulo}: ${erro}`, { id: toastId });
+      return false;
+    } catch {
+      const erro = "Não foi possível concluir o envio. Tente novamente.";
+      setFalhaWhatsappLiberacao((prev) => ({ ...prev, [candidato.id]: erro }));
+      toast.error(erro, { id: toastId });
+      return false;
+    } finally {
+      setEnviandoWhatsappLiberacao(null);
+    }
+  };
+
+  const enviarLinkPortalCandidato = async (candidato: Candidato): Promise<boolean> => {
+    if (!candidato.telefone) {
+      toast.error("Candidato sem telefone cadastrado. O link do portal não foi enviado.");
+      return false;
+    }
+    const mensagem =
+      `Olá ${candidato.nome}! Você foi aprovado(a) na etapa de Liberação do processo seletivo` +
+      (requisicao?.cargoNome ? ` para a vaga de ${requisicao.cargoNome}` : "") +
+      ` da LASANT CONSTRUÇÕES.\n\n` +
+      `Para prosseguir com a contratação, acesse o link abaixo, leia e aceite os termos da LGPD e anexe seus documentos, através do portal do funcionário.\n\n` +
+      `Lá você deverá cadastrar seu acesso.\n\n` +
+      `Após o acesso, enviar os documentos e aguardar aprovação dos documentos pelo RH/DP\n\n` +
+      `https://app.lasant.com.br\n\n` +
+      `Em caso de dúvidas entre em contato com RH (21) 99941-8169`;
+    return enviarMensagemLiberacao(candidato, "portal", mensagem);
+  };
+
   const handleAprovarEtapa = async (candidato: Candidato, statusField: string, status: "aprovado" | "neutro" | "reprovado") => {
     if (!podeAvaliar) { toast.error("Você não possui permissão para esta ação."); return; }
     if (!podeStatusPS(status)) { toast.error(`Você não possui permissão para marcar candidato como "${status}".`); return; }
@@ -467,24 +523,9 @@ const ProcessoSeletivoPage = () => {
 
     // Notificações para cliente/unidade desativadas — apenas o candidato é notificado, e somente após a liberação.
 
-    // Liberação aprovada: enviar link do portal do candidato via WhatsApp
-    if (statusField === "statusLiberacao" && status === "aprovado" && candidato.telefone) {
-      const msg =
-        `Olá ${candidato.nome}! Você foi aprovado(a) na etapa de Liberação do processo seletivo` +
-        (requisicao?.cargoNome ? ` para a vaga de ${requisicao.cargoNome}` : "") +
-        ` da LASANT CONSTRUÇÕES.\n\n` +
-        `Para prosseguir com a contratação, acesse o link abaixo, leia e aceite os termos da LGPD e anexe seus documentos, através do portal do funcionário.\n\n` +
-        `Lá você deverá cadastrar seu acesso.\n\n` +
-        `Após o acesso, enviar os documentos e aguardar aprovação dos documentos pelo RH/DP\n\n` +
-        `https://app.lasant.com.br\n\n` +
-        `Em caso de dúvidas entre em contato com RH (21) 99941-8169`;
-
-      enviarWhatsApp(candidato.telefone, msg).then((r) => {
-        if (r.success) toast.success(`Link enviado para o WhatsApp de ${candidato.nome}.`);
-        else toast.error(`Falha ao enviar link ao candidato: ${r.error}`);
-      });
-      updates.portalEnviadoEm = new Date().toISOString();
-      await updateCandidato(processo!.id, candidato.id, { portalEnviadoEm: updates.portalEnviadoEm });
+    // Liberação aprovada: aguarda a resposta do WhatsApp antes de confirmar e registrar o envio.
+    if (statusField === "statusLiberacao" && status === "aprovado") {
+      await enviarLinkPortalCandidato(candidato);
     }
 
     if (status === "aprovado") {
@@ -506,9 +547,7 @@ const ProcessoSeletivoPage = () => {
       `Para darmos continuidade ao processo de admissão, pedimos que aguarde o contato do nosso Departamento de Recursos Humanos, que encaminhará as orientações sobre documentação, exame admissional e data prevista para início das atividades.\n\n` +
       `Seja bem-vindo(a) à LASANT Construções! Esperamos construir juntos uma trajetória de muito aprendizado, crescimento e excelentes resultados.\n\n` +
       `Atenciosamente,\nDepartamento de Recursos Humanos\nLASANT CONSTRUÇÕES LTDA.`;
-    const r = await enviarWhatsApp(candidato.telefone, msg);
-    if (r.success) toast.success(`Aviso de aprovação enviado para ${candidato.nome}.`);
-    else toast.error(`Falha ao enviar aviso: ${r.error}`);
+    await enviarMensagemLiberacao(candidato, "aprovacao", msg);
   };
 
   const getEntrevistador = () => {
@@ -1106,6 +1145,23 @@ const ProcessoSeletivoPage = () => {
                           </CardTitle>
                         </CardHeader>
                         <CardContent className="space-y-3">
+                          {c.avisoAprovacaoEnviadoEm && (
+                            <div className="flex items-start gap-2 text-sm text-primary">
+                              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                              <span>Aviso de aprovação enviado por WhatsApp em {new Date(c.avisoAprovacaoEnviadoEm).toLocaleString("pt-BR")}.</span>
+                            </div>
+                          )}
+                          {c.portalEnviadoEm && (
+                            <div className="flex items-start gap-2 text-sm text-primary">
+                              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+                              <span>Link do portal enviado por WhatsApp em {new Date(c.portalEnviadoEm).toLocaleString("pt-BR")}.</span>
+                            </div>
+                          )}
+                          {falhaWhatsappLiberacao[c.id] && (
+                            <p className="text-sm text-destructive" role="alert">
+                              Envio não confirmado: {falhaWhatsappLiberacao[c.id]}
+                            </p>
+                          )}
                           {c.etapaAtual === "contratacao" && (
                             <div className="bg-emerald-50 border border-emerald-200 rounded-md p-3 text-sm text-emerald-800">
                               ✅ Candidato liberado por <strong>{c.liberadoPor}</strong> — pronto para contratação.
@@ -1117,9 +1173,11 @@ const ProcessoSeletivoPage = () => {
                                 variant="outline"
                                 size="sm"
                                 className="text-emerald-700 hover:text-emerald-800"
+                                disabled={enviandoWhatsappLiberacao === c.id}
                                 onClick={() => avisarAprovacaoCandidato(c)}
                               >
-                                <CheckCircle2 className="h-4 w-4 mr-1" /> Avisar Aprovação
+                                <MessageCircle className="h-4 w-4 mr-1" />
+                                {enviandoWhatsappLiberacao === c.id ? "Enviando WhatsApp..." : c.avisoAprovacaoEnviadoEm ? "Reenviar aviso" : "Avisar Aprovação"}
                               </Button>
                               <Button
                                 variant="outline"
@@ -1132,9 +1190,24 @@ const ProcessoSeletivoPage = () => {
                               <Button
                                 size="sm"
                                 className="bg-[hsl(120,30%,35%)] hover:bg-[hsl(120,30%,28%)] text-white"
+                                disabled={enviandoWhatsappLiberacao === c.id}
                                 onClick={() => handleAprovarEtapa(c, "statusLiberacao", "aprovado")}
                               >
-                                <ShieldCheck className="h-4 w-4 mr-1" /> Liberar
+                                <ShieldCheck className="h-4 w-4 mr-1" />
+                                {enviandoWhatsappLiberacao === c.id ? "Enviando WhatsApp..." : "Liberar"}
+                              </Button>
+                            </div>
+                          )}
+                          {c.statusLiberacao === "aprovado" && (
+                            <div className="flex justify-end">
+                              <Button
+                                variant="outline"
+                                size="sm"
+                                disabled={enviandoWhatsappLiberacao === c.id}
+                                onClick={() => enviarLinkPortalCandidato(c)}
+                              >
+                                <MessageCircle className="h-4 w-4 mr-1" />
+                                {enviandoWhatsappLiberacao === c.id ? "Enviando WhatsApp..." : c.portalEnviadoEm ? "Reenviar link por WhatsApp" : "Enviar link por WhatsApp"}
                               </Button>
                             </div>
                           )}

@@ -60,6 +60,7 @@ export interface Candidato {
   documentos: DocumentoContratacao[]; exameAdmissional: ExameAdmissional;
   dadosBancarios: DadosBancarios; contratacaoFinalizada?: boolean;
   lgpdAceite?: boolean; lgpdAceiteData?: string; portalEnviadoEm?: string;
+  avisoAprovacaoEnviadoEm?: string;
   agendamentoData?: string; agendamentoHora?: string; agendamentoLocal?: string; agendamentoEnviadoEm?: string;
 }
 

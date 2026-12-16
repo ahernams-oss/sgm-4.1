@@ -1,7 +1,11 @@
 import { useState, useMemo } from "react";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
 import { useNavigate } from "@/lib/router-compat";
-import { ClipboardCheck, Search, X, SlidersHorizontal, Check, ChevronsUpDown, ArrowUp, ArrowDown } from "lucide-react";
+import { ClipboardCheck, Search, X, SlidersHorizontal, Check, ChevronsUpDown, ArrowUp, ArrowDown, FilePenLine } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import { cpfDocumentacao, iniciouDocumentacaoCandidato } from "@/lib/inicioDocumentacaoCandidato";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent } from "@/components/ui/card";
@@ -192,6 +196,24 @@ const ProcessosSeletivos = () => {
     });
   }, [processosComReq, search, cliente, cargo, status, dataInicio, dataFim, sortField, sortDir]);
 
+  const processosPagina = paginate(filtered, page, pageSize).paginated;
+  const cpfsPagina = [...new Set(processosPagina.flatMap(p => p.candidatos.map(c => cpfDocumentacao(c.cpf))).filter(Boolean))].sort();
+  const { data: cpfsComAtividade = new Set<string>() } = useQuery({
+    queryKey: ["inicio-documentacao-processos", cpfsPagina],
+    enabled: cpfsPagina.length > 0,
+    queryFn: async () => {
+      // Somente metadados dos candidatos visíveis, com a sessão e as políticas existentes.
+      const resultados = await Promise.all([
+        supabase.from("portal_ficha_admissao").select("cpf").in("cpf", cpfsPagina),
+        supabase.from("portal_documentos_candidato").select("cpf").in("cpf", cpfsPagina),
+        supabase.from("portal_termos_assinados").select("cpf").in("cpf", cpfsPagina),
+      ]);
+      for (const resultado of resultados) if (resultado.error) throw resultado.error;
+      return new Set(resultados.flatMap(r => (r.data || []).map(row => cpfDocumentacao(row.cpf))));
+    },
+    staleTime: 0,
+    refetchInterval: 30_000,
+  });
 
   const limparFiltros = () => {
     setSearch("");
@@ -445,7 +467,9 @@ const ProcessosSeletivos = () => {
           </Card>
         ) : (
           <div className="grid gap-3">
-            {paginate(filtered, page, pageSize).paginated.map((p, idx) => {
+            {processosPagina.map((p, idx) => {
+              const candidatosIniciaram = p.candidatos.filter(c => iniciouDocumentacaoCandidato(c, cpfsComAtividade));
+              const descricaoInicio = `Documentação iniciada: ${candidatosIniciaram.map(c => c.nome).join(", ")}`;
               const total = p.candidatos.length;
               const contratados = p.candidatos.filter((c) => c.etapaAtual === "contratacao").length;
               const reprovados = p.candidatos.filter(
@@ -472,17 +496,37 @@ const ProcessosSeletivos = () => {
                 >
                   <CardContent className="py-4 flex items-center justify-between gap-4">
                     <div className="min-w-0">
-                      <p className="font-medium text-sm flex items-center gap-2">
+                      <div className="font-medium text-sm flex items-center gap-2">
                         <Badge variant="outline" className="font-mono text-[11px] border-primary/30 text-primary">
                           PS {formatNumeroPS(p)}
                         </Badge>
                         {p.requisicao?.cargoNome || "Cargo"} — {p.requisicao?.unidade || "Unidade"}
-                      </p>
+                      </div>
                       <p className="text-xs text-muted-foreground">
                         Criado em {p.dataCriacao} · {total} candidato{total !== 1 ? "s" : ""}
                       </p>
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
+                      {candidatosIniciaram.length > 0 && (
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <button
+                                type="button"
+                                aria-label={descricaoInicio}
+                                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-primary/30 bg-primary/10 text-primary focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                                onClick={event => event.stopPropagation()}
+                              >
+                                <FilePenLine className="h-4 w-4" aria-hidden="true" />
+                              </button>
+                            </TooltipTrigger>
+                            <TooltipContent className="max-w-xs">
+                              <p className="font-medium">Preenchimento / envio da documentação iniciado</p>
+                              <p>{candidatosIniciaram.map(c => c.nome).join(", ")}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      )}
                       <Badge variant="outline" className={stClass}>{stLabel}</Badge>
                       {reprovados > 0 && (
                         <Badge variant="outline" className="bg-rose-100 text-rose-800 border-rose-200">

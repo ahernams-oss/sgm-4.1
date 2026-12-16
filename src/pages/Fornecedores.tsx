@@ -22,6 +22,7 @@ import LinhasFornecimentoTab from "@/components/LinhasFornecimentoTab";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { usePermissao } from "@/hooks/usePermissao";
 import { ordenarFornecedores, type ColunaFornecedor, type DirecaoOrdenacao } from "@/lib/ordenarFornecedores";
+import { salvarClienteFornecedor } from "@/lib/salvarClienteFornecedor";
 
 /** Colunas da grade: código, razão social, CNPJ, contato, cidade e ações. */
 const COLUNAS =
@@ -177,11 +178,11 @@ const Fornecedores = () => {
     [editingId, clientes]
   );
 
-  const handleSubmit = (data: FormData, id: string | null) => {
-    if (id ? !podeEditar : !podeCriar) { toast.error("Você não possui permissão para esta ação."); return; }
+  const handleSubmit = async (data: FormData, id: string | null): Promise<boolean> => {
+    if (id ? !podeEditar : !podeCriar) { toast.error("Você não possui permissão para esta ação."); return false; }
     if (!data.nome.trim()) {
       toast.error("Informe o nome do fornecedor.");
-      return;
+      return false;
     }
     const fullData = {
       ...data,
@@ -193,14 +194,7 @@ const Fornecedores = () => {
       linhasFornecimento: id ? (clientes.find(c => c.id === id)?.linhasFornecimento || []) : [],
     };
 
-    if (id) {
-      updateCliente(id, fullData);
-      toast.success("Fornecedor atualizado com sucesso!");
-    } else {
-      addCliente(fullData);
-      toast.success("Fornecedor cadastrado com sucesso!");
-    }
-    resetForm();
+    return salvarClienteFornecedor({ id, dados: fullData, addCliente, updateCliente, aoSalvar: resetForm });
   };
 
   const resetForm = () => {

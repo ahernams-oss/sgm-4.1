@@ -85,7 +85,7 @@ export default function ImportClientesFornecedores({ tipo }: Props) {
     for (const row of valid) {
       try {
         const telefones = [row.telefone1, row.telefone2, row.telefone3].filter(t => t);
-        await addCliente({
+        const salvo = await addCliente({
           tipo, nome: row.nome || "", nomeFantasia: row.nomeFantasia || "",
           cnpj: row.cnpj || "", inscricaoEstadual: row.inscricaoEstadual || "",
           inscricaoMunicipal: row.inscricaoMunicipal || "", esfera: row.esfera || "",
@@ -102,10 +102,12 @@ export default function ImportClientesFornecedores({ tipo }: Props) {
           grupoWhatsapp: "", grupoWhatsappEmergencia: "", logoUrl: "", modeloOsId: "",
           informacoesFinanceiras: [], locais: [], locaisEntrega: [], contratos: [],
         });
-        success++;
+        if (salvo) success++;
       } catch { /* skip */ }
     }
-    toast.success(`${success} ${tipo.toLowerCase()}(es) importado(s) com sucesso!`);
+    const falhas = valid.length - success;
+    if (success > 0) toast.success(`${success} ${tipo.toLowerCase()}(es) importado(s) com sucesso!`);
+    if (falhas > 0) toast.error(`${falhas} ${tipo.toLowerCase()}(es) não foi(ram) importado(s).`);
     setImporting(false);
     setPreview([]);
     setOpen(false);

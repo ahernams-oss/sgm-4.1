@@ -123,7 +123,7 @@ export interface Cliente {
 }
 
 interface ClientesContextType {
-  clientes: Cliente[]; addCliente: (c: Omit<Cliente, "id">) => void;
+  clientes: Cliente[]; addCliente: (c: Omit<Cliente, "id">) => Promise<boolean>;
   updateCliente: (id: string, c: Partial<Omit<Cliente, "id">>) => Promise<boolean>;
   deleteCliente: (id: string) => void;
 }
@@ -229,9 +229,11 @@ export function ClientesProvider({ children }: { children: ReactNode }) {
     };
   }, [__active, qc]);
 
-  const addCliente = async (c: Omit<Cliente, "id">) => {
-    await insertRow("clientes", clienteToRow(c));
-    invalidate();
+  const addCliente = async (c: Omit<Cliente, "id">): Promise<boolean> => {
+    const salvo = await insertRow("clientes", clienteToRow(c));
+    if (!salvo) return false;
+    await invalidate();
+    return true;
   };
 
   const syncClienteCache = (cliente: Cliente) => {

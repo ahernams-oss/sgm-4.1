@@ -32,7 +32,7 @@ const emptyForm: FormData = {
 interface ClienteFormProps {
   editingId: string | null;
   initialData?: FormData;
-  onSubmit: (data: FormData, editingId: string | null) => void;
+  onSubmit: (data: FormData, editingId: string | null) => Promise<boolean>;
   onCancel: () => void;
   tipoFixo?: "Cliente" | "Fornecedor";
   embedded?: boolean;
@@ -41,6 +41,7 @@ interface ClienteFormProps {
 export default function ClienteForm({ editingId, initialData, onSubmit, onCancel, tipoFixo, embedded }: ClienteFormProps) {
   const [form, setForm] = useState<FormData>(initialData || emptyForm);
   const [uploadingLogo, setUploadingLogo] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
   const logoInputRef = useRef<HTMLInputElement>(null);
   const { modelos } = useOsModelos();
 
@@ -110,7 +111,7 @@ export default function ClienteForm({ editingId, initialData, onSubmit, onCancel
     }
   }, []);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const doc = onlyDigits(form.cnpj);
     if (doc.length > 0) {
@@ -120,9 +121,16 @@ export default function ClienteForm({ editingId, initialData, onSubmit, onCancel
         return;
       }
     }
-    onSubmit({ ...form, telefones: form.telefones.filter((t) => t.trim() !== "") }, editingId);
-    if (!editingId) {
-      setForm(tipoFixo ? { ...emptyForm, tipo: tipoFixo } : emptyForm);
+    setSubmitting(true);
+    try {
+      const salvo = await onSubmit({ ...form, telefones: form.telefones.filter((t) => t.trim() !== "") }, editingId);
+      if (salvo && !editingId) {
+        setForm(tipoFixo ? { ...emptyForm, tipo: tipoFixo } : emptyForm);
+      }
+    } catch {
+      toast.error("Erro ao salvar dados. Tente novamente.");
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -381,9 +389,9 @@ export default function ClienteForm({ editingId, initialData, onSubmit, onCancel
 
       {/* Buttons */}
       <div className="flex gap-2 mt-6">
-        <Button type="submit" className="gap-2">
+        <Button type="submit" className="gap-2" disabled={submitting}>
           <Plus className="h-4 w-4" />
-          {editingId ? "Salvar Alterações" : `Adicionar ${label}`}
+          {submitting ? "Salvando..." : editingId ? "Salvar Alterações" : `Adicionar ${label}`}
         </Button>
         {editingId && (
           <Button type="button" variant="outline" onClick={onCancel}>Cancelar</Button>

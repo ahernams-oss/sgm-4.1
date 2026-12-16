@@ -29,6 +29,7 @@ import { CAMPOS_BDI_CONTRATO, validarBdi, validarBdisContrato, type CampoBdiCont
 
 import { usePermissao } from "@/hooks/usePermissao";
 import BuscaSelect from "@/components/BuscaSelect";
+import { salvarClienteFornecedor } from "@/lib/salvarClienteFornecedor";
 
 const FaturamentoView = () => {
   const { clientes, updateCliente } = useClientes();
@@ -228,11 +229,11 @@ const Clientes = () => {
 
 
 
-  const handleSubmit = (data: FormData, id: string | null) => {
-    if (id ? !podeEditar : !podeCriar) { toast.error("Você não possui permissão para esta ação."); return; }
+  const handleSubmit = async (data: FormData, id: string | null): Promise<boolean> => {
+    if (id ? !podeEditar : !podeCriar) { toast.error("Você não possui permissão para esta ação."); return false; }
     if (!data.nome.trim()) {
       toast.error("Informe o nome do cliente.");
-      return;
+      return false;
     }
     const fullData = {
       ...data,
@@ -242,14 +243,7 @@ const Clientes = () => {
       locaisEntrega: id ? (clientes.find(c => c.id === id)?.locaisEntrega || []) : [],
       contratos: id ? (clientes.find(c => c.id === id)?.contratos || []) : [],
     };
-    if (id) {
-      updateCliente(id, fullData);
-      toast.success("Cliente atualizado com sucesso!");
-    } else {
-      addCliente(fullData);
-      toast.success("Cliente cadastrado com sucesso!");
-    }
-    resetForm();
+    return salvarClienteFornecedor({ id, dados: fullData, addCliente, updateCliente, aoSalvar: resetForm });
   };
 
   const resetForm = () => {

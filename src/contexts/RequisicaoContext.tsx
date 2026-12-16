@@ -4,6 +4,8 @@ import { fetchAll, insertRow, updateRow } from "@/lib/supabaseHelper";
 import { enviarNotificacaoRP } from "@/lib/notificacaoRP";
 import { mensagemAtualizacaoStatus, mensagemNovaRequisicao } from "@/lib/mensagensRequisicao";
 import { useProviderGate, useActivateProvider } from "@/lib/providerGate";
+import { supabase } from "@/integrations/supabase/client";
+import { podeEditarRequisicaoPessoal } from "@/lib/edicaoRequisicaoPessoal";
 
 export interface StatusHistorico { status: string; dataHora: string; usuario?: string; observacao?: string; }
 
@@ -35,7 +37,7 @@ export interface Requisicao {
 interface RequisicaoContextType {
   requisicoes: Requisicao[];
   addRequisicao: (req: Omit<Requisicao, "id" | "numero" | "dataCriacao" | "status" | "aprovadoPor" | "historicoStatus">) => void;
-  updateRequisicao: (id: string, data: Partial<Omit<Requisicao, "id" | "numero" | "dataCriacao" | "status" | "aprovadoPor" | "historicoStatus">>) => void;
+  updateRequisicao: (id: string, data: Partial<Omit<Requisicao, "id" | "numero" | "dataCriacao" | "status" | "aprovadoPor" | "historicoStatus">>) => Promise<boolean>;
   updateStatus: (id: string, status: Requisicao["status"], aprovadoPor?: string, observacao?: string) => void;
 }
 
@@ -126,12 +128,18 @@ export function RequisicaoProvider({ children }: { children: ReactNode }) {
 
   const updateRequisicao = async (id: string, data: Partial<Omit<Requisicao, "id" | "numero" | "dataCriacao" | "status" | "aprovadoPor" | "historicoStatus">>) => {
     const current = requisicoes.find(r => r.id === id);
-    if (!current) return;
-    if (["Aprovada", "Reprovada", "Concluída", "Cancelada"].includes(current.status)) return;
+    if (!current) return false;
+    if (!podeEditarRequisicaoPessoal(current.status, false)) {
+      // O banco resolve o cargo pela sessão autenticada; não aceita um cargo informado pela tela.
+      const { data: isDiretor, error } = await supabase.rpc("is_diretor_geral");
+      if (error || !podeEditarRequisicaoPessoal(current.status, isDiretor === true)) return false;
+    }
     const merged = { ...current, ...data };
-    await updateRow("requisicoes", id, reqToRow(merged));
+    const salvo = await updateRow("requisicoes", id, reqToRow(merged));
+    if (!salvo) return false;
     await load();
     await enviarNotificacaoRP({ requisicaoId: id, mensagem: `*Requisição de Pessoal atualizada*\nRP Nº: ${current.numero}\nCargo: ${merged.cargoNome}\nStatus: ${merged.status}` });
+    return true;
   };
 
   const updateStatus = async (id: string, status: Requisicao["status"], aprovadoPor?: string, observacao?: string) => {

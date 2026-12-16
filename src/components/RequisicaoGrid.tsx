@@ -1,6 +1,7 @@
 import { podeReverterCancelarRP } from "@/lib/cargosReversaoRP";
 import BuscaSelect from "@/components/BuscaSelect";
 import { filtrarRequisicoesPessoal } from "@/lib/buscaRequisicaoPessoal";
+import { podeEditarRequisicaoPessoal } from "@/lib/edicaoRequisicaoPessoal";
 import { Undo2, Ban, Eye } from "lucide-react";
 import { useState, useMemo, ReactNode } from "react";
 import { useColumnOrder } from "@/hooks/useColumnOrder";
@@ -69,7 +70,7 @@ const RequisicaoGrid = () => {
   const { empresa } = useEmpresa();
   const navigate = useNavigate();
   const { processos } = useProcessoSeletivo();
-  const { tem } = usePermissao();
+  const { tem, isDiretor } = usePermissao();
   const podeStatusRP = (s: Requisicao["status"]) => {
     const map: Record<Requisicao["status"], string> = {
       "Pendente": "requisicao_colaboradores.status.pendente",
@@ -134,7 +135,7 @@ const RequisicaoGrid = () => {
     conhecimentoInformatica: "", atividadesCargo: "", salarioVaga: "",
   });
 
-  const canEdit = (req: Requisicao) => req.status !== "Aprovada" && req.status !== "Reprovada" && req.status !== "Concluída";
+  const canEdit = (req: Requisicao) => podeEditarRequisicaoPessoal(req.status, isDiretor);
 
   const isProcessoLiberado = (reqId: string) => {
     const processo = processos.find(p => p.requisicaoId === reqId);
@@ -143,6 +144,7 @@ const RequisicaoGrid = () => {
   };
 
   const openEdit = (req: Requisicao) => {
+    if (!canEdit(req)) return;
     setEditForm({
       unidade: req.unidade || "",
       cargoId: req.cargoId || "",
@@ -169,10 +171,10 @@ const RequisicaoGrid = () => {
     setEditingReq(req);
   };
 
-  const saveEdit = () => {
+  const saveEdit = async () => {
     if (!editingReq) return;
     const cargoObj = cargos.find(c => c.id === editForm.cargoId);
-    updateRequisicao(editingReq.id, {
+    const salvo = await updateRequisicao(editingReq.id, {
       unidade: editForm.unidade,
       cargoId: editForm.cargoId,
       cargoNome: cargoObj ? `${cargoObj.nome}${cargoObj.nivel ? ` — Nível ${cargoObj.nivel}` : ""}` : editingReq.cargoNome,
@@ -196,6 +198,7 @@ const RequisicaoGrid = () => {
       atividadesCargo: editForm.atividadesCargo,
       salarioVaga: editForm.salarioVaga,
     });
+    if (!salvo) return;
     toast.success("Requisição atualizada!");
     setEditingReq(null);
   };

@@ -14,6 +14,7 @@ vi.mock("@/lib/supabaseHelper", () => ({
   fetchAll: vi.fn(), insertRow: vi.fn(), updateRow: vi.fn(),
 }));
 vi.mock("@/lib/notificacaoRP", () => ({ enviarNotificacaoRP: vi.fn() }));
+vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: vi.fn() } }));
 
 describe("identidade do contexto de requisições", () => {
   it("mantém o Provider montado ligado aos consumidores após atualizar o módulo", async () => {

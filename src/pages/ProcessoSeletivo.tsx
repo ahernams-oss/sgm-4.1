@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 import { formatNumeroPS } from "./ProcessosSeletivos";
 import { enviarWhatsApp } from "@/lib/whatsapp";
+import { TELEFONE_NOVO_CANDIDATO, telefoneNovoCandidato } from "@/lib/telefoneNovoCandidato";
 import { useClientes } from "@/contexts/ClientesContext";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { ArrowLeft, Plus, UserPlus, ClipboardCheck, ShieldCheck, CheckCircle2, XCircle, Clock, MinusCircle, Paperclip, FileText, Trash2, Pencil, CalendarDays, FileCheck, Zap, MoreVertical, Users, Printer, MessageCircle } from "lucide-react";
@@ -283,7 +284,7 @@ const ProcessoSeletivoPage = () => {
 
   const [showAddDialog, setShowAddDialog] = useState(false);
   const [editingCandidato, setEditingCandidato] = useState<Candidato | null>(null);
-  const [newCandidato, setNewCandidato] = useState({ nome: "", telefone: "", email: "", cpf: "", dataNascimento: "" });
+  const [newCandidato, setNewCandidato] = useState({ nome: "", telefone: TELEFONE_NOVO_CANDIDATO, email: "", cpf: "", dataNascimento: "" });
   const [anexos, setAnexos] = useState<AnexoCandidato[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const editFileInputRef = useRef<HTMLInputElement>(null);
@@ -349,8 +350,8 @@ const ProcessoSeletivoPage = () => {
       toast.error("Limite de 5 candidatos atingido.");
       return;
     }
-    addCandidato(processo!.id, { ...newCandidato, cpf: cpfDigits, anexos });
-    setNewCandidato({ nome: "", telefone: "", email: "", cpf: "", dataNascimento: "" });
+    addCandidato(processo!.id, { ...newCandidato, telefone: telefoneNovoCandidato(newCandidato.telefone), cpf: cpfDigits, anexos });
+    setNewCandidato({ nome: "", telefone: TELEFONE_NOVO_CANDIDATO, email: "", cpf: "", dataNascimento: "" });
     setAnexos([]);
     setShowAddDialog(false);
     toast.success("Candidato adicionado com sucesso.");

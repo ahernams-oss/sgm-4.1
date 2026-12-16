@@ -6,6 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 import { formatNumeroPS } from "./ProcessosSeletivos";
 import { enviarWhatsApp } from "@/lib/whatsapp";
+import { enviarAgendamentoEntrevistador } from "@/lib/agendamentoEntrevistador";
 import { TELEFONE_NOVO_CANDIDATO, telefoneNovoCandidato } from "@/lib/telefoneNovoCandidato";
 import { useClientes } from "@/contexts/ClientesContext";
 import { useState, useRef, useEffect, useCallback } from "react";
@@ -581,7 +582,7 @@ const ProcessoSeletivoPage = () => {
     setEnviandoAgenda(c.id);
     try {
       const dataBR = a.data.split("-").reverse().join("/");
-      let enviadoEm: string | undefined = c.agendamentoEnviadoEm;
+      let enviadoEm = "";
       if (c.telefone) {
         const msg =
           `Olá, ${c.nome}! Tudo bem?\n\n` +
@@ -595,7 +596,19 @@ const ProcessoSeletivoPage = () => {
       } else {
         toast.warning("Agendamento salvo, mas o candidato não tem telefone cadastrado.");
       }
-      await updateCandidato(processo!.id, c.id, { agendamentoData: a.data, agendamentoHora: a.hora, agendamentoLocal: a.local.trim(), agendamentoEnviadoEm: enviadoEm });
+      const entrevistador = getEntrevistador();
+      const aviso = await enviarAgendamentoEntrevistador({
+        entrevistador, candidato: c.nome, processo: formatNumeroPS(processo!),
+        cargo: requisicao?.cargoNome || "", data: a.data, hora: a.hora, local: a.local,
+      }, enviarWhatsApp);
+      const entrevistadorEnviadoEm = aviso.success ? new Date().toISOString() : "";
+      const entrevistadorErro = aviso.success ? "" : aviso.error || "Envio não confirmado.";
+      if (aviso.success) toast.success(`Agendamento enviado para o WhatsApp do entrevistador ${entrevistador?.nome}.`);
+      else toast.error(`Entrevistador não avisado: ${entrevistadorErro}`);
+      await updateCandidato(processo!.id, c.id, {
+        agendamentoData: a.data, agendamentoHora: a.hora, agendamentoLocal: a.local.trim(), agendamentoEnviadoEm: enviadoEm,
+        agendamentoEntrevistadorEnviadoEm: entrevistadorEnviadoEm, agendamentoEntrevistadorErro: entrevistadorErro,
+      });
     } finally {
       setEnviandoAgenda(null);
     }
@@ -1002,7 +1015,7 @@ const ProcessoSeletivoPage = () => {
           <TabsContent value="agendamento">
             <h2 className="text-lg font-semibold text-foreground mb-1">Agendamento da Entrevista Técnica</h2>
             <p className="text-sm text-muted-foreground mb-4">
-              Entrevistador: <strong>{getEntrevistador()?.nome || "não definido no cadastro do cargo"}</strong>. Ao salvar, o candidato recebe por WhatsApp o dia, horário e local.
+              Entrevistador: <strong>{getEntrevistador()?.nome || "não definido no cadastro do cargo"}</strong>. Ao salvar, o candidato e o entrevistador recebem por WhatsApp o dia, horário e local. Aguarde os dois envios mantendo esta tela aberta.
             </p>
             {processo.candidatos.filter((c) => c.etapaAtual === "entrevista_tecnica").length === 0 ? (
               <p className="text-sm text-muted-foreground">Nenhum candidato aguardando entrevista técnica.</p>
@@ -1017,13 +1030,20 @@ const ProcessoSeletivoPage = () => {
                         <CardTitle className="text-sm flex flex-wrap items-center justify-between gap-2">
                           <span>{c.nome} {c.telefone && <span className="text-muted-foreground font-normal">· {c.telefone}</span>}</span>
                           {c.agendamentoEnviadoEm ? (
-                            <Badge variant="outline" className={statusBadge.aprovado}>WhatsApp enviado em {new Date(c.agendamentoEnviadoEm).toLocaleString("pt-BR")}</Badge>
+                            <Badge variant="outline" className={statusBadge.aprovado}>Candidato: WhatsApp enviado em {new Date(c.agendamentoEnviadoEm).toLocaleString("pt-BR")}</Badge>
                           ) : c.agendamentoData ? (
                             <Badge variant="outline" className={statusBadge.pendente}>Agendado (não enviado)</Badge>
                           ) : (
                             <Badge variant="outline" className={statusBadge.pendente}>Sem agendamento</Badge>
                           )}
                         </CardTitle>
+                        {c.agendamentoEntrevistadorEnviadoEm ? (
+                          <p className="text-xs text-muted-foreground">Entrevistador: WhatsApp enviado em {new Date(c.agendamentoEntrevistadorEnviadoEm).toLocaleString("pt-BR")}. Envio aceito pelo serviço; entrega e leitura não confirmadas.</p>
+                        ) : c.agendamentoEntrevistadorErro ? (
+                          <p className="text-xs text-destructive">Entrevistador não avisado: {c.agendamentoEntrevistadorErro}</p>
+                        ) : c.agendamentoData ? (
+                          <p className="text-xs text-muted-foreground">Entrevistador: envio não confirmado.</p>
+                        ) : null}
                       </CardHeader>
                       <CardContent className="grid gap-3 md:grid-cols-[160px_120px_1fr_auto] items-end">
                         <div><label className="text-xs font-medium">Dia</label><Input type="date" value={a.data} onChange={(e) => set("data", e.target.value)} disabled={!podeAvaliar} /></div>

@@ -62,6 +62,8 @@ export interface Candidato {
   lgpdAceite?: boolean; lgpdAceiteData?: string; portalEnviadoEm?: string;
   avisoAprovacaoEnviadoEm?: string;
   agendamentoData?: string; agendamentoHora?: string; agendamentoLocal?: string; agendamentoEnviadoEm?: string;
+  agendamentoEntrevistadorEnviadoEm?: string;
+  agendamentoEntrevistadorErro?: string;
 }
 
 export interface ProcessoSeletivo {

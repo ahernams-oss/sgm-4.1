@@ -65,7 +65,7 @@ serve(async (req) => {
       });
 
     if (mensagem && mensagem.toString().trim() && continuacao?.etapa !== "documento") {
-      const vez = await vezDoEnvio({ etapa: "texto", impressao, continuacao, bloquear });
+      const vez = await vezDoEnvio({ etapa: "texto", impressao, bloquear });
       if (!vez.pronto) return aguardando(vez);
       const r = await fetch("https://plugsend.uazapi.com/send/text", {
         method: "POST",
@@ -78,7 +78,7 @@ serve(async (req) => {
     }
 
     if (documentUrl) {
-      const vez = await vezDoEnvio({ etapa: "documento", impressao, continuacao, bloquear });
+      const vez = await vezDoEnvio({ etapa: "documento", impressao, bloquear });
       if (!vez.pronto) return aguardando(vez);
       const r = await fetch("https://plugsend.uazapi.com/send/media", {
         method: "POST",

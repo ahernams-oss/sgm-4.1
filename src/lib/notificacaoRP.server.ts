@@ -1,9 +1,26 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { destinosRequisicao } from "./eventosRecrutamento";
-import { aguardarEnvioWhatsApp } from "./whatsappPacing";
+import { aguardarEnvioWhatsApp, esperarVezWhatsApp } from "./whatsappPacing";
+
+/** Espera máxima por destino quando a tela acompanha o envio em etapas. */
+const ESPERA_MAXIMA_ETAPA_MS = 20_000;
+
+export type ResultadoNotificacaoRP = {
+  success: boolean;
+  avisos: string[];
+  /** Só no envio em etapas: próximo destino a enviar; null quando terminou. */
+  proximo?: number | null;
+  /** Só no envio em etapas: quanto falta para a fila liberar o destino `proximo`. */
+  esperaMs?: number;
+};
 
 // Called only after caller authentication, or by the already-authenticated portal handler.
-export async function notificarRpServidor(db: SupabaseClient, requisicaoId: string, mensagem: string) {
+// Sem `etapa`, envia a todos os destinos aguardando o intervalo dentro da chamada.
+// Com `etapa` (pedidos da tela), envia só o destino indicado e, se a fila não liberar logo,
+// devolve quanto falta em vez de manter a requisição aberta até estourar o tempo.
+export async function notificarRpServidor(
+  db: SupabaseClient, requisicaoId: string, mensagem: string, etapa?: { indice: number },
+): Promise<ResultadoNotificacaoRP> {
   const { data: req, error } = await db.from("requisicoes")
     .select("solicitante_usuario_id, aprovado_por").eq("id", requisicaoId).maybeSingle();
   if (error || !req) throw new Error("Requisição não encontrada para notificação.");
@@ -34,13 +51,29 @@ export async function notificarRpServidor(db: SupabaseClient, requisicaoId: stri
   if (!token) return { success: false, avisos: [...avisos, "Serviço de WhatsApp não configurado."] };
   if (aprovador && !destinosRequisicao("", telefoneAprovador).length)
     avisos.push("Aprovador sem telefone válido no cadastro de usuários.");
-  const destinos = [...new Set([
+  const todos = [...new Set([
     ...destinosRequisicao(empresa?.whatsapp_selecao || "", telefone),
     ...destinosRequisicao("", telefoneAprovador),
   ])];
+  let destinos = todos;
+  let proximo: number | null | undefined;
+  if (etapa) {
+    // Avisos de cadastro aparecem uma vez só, na primeira etapa.
+    if (etapa.indice > 0) avisos.length = 0;
+    if (etapa.indice >= todos.length) return { success: avisos.length === 0, avisos, proximo: null };
+    let esperaMs: number;
+    try {
+      esperaMs = await esperarVezWhatsApp(ESPERA_MAXIMA_ETAPA_MS);
+    } catch {
+      return { success: false, avisos: [...avisos, "Envio dos avisos não confirmado; não reenviado automaticamente."], proximo: null };
+    }
+    if (esperaMs > 0) return { success: false, avisos, proximo: etapa.indice, esperaMs };
+    destinos = [todos[etapa.indice]];
+    proximo = etapa.indice + 1 < todos.length ? etapa.indice + 1 : null;
+  }
   for (const destino of destinos) {
     try {
-      await aguardarEnvioWhatsApp();
+      if (!etapa) await aguardarEnvioWhatsApp();
       const response = await fetch("https://plugsend.uazapi.com/send/text", {
         method: "POST", headers: { "Content-Type": "application/json", token },
         body: JSON.stringify({ number: destino, text: mensagem, linkPreview: false }),
@@ -58,5 +91,5 @@ export async function notificarRpServidor(db: SupabaseClient, requisicaoId: stri
       avisos.push("Envio de um dos avisos não confirmado; não reenviado automaticamente.");
     }
   }
-  return { success: avisos.length === 0, avisos };
+  return etapa ? { success: avisos.length === 0, avisos, proximo } : { success: avisos.length === 0, avisos };
 }

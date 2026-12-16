@@ -1,80 +1,59 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { reservar, aguardar } = vi.hoisted(() => ({ reservar: vi.fn(), aguardar: vi.fn(async () => {}) }));
-vi.mock("@/lib/whatsappPacing", () => ({ reservarEnvioWhatsApp: reservar, aguardarEnvioWhatsApp: aguardar }));
+const { esperar, aguardar } = vi.hoisted(() => ({ esperar: vi.fn(), aguardar: vi.fn(async () => {}) }));
+vi.mock("@/lib/whatsappPacing", () => ({ esperarVezWhatsApp: esperar, aguardarEnvioWhatsApp: aguardar }));
 
 import {
-  ESPERA_MAXIMA_NA_REQUISICAO_MS, impressaoEnvio, lerContinuacao, vezDoEnvio,
+  ESPERA_MAXIMA_NA_REQUISICAO_MS, corpoAguardando, impressaoEnvio, lerContinuacao, vezDoEnvio,
 } from "@/lib/edge/fns/_shared/vez-whatsapp";
 import { enviarAguardandoVez } from "@/lib/whatsappEspera";
 
-const AGORA = Date.parse("2026-12-15T22:00:00Z");
-
 beforeEach(() => {
-  vi.useFakeTimers();
-  vi.setSystemTime(AGORA);
   vi.stubEnv("SUPABASE_SERVICE_ROLE_KEY", "segredo-teste");
-  reservar.mockReset();
+  esperar.mockReset();
   aguardar.mockClear();
 });
 afterEach(() => {
-  vi.useRealTimers();
   vi.unstubAllEnvs();
 });
 
 describe("vez na fila do WhatsApp para envios da tela", () => {
-  it("espera longa devolve a continuação em vez de segurar a requisição", async () => {
-    reservar.mockResolvedValue(AGORA + 150_000);
+  it("espera longa devolve quanto falta em vez de segurar a requisição, sem reservar lugar", async () => {
+    esperar.mockResolvedValue(150_000);
     const impressao = await impressaoEnvio(["5521999999999", "Aviso"]);
-    const vez = await vezDoEnvio({ etapa: "texto", impressao, continuacao: null, bloquear: false });
+    const vez = await vezDoEnvio({ etapa: "texto", impressao, bloquear: false });
+    expect(esperar).toHaveBeenCalledWith(ESPERA_MAXIMA_NA_REQUISICAO_MS);
     expect(vez.pronto).toBe(false);
     if (vez.pronto) return;
     expect(vez.esperaMs).toBe(150_000);
-    expect(await lerContinuacao(vez.continuar, impressao)).toEqual({ etapa: "texto", liberadoEm: AGORA + 150_000 });
+    expect(corpoAguardando(vez).esperaMs).toBe(140_000);
+    expect(await lerContinuacao(vez.continuar, impressao)).toEqual({ etapa: "texto" });
   });
 
-  it("a continuação mantém o horário reservado, sem nova reserva e sem encurtar o intervalo", async () => {
-    reservar.mockResolvedValue(AGORA + 150_000);
+  it("cada volta da tela disputa a vez de novo; só envia quando a fila libera", async () => {
     const impressao = await impressaoEnvio(["5521999999999", "Aviso"]);
-    const primeira = await vezDoEnvio({ etapa: "texto", impressao, continuacao: null, bloquear: false });
-    if (primeira.pronto) throw new Error("deveria aguardar");
-    const continuacao = await lerContinuacao(primeira.continuar, impressao);
-
-    // Voltou cedo demais: continua aguardando o mesmo horário.
-    vi.setSystemTime(AGORA + 60_000);
-    const cedo = await vezDoEnvio({ etapa: "texto", impressao, continuacao, bloquear: false });
-    expect(cedo.pronto).toBe(false);
-
-    // Perto do horário: aguarda o restante e libera exatamente no horário reservado.
-    vi.setSystemTime(AGORA + 140_000);
-    let liberou = false;
-    const fim = vezDoEnvio({ etapa: "texto", impressao, continuacao, bloquear: false }).then(v => { liberou = v.pronto; });
-    await vi.advanceTimersByTimeAsync(9_999);
-    expect(liberou).toBe(false);
-    await vi.advanceTimersByTimeAsync(1);
-    await fim;
-    expect(liberou).toBe(true);
-    expect(reservar).toHaveBeenCalledTimes(1);
+    esperar.mockResolvedValueOnce(150_000).mockResolvedValueOnce(40_000).mockResolvedValueOnce(0);
+    expect((await vezDoEnvio({ etapa: "texto", impressao, bloquear: false })).pronto).toBe(false);
+    expect((await vezDoEnvio({ etapa: "texto", impressao, bloquear: false })).pronto).toBe(false);
+    expect((await vezDoEnvio({ etapa: "texto", impressao, bloquear: false })).pronto).toBe(true);
+    expect(esperar).toHaveBeenCalledTimes(3);
   });
 
   it("a continuação de uma mensagem não vale para outra", async () => {
-    reservar.mockResolvedValue(AGORA + 150_000);
+    esperar.mockResolvedValue(150_000);
     const impressao = await impressaoEnvio(["5521999999999", "Aviso"]);
-    const vez = await vezDoEnvio({ etapa: "texto", impressao, continuacao: null, bloquear: false });
+    const vez = await vezDoEnvio({ etapa: "documento", impressao, bloquear: false });
     if (vez.pronto) throw new Error("deveria aguardar");
+    expect(await lerContinuacao(vez.continuar, impressao)).toEqual({ etapa: "documento" });
     const outra = await impressaoEnvio(["5521888888888", "Aviso"]);
     expect(await lerContinuacao(vez.continuar, outra)).toBeNull();
     expect(await lerContinuacao(vez.continuar + "x", impressao)).toBeNull();
   });
 
-  it("espera curta e chamadas do próprio servidor continuam dentro da requisição", async () => {
-    reservar.mockResolvedValue(AGORA + ESPERA_MAXIMA_NA_REQUISICAO_MS);
-    const curta = vezDoEnvio({ etapa: "texto", impressao: "x", continuacao: null, bloquear: false });
-    await vi.advanceTimersByTimeAsync(ESPERA_MAXIMA_NA_REQUISICAO_MS);
-    expect((await curta).pronto).toBe(true);
-
-    expect((await vezDoEnvio({ etapa: "texto", impressao: "x", continuacao: null, bloquear: true })).pronto).toBe(true);
+  it("chamadas do próprio servidor aguardam dentro da requisição", async () => {
+    expect((await vezDoEnvio({ etapa: "texto", impressao: "x", bloquear: true })).pronto).toBe(true);
     expect(aguardar).toHaveBeenCalledTimes(1);
+    expect(esperar).not.toHaveBeenCalled();
   });
 });
 

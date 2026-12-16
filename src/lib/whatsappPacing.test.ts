@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { aguardarEnvioWhatsApp, intervaloEnvioWhatsAppSegundos } from "./whatsappPacing";
+import { aguardarEnvioWhatsApp, esperarVezWhatsApp, intervaloEnvioWhatsAppSegundos } from "./whatsappPacing";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -29,26 +29,34 @@ describe("intervalo global de WhatsApp", () => {
     expect(intervaloEnvioWhatsAppSegundos(() => 0.5)).toBe(96);
   });
 
-  it("reserva o intervalo na fila compartilhada do banco", async () => {
-    const fetchMock = reservarResposta(new Date(Date.now() - 1000).toISOString());
+  it("toma a vez na fila compartilhada do banco com intervalo de 12 a 180 s", async () => {
+    const fetchMock = reservarResposta(null);
     await aguardarEnvioWhatsApp();
-    const chamada = fetchMock.mock.calls.find(([url]) => String(url).includes("/rpc/sgm_reservar_envio_whatsapp"));
+    const chamada = fetchMock.mock.calls.find(([url]) => String(url).includes("/rpc/sgm_tomar_vez_whatsapp"));
     expect(chamada).toBeDefined();
     const corpo = JSON.parse(String(chamada?.[1]?.body));
     expect(corpo._segundos).toBeGreaterThanOrEqual(12);
     expect(corpo._segundos).toBeLessThanOrEqual(180);
   });
 
-  it("aguarda até o horário reservado", async () => {
+  it("aguarda a fila liberar e só então toma a vez", async () => {
     vi.useFakeTimers();
-    reservarResposta(new Date(Date.now() + 12_000).toISOString());
+    const fetchMock = reservarResposta(new Date(Date.now() + 12_000).toISOString());
     let concluiu = false;
     const espera = aguardarEnvioWhatsApp().then(() => { concluiu = true; });
     await vi.advanceTimersByTimeAsync(11_000);
     expect(concluiu).toBe(false);
-    await vi.advanceTimersByTimeAsync(1_000);
+    fetchMock.mockImplementation(async () => Response.json(null));
+    await vi.advanceTimersByTimeAsync(1_500);
     await espera;
     expect(concluiu).toBe(true);
+  });
+
+  it("espera limitada devolve quanto falta sem tomar a vez nem aguardar a fila inteira", async () => {
+    reservarResposta(new Date(Date.now() + 150_000).toISOString());
+    const falta = await esperarVezWhatsApp(20_000);
+    expect(falta).toBeGreaterThan(140_000);
+    expect(falta).toBeLessThanOrEqual(150_000);
   });
 
   it("não libera o envio quando a fila falha", async () => {

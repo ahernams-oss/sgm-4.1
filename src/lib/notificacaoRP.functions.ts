@@ -11,7 +11,7 @@ const sessaoRP = createMiddleware({ type: "function" }).client(async ({ next }) 
 
 export const notificarRequisicaoPessoal = createServerFn({ method: "POST" })
   .middleware([sessaoRP, requireSupabaseAuth])
-  .inputValidator(input => z.object({ requisicaoId: z.string().uuid(), mensagem: z.string().trim().min(1).max(3000) }).parse(input))
+  .inputValidator(input => z.object({ requisicaoId: z.string().uuid(), mensagem: z.string().trim().min(1).max(3000), indice: z.number().int().min(0).max(20).default(0) }).parse(input))
   .handler(async ({ data, context }) => {
     const { data: req, error } = await context.supabase.from("requisicoes")
       .select("id,solicitante_usuario_id").eq("id", data.requisicaoId).maybeSingle();
@@ -27,5 +27,6 @@ export const notificarRequisicaoPessoal = createServerFn({ method: "POST" })
     const { notificarRpServidor } = await import("./notificacaoRP.server");
     // Assinatura gerada no servidor: o destinatário sempre sabe quem disparou o aviso.
     const assinatura = `\n\n— Enviado por ${usuario.nome || "usuário do SGM"} via SGM`;
-    return notificarRpServidor(context.supabase, data.requisicaoId, data.mensagem + assinatura);
+    // Um destino por chamada: a tela volta para o próximo, sem segurar a requisição pelo intervalo.
+    return notificarRpServidor(context.supabase, data.requisicaoId, data.mensagem + assinatura, { indice: data.indice });
   });

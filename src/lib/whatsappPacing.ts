@@ -26,25 +26,47 @@ function bancoServico(): SupabaseClient {
   return clienteServico;
 }
 
-/** Reserva o próximo horário livre da fila e devolve o instante (ms) em que o envio é liberado. */
-export async function reservarEnvioWhatsApp(): Promise<number> {
-  const { data, error } = await bancoServico().rpc("sgm_reservar_envio_whatsapp", {
+const dormir = (ms: number) => new Promise<void>(resolve => setTimeout(resolve, ms));
+
+/**
+ * Tenta tomar a vez de envio agora. `null` = liberado (o banco já bloqueou o próximo envio
+ * por 12 a 180 s); senão, o instante (ms) em que a fila volta a liberar.
+ * A vez só é tomada na hora de enviar, então quem desiste não ocupa lugar na fila.
+ */
+export async function tomarVezWhatsApp(): Promise<number | null> {
+  const { data, error } = await bancoServico().rpc("sgm_tomar_vez_whatsapp", {
     _segundos: intervaloEnvioWhatsAppSegundos(),
   });
   if (error) {
     console.error("Fila de WhatsApp indisponível:", error.message);
     throw new Error("Não foi possível aguardar o intervalo de segurança do WhatsApp.");
   }
-  const liberadoEm = Date.parse(data);
-  if (!Number.isFinite(liberadoEm)) throw new Error("A fila do WhatsApp retornou um horário inválido.");
-  return liberadoEm;
+  if (data === null || data === undefined) return null;
+  const livreEm = Date.parse(data);
+  if (!Number.isFinite(livreEm)) throw new Error("A fila do WhatsApp retornou um horário inválido.");
+  return livreEm;
 }
 
 /**
- * A reserva no banco é rápida e comum a todos os módulos e instâncias. A espera
- * ocorre aqui, sem pg_sleep. Somente a aprovação de SS Emergencial não chama isto.
+ * Aguarda a vez por no máximo `limiteMs`. Devolve 0 quando a vez foi tomada (pode enviar);
+ * senão, quanto ainda falta (ms) para a fila liberar, sem ter tomado a vez.
+ */
+export async function esperarVezWhatsApp(limiteMs = Number.POSITIVE_INFINITY): Promise<number> {
+  const fim = Date.now() + limiteMs;
+  for (;;) {
+    const livreEm = await tomarVezWhatsApp();
+    if (livreEm === null) return 0;
+    const falta = Math.max(1, livreEm - Date.now());
+    if (Date.now() + falta > fim) return falta;
+    // Pequena folga aleatória para envios simultâneos não disputarem no mesmo instante.
+    await dormir(falta + Math.floor(Math.random() * 400));
+  }
+}
+
+/**
+ * Espera inteira dentro da chamada (rotinas do próprio servidor), sem pg_sleep.
+ * Somente a aprovação de SS Emergencial não chama isto.
  */
 export async function aguardarEnvioWhatsApp(): Promise<void> {
-  const esperaMs = Math.max(0, (await reservarEnvioWhatsApp()) - Date.now());
-  if (esperaMs > 0) await new Promise<void>(resolve => setTimeout(resolve, esperaMs));
+  await esperarVezWhatsApp();
 }

@@ -10265,6 +10265,7 @@ export type Database = {
         Returns: string
       }
       sgm_tem_permissao: { Args: { _chave: string }; Returns: boolean }
+      sgm_tomar_vez_whatsapp: { Args: { _segundos: number }; Returns: string }
       strip_anexo_base64: { Args: { _a: Json }; Returns: Json }
     }
     Enums: {

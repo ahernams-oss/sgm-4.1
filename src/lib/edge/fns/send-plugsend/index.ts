@@ -56,7 +56,7 @@ Deno.serve(async (req) => {
 
     // 1) Envia texto (se houver)
     if (mensagem && mensagem.trim() && continuacao?.etapa !== 'documento') {
-      const vez = await vezDoEnvio({ etapa: 'texto', impressao, continuacao, bloquear });
+      const vez = await vezDoEnvio({ etapa: 'texto', impressao, bloquear });
       if (!vez.pronto) return aguardando(vez);
       const r = await fetch('https://plugsend.uazapi.com/send/text', {
         method: 'POST',
@@ -75,7 +75,7 @@ Deno.serve(async (req) => {
 
     // 2) Envia documento (se houver)
     if (documentUrl) {
-      const vez = await vezDoEnvio({ etapa: 'documento', impressao, continuacao, bloquear });
+      const vez = await vezDoEnvio({ etapa: 'documento', impressao, bloquear });
       if (!vez.pronto) return aguardando(vez);
       const r = await fetch('https://plugsend.uazapi.com/send/media', {
         method: 'POST',

@@ -49,7 +49,9 @@ import BuscaSelect from "@/components/BuscaSelect";
 import EstoqueItensCotacao from "@/components/EstoqueItensCotacao";
 import { useEstoque } from "@/contexts/EstoqueContext";
 import TransferenciaEstoqueDialog from "@/components/TransferenciaEstoqueDialog";
-import { ArrowRightLeft } from "lucide-react";
+import { ArrowRightLeft, Undo2 } from "lucide-react";
+import RetornoAprovacaoDialog from "@/components/compras/RetornoAprovacaoDialog";
+import { acaoRetornoCotacao, PERMISSAO_RETORNO_APROVACAO } from "@/lib/retornoCotacao";
 import { useQuery } from "@tanstack/react-query";
 
 interface GrupoEmissao {
@@ -113,6 +115,8 @@ export default function CotacaoComprasPage() {
   const podeCriarCot = tem("cotacoes.criar");
   const podeFinalizarCot = tem("cotacoes.status.finalizada");
   const podeAlterarQtd = tem("cotacoes.alterar_quantidade");
+  const podeRetornarAprovacao = tem(PERMISSAO_RETORNO_APROVACAO);
+  const [retornoCotacaoId, setRetornoCotacaoId] = useState<string | null>(null);
   const [transfCotacao, setTransfCotacao] = useState<CotacaoCompras | null>(null);
 
   const assinarPedidoAutomatico = useCallback(async (pedido: PedidoCompra) => {
@@ -1730,6 +1734,13 @@ export default function CotacaoComprasPage() {
                         </Badge>
                       </button>
                     )}
+                    {c.retornoSolicitacao && c.status === "Revisão de Confirmação" && (
+                      <button type="button" onClick={() => setRetornoCotacaoId(c.id)} title={`Retorno para Aguardando Aprovação solicitado por ${c.retornoSolicitacao.solicitanteNome} — clique para abrir`} className="cursor-pointer">
+                        <Badge className="bg-amber-500 text-white hover:bg-amber-600 gap-1">
+                          <Undo2 className="h-3 w-3" /> Retorno solicitado
+                        </Badge>
+                      </button>
+                    )}
                   </div>
                 ),
               };
@@ -1749,6 +1760,12 @@ export default function CotacaoComprasPage() {
                         <>
                           <DropdownMenuItem onClick={() => openConfirmacaoValores(c)}>
                             <ShieldCheck className="mr-2 h-4 w-4" />Confirmar Valores e Emitir OC
+                          </DropdownMenuItem>
+                          <DropdownMenuItem onClick={() => setRetornoCotacaoId(c.id)}>
+                            <Undo2 className="mr-2 h-4 w-4" />
+                            {acaoRetornoCotacao({ status: c.status, temOrdemCompra: false, podeRetornar: podeRetornarAprovacao }) === "retornar"
+                              ? "Retornar para Aguardando Aprovação"
+                              : c.retornoSolicitacao ? "Retorno solicitado — ver" : "Solicitar retorno para Aprovação"}
                           </DropdownMenuItem>
                           <DropdownMenuSeparator />
                         </>
@@ -2814,6 +2831,12 @@ export default function CotacaoComprasPage() {
         itens={itensConfirmacao}
         onConfirm={handleConfirmarValores}
         responsavel={usuarioLogado?.nome || ""}
+      />
+      <RetornoAprovacaoDialog
+        cotacao={cotacoes.find(c => c.id === retornoCotacaoId) ?? null}
+        temOrdemCompra={pedidos.some(p => p.cotacaoId === retornoCotacaoId)}
+        podeRetornar={podeRetornarAprovacao}
+        onClose={() => setRetornoCotacaoId(null)}
       />
       <TransferenciaEstoqueDialog
         open={!!transfCotacao}

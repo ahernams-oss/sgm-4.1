@@ -6,6 +6,7 @@ import { useProviderGate, useActivateProvider } from "@/lib/providerGate";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRequisicaoCompras } from "@/contexts/RequisicaoComprasContext";
 import { statusRequisicaoDaCotacao } from "@/lib/statusCotacaoRequisicao";
+import { lerSolicitacaoRetorno, observacaoRetorno, STATUS_DESTINO_RETORNO, type SolicitacaoRetorno } from "@/lib/retornoCotacao";
 
 export type StatusCotacao = "Em Andamento" | "Aguardando Aprovação" | "Revisão de Confirmação" | "Finalizada" | "Cancelada";
 
@@ -26,6 +27,8 @@ export interface CotacaoCompras {
   dataCriacao: string; comprador: string; status: StatusCotacao;
   propostas: PropostaFornecedor[]; fornecedorVencedorId: string;
   justificativaEscolha: string; itensVencedores: ItemVencedor[];
+  /** Pedido pendente de retorno para Aguardando Aprovação, feito por quem não tem a permissão. */
+  retornoSolicitacao?: SolicitacaoRetorno | null;
 }
 
 interface CotacaoComprasContextType {
@@ -39,6 +42,9 @@ interface CotacaoComprasContextType {
   finalizarCotacao: (cotacaoId: string, fornecedorVencedorId: string, justificativa: string, itensVencedores?: ItemVencedor[]) => void;
   concluirRevisaoConfirmacao: (cotacaoId: string) => void;
   cancelarCotacao: (cotacaoId: string) => void;
+  solicitarRetornoAprovacao: (cotacaoId: string, motivo: string) => Promise<boolean>;
+  /** Chamado depois que o servidor confirmou o retorno: recarrega e alinha a requisição. */
+  registrarRetornoAprovacao: (cotacaoId: string, motivo: string) => Promise<void>;
   getCotacaoByRequisicao: (requisicaoId: string) => CotacaoCompras | undefined;
 }
 
@@ -51,6 +57,7 @@ const rowToCotacao = (r: any): CotacaoCompras => ({
   status: r.status ?? "Em Andamento", propostas: r.propostas ?? [],
   fornecedorVencedorId: r.fornecedor_vencedor_id ?? "",
   justificativaEscolha: r.justificativa_escolha ?? "", itensVencedores: r.itens_vencedores ?? [],
+  retornoSolicitacao: lerSolicitacaoRetorno(r.retorno_solicitacao),
 });
 
 const cotacaoToRow = (c: CotacaoCompras) => ({
@@ -159,10 +166,31 @@ export function CotacaoComprasProvider({ children }: { children: ReactNode }) {
     await saveAndReload(cotacaoId, { ...c, status: "Cancelada" });
   };
 
+  const solicitarRetornoAprovacao = async (cotacaoId: string, motivo: string) => {
+    const c = cotacoes.find(c => c.id === cotacaoId);
+    if (!c || c.status !== "Revisão de Confirmação" || !usuarioLogado) return false;
+    const solicitacao: SolicitacaoRetorno = {
+      solicitanteId: usuarioLogado.id, solicitanteNome: usuarioLogado.nome,
+      motivo: motivo.trim(), em: new Date().toISOString(),
+    };
+    // Grava somente a solicitação; o status só muda pelo usuário autorizado, com senha.
+    const salvo = await updateRow("cotacoes_compras", cotacaoId, { retorno_solicitacao: solicitacao });
+    invalidate();
+    return salvo;
+  };
+
+  const registrarRetornoAprovacao = async (cotacaoId: string, motivo: string) => {
+    const c = cotacoes.find(c => c.id === cotacaoId);
+    invalidate();
+    if (!c) return;
+    await updateStatus(c.requisicaoId, statusRequisicaoDaCotacao(STATUS_DESTINO_RETORNO), usuarioLogado?.nome || "Comprador",
+      observacaoRetorno(c.numero, motivo, c.retornoSolicitacao ?? null));
+  };
+
   const getCotacaoByRequisicao = (requisicaoId: string) => cotacoes.find(c => c.requisicaoId === requisicaoId);
 
   return (
-    <CotacaoComprasContext.Provider value={{ cotacoes, addCotacao, addProposta, updateProposta, removeProposta, submeterAprovacao, aprovarCotacao, finalizarCotacao, concluirRevisaoConfirmacao, cancelarCotacao, getCotacaoByRequisicao }}>
+    <CotacaoComprasContext.Provider value={{ cotacoes, addCotacao, addProposta, updateProposta, removeProposta, submeterAprovacao, aprovarCotacao, finalizarCotacao, concluirRevisaoConfirmacao, cancelarCotacao, solicitarRetornoAprovacao, registrarRetornoAprovacao, getCotacaoByRequisicao }}>
       {children}
     </CotacaoComprasContext.Provider>
   );

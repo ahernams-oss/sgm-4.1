@@ -1635,6 +1635,7 @@ export type Database = {
           propostas: Json | null
           requisicao_id: string | null
           requisicao_numero: number | null
+          retorno_solicitacao: Json | null
           status: string | null
         }
         ComputedFields: never
@@ -1650,6 +1651,7 @@ export type Database = {
           propostas?: Json | null
           requisicao_id?: string | null
           requisicao_numero?: number | null
+          retorno_solicitacao?: Json | null
           status?: string | null
         }
         Update: {
@@ -1664,6 +1666,7 @@ export type Database = {
           propostas?: Json | null
           requisicao_id?: string | null
           requisicao_numero?: number | null
+          retorno_solicitacao?: Json | null
           status?: string | null
         }
         Relationships: []

@@ -242,6 +242,7 @@ const MODULOS_CADASTRADOS: GrupoPermissao[] = [
           { key: "cotacoes.status.em_andamento", label: "Pode Manter Cotação Em Andamento" },
           { key: "cotacoes.status.aguardando_aprovacao", label: "Pode Encaminhar Cotação para Aprovação" },
           { key: "cotacoes.status.finalizada", label: "Pode Finalizar Cotação" },
+          { key: "cotacoes.status.retornar_aprovacao", label: "Pode Retornar Cotação para Aguardando Aprovação (com senha)" },
           { key: "cotacoes.status.cancelada", label: "Pode Cancelar Cotação" },
         ],
       },

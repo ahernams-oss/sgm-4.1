@@ -1,6 +1,6 @@
 import { useState, useMemo } from "react";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
-import { useNavigate } from "@/lib/router-compat";
+import { Link, useNavigate } from "@/lib/router-compat";
 import { ClipboardCheck, Search, X, SlidersHorizontal, Check, ChevronsUpDown, ArrowUp, ArrowDown, FilePenLine } from "lucide-react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -500,6 +500,16 @@ const ProcessosSeletivos = () => {
                         <Badge variant="outline" className="font-mono text-[11px] border-primary/30 text-primary">
                           PS {formatNumeroPS(p)}
                         </Badge>
+                        {p.requisicao && (
+                          <Link
+                            to={`/requisicao-pessoal?busca=${encodeURIComponent(`RP-${p.requisicao.numero}`)}`}
+                            onClick={(event) => event.stopPropagation()}
+                            title="Abrir a requisição de pessoal vinculada"
+                            className="shrink-0 rounded border border-primary/30 px-2 py-0.5 font-mono text-[11px] text-primary underline-offset-4 hover:underline focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                          >
+                            RP {p.requisicao.numero}
+                          </Link>
+                        )}
                         {p.requisicao?.cargoNome || "Cargo"} — {p.requisicao?.unidade || "Unidade"}
                       </div>
                       <p className="text-xs text-muted-foreground">

@@ -3,7 +3,7 @@ import BuscaSelect from "@/components/BuscaSelect";
 import { filtrarRequisicoesPessoal } from "@/lib/buscaRequisicaoPessoal";
 import { podeEditarRequisicaoPessoal } from "@/lib/edicaoRequisicaoPessoal";
 import { Undo2, Ban, Eye } from "lucide-react";
-import { useState, useMemo, ReactNode } from "react";
+import { useState, useMemo, useEffect, ReactNode } from "react";
 import { useColumnOrder } from "@/hooks/useColumnOrder";
 import { SortableHeaderRow, SortableTableHead } from "@/components/SortableTableHead";
 import { useRequisicoes, Requisicao, StatusHistorico } from "@/contexts/RequisicaoContext";
@@ -22,7 +22,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Textarea } from "@/components/ui/textarea";
 import { gerarPdfRequisicao } from "@/lib/gerarPdfRequisicao";
 import { enviarWhatsApp } from "@/lib/whatsapp";
-import { useNavigate } from "@/lib/router-compat";
+import { useLocation, useNavigate } from "@/lib/router-compat";
 import { toast } from "sonner";
 import RequisicaoTicket from "@/components/RequisicaoTicket";
 import RequisicaoHistoricoTimeline from "@/components/RequisicaoHistoricoTimeline";
@@ -87,7 +87,9 @@ const RequisicaoGrid = () => {
   const podeReverterCancelar = podeReverterCancelarRP(cargoUsuario);
   const [acaoEspecial, setAcaoEspecial] = useState<{ req: Requisicao; tipo: "reverter" | "cancelar" } | null>(null);
   const [justificativaEspecial, setJustificativaEspecial] = useState("");
-  const [search, setSearch] = useState("");
+  const { search: locationSearch } = useLocation();
+  const buscaVinculada = new URLSearchParams(locationSearch).get("busca") ?? "";
+  const [search, setSearch] = useState(buscaVinculada);
   const [filterStatus, setFilterStatus] = useState<string>("todos");
   const [filterUnidade, setFilterUnidade] = useState<string>("todos");
   const [filterDataDe, setFilterDataDe] = useState<string>("");
@@ -107,6 +109,10 @@ const RequisicaoGrid = () => {
   const [justificativaAprovacao, setJustificativaAprovacao] = useState("");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(7);
+  useEffect(() => {
+    setSearch(buscaVinculada);
+    setPage(1);
+  }, [buscaVinculada]);
 
   const colDefs: Record<string, { label: string; className?: string }> = {
     numero: { label: "Nº", className: "pl-5" },

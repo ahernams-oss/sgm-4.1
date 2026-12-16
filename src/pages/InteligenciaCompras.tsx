@@ -209,12 +209,14 @@ export default function InteligenciaComprasPage() {
       unidadeMedida: g.unidadeMedida,
     }));
     const justificativa = `Cotação consolidada gerada via Inteligência de Compras. Origem: RC ${rcsOrigem.join(", ")}. Objetivo: aumentar poder de barganha unificando volumes.`;
-    await addRequisicao({
+    const consolidada = await addRequisicao({
       solicitante: usuarioLogado?.nome || "Inteligência de Compras",
       centroCusto: "CONSOLIDADO", centroCustoNome: "Consolidado (Múltiplos CCs)",
       localEntrega: "", justificativa, urgencia: "Baixa", prazoDesejado: "",
       itens: itensConsolidados, anexos: [],
     });
+    // Gravação recusada: o erro já foi exibido; não marca as requisições de origem.
+    if (!consolidada) return;
     for (const grupo of selectedGroups) {
       const reqsUnicos = [...new Set(grupo.origens.map(o => o.requisicaoId))];
       for (const reqId of reqsUnicos) {
@@ -274,7 +276,7 @@ export default function InteligenciaComprasPage() {
     const rcsNumeros = selectedRCList.map(r => r.numero).sort((a, b) => a - b);
     const justificativa = `RCs unificadas via Inteligência de Compras — Centro de Custo "${activeGroup.centroCustoNome}", Grupo "${activeGroup.grupoNome}". Origem: RC ${rcsNumeros.join(", ")}.`;
 
-    await addRequisicao({
+    const unificada = await addRequisicao({
       solicitante: usuarioLogado?.nome || "Inteligência de Compras",
       centroCusto: activeGroup.centroCusto,
       centroCustoNome: activeGroup.centroCustoNome,
@@ -285,6 +287,8 @@ export default function InteligenciaComprasPage() {
       itens: itensConsolidados,
       anexos: [],
     });
+    // Gravação recusada: o erro já foi exibido; não marca as requisições de origem.
+    if (!unificada) return;
 
     for (const rc of selectedRCList) {
       await updateStatus(rc.id, rc.status, usuarioLogado?.nome || "Inteligência",

@@ -843,12 +843,14 @@ export default function RequisicaoComprasPage() {
                         </DropdownMenuItem>
                       )}
                       {podeIniciarCotacao && (
-                        <DropdownMenuItem onClick={() => {
+                        <DropdownMenuItem onClick={async () => {
                           const existente = cotacoes.find(c => c.requisicaoId === r.id);
                           if (existente) {
                             toast({ title: "Cotação já existente", description: `Cotação Nº ${String(existente.numero).padStart(4, "0")} vinculada a esta RCS.` });
                           } else {
-                            void addCotacao({ requisicaoId: r.id, requisicaoNumero: r.numero, comprador: usuarioLogado?.nome || "Comprador" });
+                            const criada = await addCotacao({ requisicaoId: r.id, requisicaoNumero: r.numero, comprador: usuarioLogado?.nome || "Comprador" });
+                            // Gravação recusada: o erro já foi exibido; não avança a requisição nem avisa o grupo.
+                            if (!criada) return;
                             updateStatus(r.id, "Em Cotação", usuarioLogado?.nome || "Comprador", "Cotação iniciada");
                             const cli = clientes.find(c => c.id === r.centroCusto);
                             if (cli?.grupoWhatsapp) {

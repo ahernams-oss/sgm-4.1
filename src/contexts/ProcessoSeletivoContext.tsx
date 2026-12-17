@@ -5,6 +5,7 @@ import { fetchAll, insertRow, updateRow } from "@/lib/supabaseHelper";
 import { supabase } from "@/integrations/supabase/client";
 import { enviarNotificacaoRP } from "@/lib/notificacaoRP";
 import { eventosRecrutamento } from "@/lib/eventosRecrutamento";
+import { TITULO_AGENDAMENTO_TECNICO } from "@/lib/agendamentoEntrevistador";
 import { toast } from "sonner";
 import { useProviderGate, useActivateProvider } from "@/lib/providerGate";
 
@@ -32,7 +33,7 @@ async function notificarEtapaCandidato(requisicaoId: string, candidatoNome: stri
       }
     }
     const msg =
-      `*Processo Seletivo - ${agendamento ? "Agendamento Entrevista Técnica" : evento}*\n\n` +
+      `*${agendamento ? TITULO_AGENDAMENTO_TECNICO : `Processo Seletivo - ${evento}`}*\n\n` +
       `RP Nº: ${req.numero}\n` +
       `Cargo: ${req.cargo_nome || "-"}\n` +
       `Candidato: ${candidatoNome}\n` +

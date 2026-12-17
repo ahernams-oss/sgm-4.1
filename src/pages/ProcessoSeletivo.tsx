@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 
 import { formatNumeroPS } from "./ProcessosSeletivos";
 import { enviarWhatsApp } from "@/lib/whatsapp";
-import { mensagemAgendamentoEntrevistador } from "@/lib/agendamentoEntrevistador";
+import { mensagemAgendamentoCandidato, mensagemAgendamentoEntrevistador } from "@/lib/agendamentoEntrevistador";
 import { naFila, situacaoEnvio, type ItemFila, type LinhaFila, type ResultadoDrenagem } from "@/lib/filaWhatsapp";
 import { enfileirarWhatsApp, iniciarEnvioDaFila, lerFilaWhatsApp } from "@/lib/filaWhatsappEnvio";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -638,22 +638,20 @@ const ProcessoSeletivoPage = () => {
     if (!a.data || !a.hora || !a.local.trim()) { toast.error("Informe dia, horário e local."); return; }
     setEnviandoAgenda(c.id);
     try {
-      const dataBR = a.data.split("-").reverse().join("/");
       const referencia = `${processo!.id}:${c.id}`;
+      const dadosAviso = {
+        entrevistador: getEntrevistador(), candidato: c.nome, processo: formatNumeroPS(processo!),
+        rp: requisicao?.numero || "-", cargo: requisicao?.cargoNome || "",
+        data: a.data, hora: a.hora, local: a.local,
+      };
       const itens: ItemFila[] = [];
       if (c.telefone) {
-        const msg =
-          `Olá, ${c.nome}! Tudo bem?\n\n` +
-          `Sua entrevista técnica do processo seletivo da LASANT CONSTRUÇÕES` +
-          (requisicao?.cargoNome ? ` para a vaga de ${requisicao.cargoNome}` : "") + ` foi agendada:\n\n` +
-          `📅 Dia: ${dataBR}\n🕒 Horário: ${a.hora}\n📍 Local: ${a.local.trim()}\n\n` +
-          `Por favor, chegue com antecedência e leve um documento com foto.\n\nDepartamento de Recursos Humanos\nLASANT CONSTRUÇÕES LTDA.`;
-        itens.push({ telefone: c.telefone, mensagem: msg, origem: "agendamento_candidato", referencia });
+        itens.push({
+          telefone: c.telefone, mensagem: mensagemAgendamentoCandidato(dadosAviso),
+          origem: "agendamento_candidato", referencia,
+        });
       }
-      const avisoEntrevistador = mensagemAgendamentoEntrevistador({
-        entrevistador: getEntrevistador(), candidato: c.nome, processo: formatNumeroPS(processo!),
-        cargo: requisicao?.cargoNome || "", data: a.data, hora: a.hora, local: a.local,
-      });
+      const avisoEntrevistador = mensagemAgendamentoEntrevistador(dadosAviso);
       if (!("erro" in avisoEntrevistador)) {
         itens.push({ ...avisoEntrevistador, origem: "agendamento_entrevistador", referencia });
       }

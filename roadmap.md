@@ -1,4 +1,5 @@
 # Tarefas
+- [ ] Testar o agendamento: título “Agendamento Entrevista Técnica” e nome do entrevistador nos avisos diretos e geral; conferir a situação real da cópia do entrevistador sem duplicar envios.
 - [x] Corrigir interrupção silenciosa da fila do entrevistador: avisar perda de autorização, retomar pendentes sem reagendar ou duplicar, e repetir após falhas temporárias na leitura periódica. Testes e tela com mensagens simuladas conferidos; não testei com login nem enviei mensagem real.
 - [x] Campanha de cartões: pausa de 8 minutos a cada 24 cartões (48 envios), grupos de 3 com 12 a 36 segundos entre eles e 10 segundos entre grupos; 14 testes passaram e tipos OK; não testei com login nem enviei mensagens reais.
 - [x] Aplicar a todos os envios de WhatsApp um intervalo aleatório de 12 a 180 segundos, com reserva global no banco; somente aprovação de SS Emergencial envia imediatamente. Texto, documentos, campanhas, avisos automáticos e setor crítico cobertos; campanhas processam um destinatário por chamada. 44 testes passaram; duas reservas simultâneas reais ficaram separadas pelo intervalo pedido; não testei com login nem enviei mensagens reais.

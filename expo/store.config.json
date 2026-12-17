@@ -1,0 +1,34 @@
+{
+  "configVersion": 0,
+  "apple": {
+    "info": {
+      "en-US": {
+        "title": "SGM Lasant: Aprovações",
+        "subtitle": "Ordens e solicitações de servi",
+        "description": "Aprove solicitações e acompanhe ordens de serviço sem depender do computador.\n\nO SGM Lasant leva para o seu celular o que você já usa no SGM. Entre com o mesmo e-mail e senha e continue de onde parou.\n\nAnalise cada solicitação com clareza: veja as fotos anexadas, confira a prioridade e consulte o histórico completo antes de decidir.\n\nQuando estiver tudo certo, aprove a solicitação em poucos toques e, se precisar, registre uma ressalva opcional.\n\nAcompanhe também as ordens, com o histórico de cada uma à mão, e gerencie os dados da sua conta na aba dedicada.\n\nO app envia notificações para você não perder o que está aguardando a sua resposta.\n\nMenos espera, mais agilidade na rotina da manutenção.",
+        "keywords": [
+          "manutenção",
+          "gestão",
+          "tarefas",
+          "fotos",
+          "pedidos",
+          "histórico",
+          "equipe",
+          "workflow",
+          "serviços",
+          "prioridade"
+        ],
+        "promoText": ""
+      }
+    }
+  },
+  "play": {
+    "info": {
+      "en-US": {
+        "title": "SGM Lasant",
+        "shortDescription": "Aprove solicitações e acompanhe ordens de serviço do SGM pelo celular.",
+        "fullDescription": "O SGM Lasant é o aplicativo para quem precisa aprovar solicitações e acompanhar ordens de serviço sem ficar preso a uma mesa. O acesso é simples: basta entrar com o mesmo e-mail e senha que você já usa no SGM.\n\nAprovação de solicitações\nAo abrir uma solicitação, você vê as fotos anexadas, confere a prioridade e consulta o histórico de movimentações. Com as informações em mãos, a decisão fica mais segura. A aprovação é feita em poucos toques, e há um campo de ressalva opcional para registrar observações importantes.\n\nAcompanhamento de ordens\nA aba de ordens reúne o andamento dos serviços, e cada item traz seu próprio histórico. Assim, você sabe o que já foi feito e o que ainda está pendente, sem precisar ligar para ninguém.\n\nNotificações\nReceba avisos no aparelho para responder rapidamente ao que está aguardando a sua análise. Isso reduz o tempo de espera e ajuda a manter a rotina de manutenção em movimento.\n\nSua conta\nUma área dedicada permite gerenciar os dados da conta e a sessão de forma prática.\n\nPrincipais recursos\n- Login com as mesmas credenciais do SGM\n- Lista de solicitações para aprovar\n- Fotos anexadas em cada pedido\n- Indicação de prioridade\n- Ressalva opcional na aprovação\n- Histórico de solicitações e ordens\n- Notificações no celular\n\nPara gestores, supervisores e equipes de campo, é uma forma direta de manter as decisões em dia, esteja onde estiver."
+      }
+    }
+  }
+}

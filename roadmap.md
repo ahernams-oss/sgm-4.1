@@ -165,3 +165,9 @@ Limite da verificação: fluxo autenticado de aceitar e salvar uma O.S. não tes
 
 
 - [x] Criar Enviar ao Portal para cartões selecionados, com publicação individual segura e consulta/PDF na aba Campanha; sem disparar WhatsApp. 29 testes passaram; consulta e download conferidos com dados simulados em computador/celular. Não testei com login nem publiquei cartões reais.
+
+## Aplicativo de celular (Android e iPhone)
+- [x] Entrada com o mesmo e-mail e senha do SGM (mesmo bloqueio após 3 erros), abas Solicitações, Ordens, Aprovações e Conta, detalhe de SS e O.S., e aprovação direta de SS que abre a O.S. (permissão "Pode Aprovar SS" + limite de aprovação). 5 testes da regra; telas conferidas na Quick view com dados simulados. Não testei com login nem em aparelho.
+- [ ] Abrir Solicitação de Serviço pelo celular, com fotos tiradas na hora.
+- [ ] Aprovar orçamento de SS (respeitando o limite), cotações e requisições de compra pelo celular.
+- [ ] Publicar o site antes de gerar a versão das lojas; envio à App Store e ao Google Play aguarda as contas de desenvolvedor.

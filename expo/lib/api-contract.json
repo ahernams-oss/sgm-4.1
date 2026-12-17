@@ -1,0 +1,600 @@
+{
+  "apiVersion": 1,
+  "unknownEnumValue": "__unknown__",
+  "operations": [
+    {
+      "name": "aprovarSolicitacao",
+      "method": "POST",
+      "path": "/api/public/app/solicitacoes/$id/aprovar",
+      "file": "src/routes/api/public/app/solicitacoes.$id.aprovar.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "prioridade": {
+            "type": "string",
+            "enum": [
+              "Normal",
+              "Urgente",
+              "Emergencial"
+            ]
+          },
+          "ressalva": {
+            "type": "string",
+            "maxLength": 2000
+          }
+        },
+        "required": [
+          "id",
+          "prioridade"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "situacao": {
+            "type": "string"
+          },
+          "ordemNumero": {
+            "type": "string"
+          },
+          "avisoEmergencia": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "situacao",
+          "ordemNumero",
+          "avisoEmergencia"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "entrarSgm",
+      "method": "POST",
+      "path": "/api/public/app/entrar",
+      "file": "src/routes/api/public/app/entrar.ts",
+      "public": true,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string",
+            "minLength": 3,
+            "maxLength": 200
+          },
+          "senha": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 200
+          }
+        },
+        "required": [
+          "email",
+          "senha"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "tokenHash": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "nome": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "tokenHash",
+          "email",
+          "nome"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listarOrdens",
+      "method": "GET",
+      "path": "/api/public/app/ordens",
+      "file": "src/routes/api/public/app/ordens.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "situacao": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "busca": {
+            "type": "string",
+            "maxLength": 80
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "ordens": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "numero": {
+                  "type": "string"
+                },
+                "solicitacao": {
+                  "type": "string"
+                },
+                "cliente": {
+                  "type": "string"
+                },
+                "local": {
+                  "type": "string"
+                },
+                "descricao": {
+                  "type": "string"
+                },
+                "situacao": {
+                  "type": "string"
+                },
+                "prioridade": {
+                  "type": "string"
+                },
+                "servico": {
+                  "type": "string"
+                },
+                "criadaEm": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "numero",
+                "solicitacao",
+                "cliente",
+                "local",
+                "descricao",
+                "situacao",
+                "prioridade",
+                "servico",
+                "criadaEm"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "ordens"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "listarSolicitacoes",
+      "method": "GET",
+      "path": "/api/public/app/solicitacoes",
+      "file": "src/routes/api/public/app/solicitacoes.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "situacao": {
+            "type": "string",
+            "maxLength": 60
+          },
+          "busca": {
+            "type": "string",
+            "maxLength": 80
+          }
+        }
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "solicitacoes": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "format": "uuid",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+                },
+                "numero": {
+                  "type": "string"
+                },
+                "cliente": {
+                  "type": "string"
+                },
+                "local": {
+                  "type": "string"
+                },
+                "descricao": {
+                  "type": "string"
+                },
+                "situacao": {
+                  "type": "string"
+                },
+                "prioridade": {
+                  "type": "string"
+                },
+                "solicitante": {
+                  "type": "string"
+                },
+                "criadaEm": {
+                  "type": "string"
+                },
+                "fotos": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "id",
+                "numero",
+                "cliente",
+                "local",
+                "descricao",
+                "situacao",
+                "prioridade",
+                "solicitante",
+                "criadaEm",
+                "fotos"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "solicitacoes"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "obterOrdem",
+      "method": "GET",
+      "path": "/api/public/app/ordens/$id",
+      "file": "src/routes/api/public/app/ordens.$id.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "numero": {
+            "type": "string"
+          },
+          "solicitacao": {
+            "type": "string"
+          },
+          "cliente": {
+            "type": "string"
+          },
+          "local": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "situacao": {
+            "type": "string"
+          },
+          "prioridade": {
+            "type": "string"
+          },
+          "servico": {
+            "type": "string"
+          },
+          "criadaEm": {
+            "type": "string"
+          },
+          "categoria": {
+            "type": "string"
+          },
+          "solicitante": {
+            "type": "string"
+          },
+          "inicio": {
+            "type": "string"
+          },
+          "termino": {
+            "type": "string"
+          },
+          "ressalva": {
+            "type": "string"
+          },
+          "conclusao": {
+            "type": "string"
+          },
+          "profissionais": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "historico": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "situacao": {
+                  "type": "string"
+                },
+                "data": {
+                  "type": "string"
+                },
+                "usuario": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "situacao",
+                "data",
+                "usuario"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "id",
+          "numero",
+          "solicitacao",
+          "cliente",
+          "local",
+          "descricao",
+          "situacao",
+          "prioridade",
+          "servico",
+          "criadaEm",
+          "categoria",
+          "solicitante",
+          "inicio",
+          "termino",
+          "ressalva",
+          "conclusao",
+          "profissionais",
+          "historico"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "obterPerfilSgm",
+      "method": "GET",
+      "path": "/api/public/app/perfil",
+      "file": "src/routes/api/public/app/perfil.ts",
+      "public": false,
+      "input": null,
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "nome": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          },
+          "verSolicitacoes": {
+            "type": "boolean"
+          },
+          "verOrdens": {
+            "type": "boolean"
+          },
+          "aprovarSolicitacoes": {
+            "type": "boolean"
+          },
+          "limiteAprovacaoOs": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "nome",
+          "email",
+          "verSolicitacoes",
+          "verOrdens",
+          "aprovarSolicitacoes",
+          "limiteAprovacaoOs"
+        ],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "obterSolicitacao",
+      "method": "GET",
+      "path": "/api/public/app/solicitacoes/$id",
+      "file": "src/routes/api/public/app/solicitacoes.$id.ts",
+      "public": false,
+      "input": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
+      "output": {
+        "$schema": "http://json-schema.org/draft-07/schema#",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000)$"
+          },
+          "numero": {
+            "type": "string"
+          },
+          "cliente": {
+            "type": "string"
+          },
+          "local": {
+            "type": "string"
+          },
+          "descricao": {
+            "type": "string"
+          },
+          "situacao": {
+            "type": "string"
+          },
+          "prioridade": {
+            "type": "string"
+          },
+          "solicitante": {
+            "type": "string"
+          },
+          "criadaEm": {
+            "type": "string"
+          },
+          "fotos": {
+            "type": "number"
+          },
+          "tipo": {
+            "type": "string"
+          },
+          "equipamento": {
+            "type": "string"
+          },
+          "observacoes": {
+            "type": "string"
+          },
+          "ressalva": {
+            "type": "string"
+          },
+          "imagens": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "historico": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "situacao": {
+                  "type": "string"
+                },
+                "data": {
+                  "type": "string"
+                },
+                "usuario": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "situacao",
+                "data",
+                "usuario"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "podeAprovar": {
+            "type": "boolean"
+          },
+          "motivoSemAprovacao": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "numero",
+          "cliente",
+          "local",
+          "descricao",
+          "situacao",
+          "prioridade",
+          "solicitante",
+          "criadaEm",
+          "fotos",
+          "tipo",
+          "equipamento",
+          "observacoes",
+          "ressalva",
+          "imagens",
+          "historico",
+          "podeAprovar",
+          "motivoSemAprovacao"
+        ],
+        "additionalProperties": false
+      }
+    }
+  ],
+  "sources": {
+    "expo/lib/lovable-api-version.ts": "sha256:bbc28bb4d07a1e7199dd69f190bbfaac8cdd318c897aebaf1647153f5536ce16",
+    "src/integrations/supabase/client.server.ts": "sha256:56ec7f9ac40ccdf96d8aba4f7fe33a586590ac63420b81e6cd5dc1e4777ee28e",
+    "src/lib/api-auth.server.ts": "sha256:d021271dc0a50f3a082f494753c2dd8256bb6a0cfd2b501dc6c5830a55d4ea14",
+    "src/lib/api-route.ts": "sha256:329612f84a59df70d8ffd91640bb35d99fb8adaab52d1a785ce5b2f804d4ad9c",
+    "src/lib/api-schemas/sgm-app.ts": "sha256:2d39c144e66bfefa4ecb3833ef2c39fda364916cdb50fd17022664f394d35fa2",
+    "src/lib/aprovacaoSsApp.ts": "sha256:59073b3c62e83fc848361284bda1c7086d0547ca761cd05f05d1d4795c74c34b",
+    "src/lib/edge/auth.ts": "sha256:16148e6cf2ff053a6e1d39e34af80778b5f5efc63bc3aeb72825701c43191ad6",
+    "src/lib/edge/registry.ts": "sha256:492073368a48a5cba14614ed31d7393f108fefc361c2fff22d52407dcc5b1437",
+    "src/lib/formatNumero.ts": "sha256:ea56b3f4ab30c23848e0cd4d840e449048b48e3a77d98073f22f0c156f0ce236",
+    "src/lib/limiteAprovacao.ts": "sha256:96c73e569d54d71f3f1aa21e60069e30cf58c34c702af5ff4f61279472204ccb",
+    "src/lib/notificacaoSSEmergencial.server.ts": "sha256:db0f32787bd7b126e7f0a1ecccff754ff26149f9725867a5156a9bdee27e850a",
+    "src/lib/relatorioFeriasLink.ts": "sha256:8b91f415bbc41b29ace31e33c7f105c8d8342d1353291392b6ea0a6c2102fbec",
+    "src/lib/sgmApp.server.ts": "sha256:1adbfc157cad207ac62317d0f2474cdd0fcdc4d1a89f15ad67eb61c99824039b",
+    "src/lib/supabase-auth-api.server.ts": "sha256:c86f204e028cd834405e3e73045f139f12f423650c89774eb2a4857ccac9904e",
+    "src/lib/zapiWebhook.server.ts": "sha256:5a618871e278189eb2a56871888ac5f2e9a044830c9429c48650b86bd8d83037",
+    "src/routes/api/public/app/entrar.ts": "sha256:997459f1594e5aad1e94cd3270f866ae22a2a0c6fc17c10a1dbaad40d2d75373",
+    "src/routes/api/public/app/ordens.$id.ts": "sha256:7202961cebf5d65bfbe3a7ca210163e16bc8b61568d9a5a2c0a3c0c8c01c359a",
+    "src/routes/api/public/app/ordens.ts": "sha256:bf0e3c98c0dd618b198b31921615ec091f5a9e6b040d4a6ca025729c3b8fc36e",
+    "src/routes/api/public/app/perfil.ts": "sha256:5abd46f8369e2fae207ace1b8dba6c3f7714afc8cfb5dcd0673d2baa2598cc11",
+    "src/routes/api/public/app/solicitacoes.$id.aprovar.ts": "sha256:748e375b3a008b5a9296ce740704d38b6417443c9d574423155455a26f0f7414",
+    "src/routes/api/public/app/solicitacoes.$id.ts": "sha256:033868472b126922bfb7b1697b9176ac62483d11d70d81859e937556dc76fc09",
+    "src/routes/api/public/app/solicitacoes.ts": "sha256:f7e95776368d59316561723fb8aed3f673433de47114003ca761492025d8e478",
+    "src/routes/api/public/edge/$name.ts": "sha256:53c40e6af5e543d118daad7322b4a78e1261bc40f444f38ba8d2033e62fe8a2c",
+    "src/routes/api/public/relatorio-ferias/$token.ts": "sha256:b826b0a6730b57fb7d76cf1a14e8e8490f03276bad0c5703eb924d049ac15ea1",
+    "src/routes/api/public/version.ts": "sha256:a0e9680baf0700f6716d068920d21c470034b70aa4461ab38f1d02f25bf5c49b",
+    "src/routes/api/public/zapi/webhook.ts": "sha256:9ff60abb1c657da6e4d150c6f36d05348d7bec6c488d861c899b2ad8785f700a"
+  }
+}

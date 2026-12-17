@@ -56,3 +56,4 @@
 
 
 - Phone app lives in `expo/` on the SGM's own Supabase (same users, permissions, data); no separate backend, so web and phone agree.
+- Phone screens read and write only through operations in `src/routes/api/public/app/` (schemas in `src/lib/api-schemas/sgm-app.ts`), run with the caller's session so RLS and profile permissions match the site; sign-in reuses the `auth-login` function so lockout and login audit stay in one place.

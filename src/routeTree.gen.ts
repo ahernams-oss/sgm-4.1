@@ -18,11 +18,19 @@ import { Route as EngenhariaPainelSmartSsosRouteImport } from './routes/engenhar
 import { Route as ObrasPrevisaoTempoRouteImport } from './routes/obras.previsao-tempo'
 import { Route as PmocOperacaoSmartRouteImport } from './routes/pmoc.operacao-smart'
 import { Route as RhCestaNatalRouteImport } from './routes/rh.cesta-natal'
+import { Route as ApiPublicVersionRouteImport } from './routes/api/public/version'
 import { Route as PortalFuncionarioCampanhaRouteImport } from './routes/portal.funcionario.campanha'
+import { Route as ApiPublicAppEntrarRouteImport } from './routes/api/public/app/entrar'
+import { Route as ApiPublicAppOrdensRouteImport } from './routes/api/public/app/ordens'
+import { Route as ApiPublicAppPerfilRouteImport } from './routes/api/public/app/perfil'
+import { Route as ApiPublicAppSolicitacoesRouteImport } from './routes/api/public/app/solicitacoes'
 import { Route as ApiPublicEdgeNameRouteImport } from './routes/api/public/edge/$name'
 import { Route as ApiPublicRelatorioFeriasTokenRouteImport } from './routes/api/public/relatorio-ferias/$token'
 import { Route as ApiPublicZapiWebhookRouteImport } from './routes/api/public/zapi/webhook'
 import { Route as LovableEmailTransactionalPreviewRouteImport } from './routes/lovable/email/transactional/preview'
+import { Route as ApiPublicAppOrdensIdRouteImport } from './routes/api/public/app/ordens.$id'
+import { Route as ApiPublicAppSolicitacoesIdRouteImport } from './routes/api/public/app/solicitacoes.$id'
+import { Route as ApiPublicAppSolicitacoesIdAprovarRouteImport } from './routes/api/public/app/solicitacoes.$id.aprovar'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -72,10 +80,36 @@ const RhCestaNatalRoute = RhCestaNatalRouteImport.update({
   path: '/rh/cesta-natal',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiPublicVersionRoute = ApiPublicVersionRouteImport.update({
+  id: '/api/public/version',
+  path: '/api/public/version',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const PortalFuncionarioCampanhaRoute =
   PortalFuncionarioCampanhaRouteImport.update({
     id: '/portal/funcionario/campanha',
     path: '/portal/funcionario/campanha',
+    getParentRoute: () => rootRouteImport,
+  } as any)
+const ApiPublicAppEntrarRoute = ApiPublicAppEntrarRouteImport.update({
+  id: '/api/public/app/entrar',
+  path: '/api/public/app/entrar',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAppOrdensRoute = ApiPublicAppOrdensRouteImport.update({
+  id: '/api/public/app/ordens',
+  path: '/api/public/app/ordens',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAppPerfilRoute = ApiPublicAppPerfilRouteImport.update({
+  id: '/api/public/app/perfil',
+  path: '/api/public/app/perfil',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ApiPublicAppSolicitacoesRoute =
+  ApiPublicAppSolicitacoesRouteImport.update({
+    id: '/api/public/app/solicitacoes',
+    path: '/api/public/app/solicitacoes',
     getParentRoute: () => rootRouteImport,
   } as any)
 const ApiPublicEdgeNameRoute = ApiPublicEdgeNameRouteImport.update({
@@ -100,6 +134,23 @@ const LovableEmailTransactionalPreviewRoute =
     path: '/lovable/email/transactional/preview',
     getParentRoute: () => rootRouteImport,
   } as any)
+const ApiPublicAppOrdensIdRoute = ApiPublicAppOrdensIdRouteImport.update({
+  id: '/$id',
+  path: '/$id',
+  getParentRoute: () => ApiPublicAppOrdensRoute,
+} as any)
+const ApiPublicAppSolicitacoesIdRoute =
+  ApiPublicAppSolicitacoesIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => ApiPublicAppSolicitacoesRoute,
+  } as any)
+const ApiPublicAppSolicitacoesIdAprovarRoute =
+  ApiPublicAppSolicitacoesIdAprovarRouteImport.update({
+    id: '/aprovar',
+    path: '/aprovar',
+    getParentRoute: () => ApiPublicAppSolicitacoesIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -111,11 +162,19 @@ export interface FileRoutesByFullPath {
   '/obras/previsao-tempo': typeof ObrasPrevisaoTempoRoute
   '/pmoc/operacao-smart': typeof PmocOperacaoSmartRoute
   '/rh/cesta-natal': typeof RhCestaNatalRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/portal/funcionario/campanha': typeof PortalFuncionarioCampanhaRoute
+  '/api/public/app/entrar': typeof ApiPublicAppEntrarRoute
+  '/api/public/app/ordens': typeof ApiPublicAppOrdensRouteWithChildren
+  '/api/public/app/perfil': typeof ApiPublicAppPerfilRoute
+  '/api/public/app/solicitacoes': typeof ApiPublicAppSolicitacoesRouteWithChildren
   '/api/public/edge/$name': typeof ApiPublicEdgeNameRoute
   '/api/public/relatorio-ferias/$token': typeof ApiPublicRelatorioFeriasTokenRoute
   '/api/public/zapi/webhook': typeof ApiPublicZapiWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/api/public/app/ordens/$id': typeof ApiPublicAppOrdensIdRoute
+  '/api/public/app/solicitacoes/$id': typeof ApiPublicAppSolicitacoesIdRouteWithChildren
+  '/api/public/app/solicitacoes/$id/aprovar': typeof ApiPublicAppSolicitacoesIdAprovarRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
@@ -127,11 +186,19 @@ export interface FileRoutesByTo {
   '/obras/previsao-tempo': typeof ObrasPrevisaoTempoRoute
   '/pmoc/operacao-smart': typeof PmocOperacaoSmartRoute
   '/rh/cesta-natal': typeof RhCestaNatalRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/portal/funcionario/campanha': typeof PortalFuncionarioCampanhaRoute
+  '/api/public/app/entrar': typeof ApiPublicAppEntrarRoute
+  '/api/public/app/ordens': typeof ApiPublicAppOrdensRouteWithChildren
+  '/api/public/app/perfil': typeof ApiPublicAppPerfilRoute
+  '/api/public/app/solicitacoes': typeof ApiPublicAppSolicitacoesRouteWithChildren
   '/api/public/edge/$name': typeof ApiPublicEdgeNameRoute
   '/api/public/relatorio-ferias/$token': typeof ApiPublicRelatorioFeriasTokenRoute
   '/api/public/zapi/webhook': typeof ApiPublicZapiWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/api/public/app/ordens/$id': typeof ApiPublicAppOrdensIdRoute
+  '/api/public/app/solicitacoes/$id': typeof ApiPublicAppSolicitacoesIdRouteWithChildren
+  '/api/public/app/solicitacoes/$id/aprovar': typeof ApiPublicAppSolicitacoesIdAprovarRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -144,11 +211,19 @@ export interface FileRoutesById {
   '/obras/previsao-tempo': typeof ObrasPrevisaoTempoRoute
   '/pmoc/operacao-smart': typeof PmocOperacaoSmartRoute
   '/rh/cesta-natal': typeof RhCestaNatalRoute
+  '/api/public/version': typeof ApiPublicVersionRoute
   '/portal/funcionario/campanha': typeof PortalFuncionarioCampanhaRoute
+  '/api/public/app/entrar': typeof ApiPublicAppEntrarRoute
+  '/api/public/app/ordens': typeof ApiPublicAppOrdensRouteWithChildren
+  '/api/public/app/perfil': typeof ApiPublicAppPerfilRoute
+  '/api/public/app/solicitacoes': typeof ApiPublicAppSolicitacoesRouteWithChildren
   '/api/public/edge/$name': typeof ApiPublicEdgeNameRoute
   '/api/public/relatorio-ferias/$token': typeof ApiPublicRelatorioFeriasTokenRoute
   '/api/public/zapi/webhook': typeof ApiPublicZapiWebhookRoute
   '/lovable/email/transactional/preview': typeof LovableEmailTransactionalPreviewRoute
+  '/api/public/app/ordens/$id': typeof ApiPublicAppOrdensIdRoute
+  '/api/public/app/solicitacoes/$id': typeof ApiPublicAppSolicitacoesIdRouteWithChildren
+  '/api/public/app/solicitacoes/$id/aprovar': typeof ApiPublicAppSolicitacoesIdAprovarRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -162,11 +237,19 @@ export interface FileRouteTypes {
     | '/obras/previsao-tempo'
     | '/pmoc/operacao-smart'
     | '/rh/cesta-natal'
+    | '/api/public/version'
     | '/portal/funcionario/campanha'
+    | '/api/public/app/entrar'
+    | '/api/public/app/ordens'
+    | '/api/public/app/perfil'
+    | '/api/public/app/solicitacoes'
     | '/api/public/edge/$name'
     | '/api/public/relatorio-ferias/$token'
     | '/api/public/zapi/webhook'
     | '/lovable/email/transactional/preview'
+    | '/api/public/app/ordens/$id'
+    | '/api/public/app/solicitacoes/$id'
+    | '/api/public/app/solicitacoes/$id/aprovar'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -178,11 +261,19 @@ export interface FileRouteTypes {
     | '/obras/previsao-tempo'
     | '/pmoc/operacao-smart'
     | '/rh/cesta-natal'
+    | '/api/public/version'
     | '/portal/funcionario/campanha'
+    | '/api/public/app/entrar'
+    | '/api/public/app/ordens'
+    | '/api/public/app/perfil'
+    | '/api/public/app/solicitacoes'
     | '/api/public/edge/$name'
     | '/api/public/relatorio-ferias/$token'
     | '/api/public/zapi/webhook'
     | '/lovable/email/transactional/preview'
+    | '/api/public/app/ordens/$id'
+    | '/api/public/app/solicitacoes/$id'
+    | '/api/public/app/solicitacoes/$id/aprovar'
   id:
     | '__root__'
     | '/'
@@ -194,11 +285,19 @@ export interface FileRouteTypes {
     | '/obras/previsao-tempo'
     | '/pmoc/operacao-smart'
     | '/rh/cesta-natal'
+    | '/api/public/version'
     | '/portal/funcionario/campanha'
+    | '/api/public/app/entrar'
+    | '/api/public/app/ordens'
+    | '/api/public/app/perfil'
+    | '/api/public/app/solicitacoes'
     | '/api/public/edge/$name'
     | '/api/public/relatorio-ferias/$token'
     | '/api/public/zapi/webhook'
     | '/lovable/email/transactional/preview'
+    | '/api/public/app/ordens/$id'
+    | '/api/public/app/solicitacoes/$id'
+    | '/api/public/app/solicitacoes/$id/aprovar'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -211,7 +310,12 @@ export interface RootRouteChildren {
   ObrasPrevisaoTempoRoute: typeof ObrasPrevisaoTempoRoute
   PmocOperacaoSmartRoute: typeof PmocOperacaoSmartRoute
   RhCestaNatalRoute: typeof RhCestaNatalRoute
+  ApiPublicVersionRoute: typeof ApiPublicVersionRoute
   PortalFuncionarioCampanhaRoute: typeof PortalFuncionarioCampanhaRoute
+  ApiPublicAppEntrarRoute: typeof ApiPublicAppEntrarRoute
+  ApiPublicAppOrdensRoute: typeof ApiPublicAppOrdensRouteWithChildren
+  ApiPublicAppPerfilRoute: typeof ApiPublicAppPerfilRoute
+  ApiPublicAppSolicitacoesRoute: typeof ApiPublicAppSolicitacoesRouteWithChildren
   ApiPublicEdgeNameRoute: typeof ApiPublicEdgeNameRoute
   ApiPublicRelatorioFeriasTokenRoute: typeof ApiPublicRelatorioFeriasTokenRoute
   ApiPublicZapiWebhookRoute: typeof ApiPublicZapiWebhookRoute
@@ -283,11 +387,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RhCestaNatalRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/version': {
+      id: '/api/public/version'
+      path: '/api/public/version'
+      fullPath: '/api/public/version'
+      preLoaderRoute: typeof ApiPublicVersionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/portal/funcionario/campanha': {
       id: '/portal/funcionario/campanha'
       path: '/portal/funcionario/campanha'
       fullPath: '/portal/funcionario/campanha'
       preLoaderRoute: typeof PortalFuncionarioCampanhaRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/app/entrar': {
+      id: '/api/public/app/entrar'
+      path: '/api/public/app/entrar'
+      fullPath: '/api/public/app/entrar'
+      preLoaderRoute: typeof ApiPublicAppEntrarRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/app/ordens': {
+      id: '/api/public/app/ordens'
+      path: '/api/public/app/ordens'
+      fullPath: '/api/public/app/ordens'
+      preLoaderRoute: typeof ApiPublicAppOrdensRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/app/perfil': {
+      id: '/api/public/app/perfil'
+      path: '/api/public/app/perfil'
+      fullPath: '/api/public/app/perfil'
+      preLoaderRoute: typeof ApiPublicAppPerfilRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/api/public/app/solicitacoes': {
+      id: '/api/public/app/solicitacoes'
+      path: '/api/public/app/solicitacoes'
+      fullPath: '/api/public/app/solicitacoes'
+      preLoaderRoute: typeof ApiPublicAppSolicitacoesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/api/public/edge/$name': {
@@ -318,8 +457,70 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LovableEmailTransactionalPreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/public/app/ordens/$id': {
+      id: '/api/public/app/ordens/$id'
+      path: '/$id'
+      fullPath: '/api/public/app/ordens/$id'
+      preLoaderRoute: typeof ApiPublicAppOrdensIdRouteImport
+      parentRoute: typeof ApiPublicAppOrdensRoute
+    }
+    '/api/public/app/solicitacoes/$id': {
+      id: '/api/public/app/solicitacoes/$id'
+      path: '/$id'
+      fullPath: '/api/public/app/solicitacoes/$id'
+      preLoaderRoute: typeof ApiPublicAppSolicitacoesIdRouteImport
+      parentRoute: typeof ApiPublicAppSolicitacoesRoute
+    }
+    '/api/public/app/solicitacoes/$id/aprovar': {
+      id: '/api/public/app/solicitacoes/$id/aprovar'
+      path: '/aprovar'
+      fullPath: '/api/public/app/solicitacoes/$id/aprovar'
+      preLoaderRoute: typeof ApiPublicAppSolicitacoesIdAprovarRouteImport
+      parentRoute: typeof ApiPublicAppSolicitacoesIdRoute
+    }
   }
 }
+
+interface ApiPublicAppOrdensRouteChildren {
+  ApiPublicAppOrdensIdRoute: typeof ApiPublicAppOrdensIdRoute
+}
+
+const ApiPublicAppOrdensRouteChildren: ApiPublicAppOrdensRouteChildren = {
+  ApiPublicAppOrdensIdRoute: ApiPublicAppOrdensIdRoute,
+}
+
+const ApiPublicAppOrdensRouteWithChildren =
+  ApiPublicAppOrdensRoute._addFileChildren(ApiPublicAppOrdensRouteChildren)
+
+interface ApiPublicAppSolicitacoesIdRouteChildren {
+  ApiPublicAppSolicitacoesIdAprovarRoute: typeof ApiPublicAppSolicitacoesIdAprovarRoute
+}
+
+const ApiPublicAppSolicitacoesIdRouteChildren: ApiPublicAppSolicitacoesIdRouteChildren =
+  {
+    ApiPublicAppSolicitacoesIdAprovarRoute:
+      ApiPublicAppSolicitacoesIdAprovarRoute,
+  }
+
+const ApiPublicAppSolicitacoesIdRouteWithChildren =
+  ApiPublicAppSolicitacoesIdRoute._addFileChildren(
+    ApiPublicAppSolicitacoesIdRouteChildren,
+  )
+
+interface ApiPublicAppSolicitacoesRouteChildren {
+  ApiPublicAppSolicitacoesIdRoute: typeof ApiPublicAppSolicitacoesIdRouteWithChildren
+}
+
+const ApiPublicAppSolicitacoesRouteChildren: ApiPublicAppSolicitacoesRouteChildren =
+  {
+    ApiPublicAppSolicitacoesIdRoute:
+      ApiPublicAppSolicitacoesIdRouteWithChildren,
+  }
+
+const ApiPublicAppSolicitacoesRouteWithChildren =
+  ApiPublicAppSolicitacoesRoute._addFileChildren(
+    ApiPublicAppSolicitacoesRouteChildren,
+  )
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
@@ -331,7 +532,12 @@ const rootRouteChildren: RootRouteChildren = {
   ObrasPrevisaoTempoRoute: ObrasPrevisaoTempoRoute,
   PmocOperacaoSmartRoute: PmocOperacaoSmartRoute,
   RhCestaNatalRoute: RhCestaNatalRoute,
+  ApiPublicVersionRoute: ApiPublicVersionRoute,
   PortalFuncionarioCampanhaRoute: PortalFuncionarioCampanhaRoute,
+  ApiPublicAppEntrarRoute: ApiPublicAppEntrarRoute,
+  ApiPublicAppOrdensRoute: ApiPublicAppOrdensRouteWithChildren,
+  ApiPublicAppPerfilRoute: ApiPublicAppPerfilRoute,
+  ApiPublicAppSolicitacoesRoute: ApiPublicAppSolicitacoesRouteWithChildren,
   ApiPublicEdgeNameRoute: ApiPublicEdgeNameRoute,
   ApiPublicRelatorioFeriasTokenRoute: ApiPublicRelatorioFeriasTokenRoute,
   ApiPublicZapiWebhookRoute: ApiPublicZapiWebhookRoute,

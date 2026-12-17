@@ -46,6 +46,7 @@ import { LIMITE_ALCADA_PERCENTUAL, calcularDiasAtraso, calcularImpactoAtraso } f
 import { useConfirmacoesValores } from "@/hooks/useConfirmacoesValores";
 import FornecedorCombobox from "@/components/FornecedorCombobox";
 import BuscaSelect from "@/components/BuscaSelect";
+import FiltroCentroCustoDestacado from "@/components/compras/FiltroCentroCustoDestacado";
 import EstoqueItensCotacao from "@/components/EstoqueItensCotacao";
 import { useEstoque } from "@/contexts/EstoqueContext";
 import TransferenciaEstoqueDialog from "@/components/TransferenciaEstoqueDialog";
@@ -1565,6 +1566,12 @@ export default function CotacaoComprasPage() {
         </div>
       </div>
 
+      <FiltroCentroCustoDestacado
+        value={filterCentroCusto}
+        onValueChange={value => { setFilterCentroCusto(value); setPageCot(1); }}
+        options={centrosCustoUnicos.map(centro => ({ id: centro, nome: centro }))}
+      />
+
       <div className="space-y-3 pl-1">
         <div className="flex flex-wrap gap-3 items-end">
           <div className="flex-1 w-full sm:w-auto min-w-0 sm:min-w-[220px] max-w-sm">
@@ -1573,21 +1580,6 @@ export default function CotacaoComprasPage() {
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
               <Input placeholder="Nº cotação, RC, comprador..." value={search} onChange={e => { setSearch(e.target.value); setPageCot(1); }} className="pl-9" />
             </div>
-          </div>
-          <div className="w-full sm:w-56">
-            <Label className="text-xs">Centro de Custo</Label>
-            <BuscaSelect
-              label="Centro de Custo"
-              value={filterCentroCusto}
-              onValueChange={v => { setFilterCentroCusto(v); setPageCot(1); }}
-              options={[
-                { id: "Todos", descricao: "Todos Centros de Custo" },
-                ...centrosCustoUnicos.map(c => ({ id: c, descricao: c })),
-              ]}
-              placeholder="Todos Centros de Custo"
-              placeholderBusca="Digite parte do centro de custo..."
-              limite={100}
-            />
           </div>
           <div className="w-full sm:w-44">
             <Label className="text-xs">Status</Label>

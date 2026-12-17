@@ -2,6 +2,9 @@ import { verificarSenhaUsuario } from "@/lib/verifySenha";
 import { matchNumero } from "@/lib/matchNumero";
 import { useState, useMemo } from "react";
 import { usePedidoCompra, PedidoCompra } from "@/contexts/PedidoCompraContext";
+import { useRequisicaoCompras } from "@/contexts/RequisicaoComprasContext";
+import FiltroCentroCustoDestacado from "@/components/compras/FiltroCentroCustoDestacado";
+import { correspondeCentroCustoCompras, opcoesCentroCustoCompras } from "@/lib/centroCustoCompras";
 import { useAuth } from "@/contexts/AuthContext";
 import { useCargos } from "@/contexts/CargosContext";
 import { usePcAssinaturas } from "@/contexts/PcAssinaturasContext";
@@ -29,6 +32,7 @@ import { FileSignature, Search, ShieldCheck } from "lucide-react";
 
 export default function AssinarLotePc() {
   const { pedidos } = usePedidoCompra();
+  const { requisicoes } = useRequisicaoCompras();
   const { usuarioLogado } = useAuth();
   const { cargos } = useCargos();
   const { assinaturas, registrar, refresh } = usePcAssinaturas();
@@ -36,6 +40,7 @@ export default function AssinarLotePc() {
   const podeAssinarLote = tem("pc.assinar_lote");
 
   const [search, setSearch] = useState("");
+  const [filterCentroCusto, setFilterCentroCusto] = useState("Todos");
   const [filterFornecedor, setFilterFornecedor] = useState("all");
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(7);
@@ -56,6 +61,9 @@ export default function AssinarLotePc() {
 
   const filtered = useMemo(() => {
     let result = disponiveis;
+    if (filterCentroCusto !== "Todos") {
+      result = result.filter(pedido => correspondeCentroCustoCompras(pedido, requisicoes, filterCentroCusto));
+    }
     if (filterFornecedor !== "all") {
       result = result.filter((p) => p.fornecedorId === filterFornecedor);
     }
@@ -71,7 +79,7 @@ export default function AssinarLotePc() {
     }
 
     return result;
-  }, [disponiveis, search, filterFornecedor]);
+  }, [disponiveis, requisicoes, search, filterCentroCusto, filterFornecedor]);
 
   const { paginated } = paginate(filtered, page, pageSize);
   const allPageIds = paginated.map((p) => p.id);
@@ -95,6 +103,11 @@ export default function AssinarLotePc() {
       return next;
     });
   };
+
+  const centrosCustoUnicos = useMemo(
+    () => opcoesCentroCustoCompras(disponiveis, requisicoes),
+    [disponiveis, requisicoes]
+  );
 
   const fornecedoresUnicos = useMemo(
     () =>
@@ -195,6 +208,12 @@ export default function AssinarLotePc() {
         </div>
         <Badge variant="secondary">{filtered.length} disponíveis</Badge>
       </div>
+
+      <FiltroCentroCustoDestacado
+        value={filterCentroCusto}
+        onValueChange={value => { setFilterCentroCusto(value); setPage(1); }}
+        options={centrosCustoUnicos}
+      />
 
       <div className="flex flex-wrap gap-3 items-end">
         <div className="relative flex-1 w-full sm:w-auto min-w-0 sm:min-w-[220px]">

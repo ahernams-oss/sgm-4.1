@@ -4,6 +4,8 @@ import PaginationControls, { paginate } from "@/components/PaginationControls";
 import { useRecebimento } from "@/contexts/RecebimentoContext";
 import { useRequisicaoCompras } from "@/contexts/RequisicaoComprasContext";
 import { usePedidoCompra } from "@/contexts/PedidoCompraContext";
+import FiltroCentroCustoDestacado from "@/components/compras/FiltroCentroCustoDestacado";
+import { centroCustoDaRequisicao } from "@/lib/centroCustoCompras";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Button } from "@/components/ui/button";
@@ -24,6 +26,7 @@ interface LinhaRejeitada {
   situacao: "Recebimento Rejeitado" | "Rejeição Parcial";
   pedidoNumero: number;
   requisicaoNumero: number;
+  centroCustoId: string;
   departamento: string;
   fornecedorNome: string;
   itemDescricao: string;
@@ -53,7 +56,8 @@ export default function MateriaisRejeitadosPage() {
   const [dataIni, setDataIni] = useState<string>((persisted.dataIni as string) ?? "");
   const [dataFim, setDataFim] = useState<string>((persisted.dataFim as string) ?? "");
   const [situacao, setSituacao] = useState<string>((persisted.situacao as string) ?? "Todas");
-  usePersistFilters(FILTERS_KEY, { busca, dataIni, dataFim, situacao });
+  const [centroCusto, setCentroCusto] = useState<string>((persisted.centroCusto as string) ?? "Todos");
+  usePersistFilters(FILTERS_KEY, { busca, dataIni, dataFim, situacao, centroCusto });
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(20);
 
@@ -62,7 +66,8 @@ export default function MateriaisRejeitadosPage() {
     for (const r of recebimentos) {
       if (!r.rejeitado) continue;
       const req = requisicoes.find(q => q.id === r.requisicaoId);
-      const departamento = req?.centroCustoNome || req?.centroCusto || "-";
+      const centroCustoDaLinha = centroCustoDaRequisicao(req);
+      const departamento = centroCustoDaLinha?.nome || "-";
       const pedido = pedidos.find(p => p.id === r.pedidoId);
       for (const it of r.itens as any[]) {
         const qtdRej = Number(it.quantidadeRejeitada ?? 0);
@@ -74,6 +79,7 @@ export default function MateriaisRejeitadosPage() {
           situacao: (pedido?.status as string) === "Rejeição Parcial" ? "Rejeição Parcial" : "Recebimento Rejeitado",
           pedidoNumero: r.pedidoNumero,
           requisicaoNumero: r.requisicaoNumero,
+          centroCustoId: centroCustoDaLinha?.id || "",
           departamento,
           fornecedorNome: r.fornecedorNome,
           itemDescricao: it.descricao ?? "",
@@ -91,6 +97,12 @@ export default function MateriaisRejeitadosPage() {
     return out.sort((a, b) => (b.rejeitadoEm || "").localeCompare(a.rejeitadoEm || ""));
   }, [recebimentos, requisicoes, pedidos]);
 
+  const centrosCustoUnicos = useMemo(() =>
+    Array.from(new Map(
+      linhas.filter(linha => linha.centroCustoId).map(linha => [linha.centroCustoId, { id: linha.centroCustoId, nome: linha.departamento }])
+    ).values()).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
+  [linhas]);
+
   const filtradas = useMemo(() => {
     const q = busca.trim().toLowerCase();
     return linhas.filter(l => {
@@ -102,9 +114,10 @@ export default function MateriaisRejeitadosPage() {
       if (dataIni && dia < dataIni) return false;
       if (dataFim && dia > dataFim) return false;
       if (situacao !== "Todas" && l.situacao !== situacao) return false;
+      if (centroCusto !== "Todos" && l.centroCustoId !== centroCusto) return false;
       return true;
     });
-  }, [linhas, busca, dataIni, dataFim, situacao]);
+  }, [linhas, busca, dataIni, dataFim, situacao, centroCusto]);
 
   const totalRejeitado = filtradas.reduce((s, l) => s + l.quantidadeRejeitada, 0);
   const valorRejeitado = filtradas.reduce((s, l) => s + l.valorRejeitado, 0);
@@ -115,6 +128,7 @@ export default function MateriaisRejeitadosPage() {
     const p: string[] = [];
     if (busca.trim()) p.push(`Busca: ${busca.trim()}`);
     if (situacao !== "Todas") p.push(`Situação: ${situacao}`);
+    if (centroCusto !== "Todos") p.push(`Centro de Custo: ${centrosCustoUnicos.find(centro => centro.id === centroCusto)?.nome || centroCusto}`);
     if (dataIni) p.push(`De: ${new Date(dataIni + "T12:00:00").toLocaleDateString("pt-BR")}`);
     if (dataFim) p.push(`Até: ${new Date(dataFim + "T12:00:00").toLocaleDateString("pt-BR")}`);
     return p.length ? `Filtros: ${p.join("  |  ")}` : "Filtros: nenhum (todos os rejeitados)";
@@ -194,6 +208,12 @@ export default function MateriaisRejeitadosPage() {
         </Card>
       </div>
 
+      <FiltroCentroCustoDestacado
+        value={centroCusto}
+        onValueChange={value => { setCentroCusto(value); setPage(1); }}
+        options={centrosCustoUnicos}
+      />
+
       <Card>
         <CardHeader className="pb-3">
           <CardTitle className="text-base">Filtros</CardTitle>
@@ -230,8 +250,8 @@ export default function MateriaisRejeitadosPage() {
               </SelectContent>
             </Select>
           </div>
-          {(dataIni || dataFim || busca || situacao !== "Todas") && (
-            <Button variant="ghost" size="sm" onClick={() => { setBusca(""); setDataIni(""); setDataFim(""); setSituacao("Todas"); setPage(1); }}>
+          {(dataIni || dataFim || busca || situacao !== "Todas" || centroCusto !== "Todos") && (
+            <Button variant="ghost" size="sm" onClick={() => { setBusca(""); setDataIni(""); setDataFim(""); setSituacao("Todas"); setCentroCusto("Todos"); setPage(1); }}>
               <XCircle className="h-4 w-4 mr-1" /> Limpar filtros
             </Button>
           )}

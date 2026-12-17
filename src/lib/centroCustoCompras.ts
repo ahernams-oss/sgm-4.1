@@ -1,0 +1,44 @@
+export interface OpcaoCentroCustoCompras {
+  id: string;
+  nome: string;
+}
+
+interface RegistroVinculadoRequisicao {
+  requisicaoId: string;
+}
+
+interface RequisicaoCentroCusto {
+  id: string;
+  centroCusto: string;
+  centroCustoNome: string;
+}
+
+export function centroCustoDaRequisicao(requisicao: RequisicaoCentroCusto | undefined): OpcaoCentroCustoCompras | null {
+  if (!requisicao) return null;
+  const id = requisicao.centroCusto || requisicao.centroCustoNome;
+  const nome = requisicao.centroCustoNome || requisicao.centroCusto;
+  return id && nome ? { id, nome } : null;
+}
+
+export function opcoesCentroCustoCompras<T extends RegistroVinculadoRequisicao>(
+  registros: T[],
+  requisicoes: RequisicaoCentroCusto[],
+): OpcaoCentroCustoCompras[] {
+  const requisicoesPorId = new Map(requisicoes.map(requisicao => [requisicao.id, requisicao]));
+  const opcoes = new Map<string, OpcaoCentroCustoCompras>();
+  for (const registro of registros) {
+    const opcao = centroCustoDaRequisicao(requisicoesPorId.get(registro.requisicaoId));
+    if (opcao) opcoes.set(opcao.id, opcao);
+  }
+  return Array.from(opcoes.values()).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
+}
+
+export function correspondeCentroCustoCompras(
+  registro: RegistroVinculadoRequisicao,
+  requisicoes: RequisicaoCentroCusto[],
+  centroCustoSelecionado: string,
+): boolean {
+  if (centroCustoSelecionado === "Todos") return true;
+  const requisicao = requisicoes.find(item => item.id === registro.requisicaoId);
+  return centroCustoDaRequisicao(requisicao)?.id === centroCustoSelecionado;
+}

@@ -9,6 +9,8 @@ import { usePedidoCompra, PedidoCompra } from "@/contexts/PedidoCompraContext";
 import { useRecebimento, Recebimento, ItemRecebimento, AnexoNF } from "@/contexts/RecebimentoContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRequisicaoCompras } from "@/contexts/RequisicaoComprasContext";
+import FiltroCentroCustoDestacado from "@/components/compras/FiltroCentroCustoDestacado";
+import { correspondeCentroCustoCompras, opcoesCentroCustoCompras } from "@/lib/centroCustoCompras";
 import { useClientes } from "@/contexts/ClientesContext";
 import { notificarCompras, formatarPrioridade, formatarDataHora, formatarData, formatarPedido } from "@/lib/notificacoesCompras";
 import { Button } from "@/components/ui/button";
@@ -81,15 +83,16 @@ export default function RecebimentoComprasPage() {
     }
   };
 
-  const _recSavedFilters = loadPersistedFilters<{ search: string; filterStatus: string; }>("recebimento_compras_filters_v1");
+  const _recSavedFilters = loadPersistedFilters<{ search: string; filterStatus: string; filterCentroCusto: string; }>("recebimento_compras_filters_v1");
   const [search, setSearch] = useState(_recSavedFilters?.search ?? "");
   const [filterStatus, setFilterStatus] = useState(_recSavedFilters?.filterStatus ?? "Pendentes");
-  usePersistFilters("recebimento_compras_filters_v1", { search, filterStatus });
+  const [filterCentroCusto, setFilterCentroCusto] = useState(_recSavedFilters?.filterCentroCusto ?? "Todos");
+  usePersistFilters("recebimento_compras_filters_v1", { search, filterStatus, filterCentroCusto });
 
   // Carregamento sob demanda: exige ao menos um filtro selecionado.
-  // O status padrão "Pendentes" já restringe a lista; para bloquear o carregamento
-  // total, é preciso digitar na busca ou trocar o status.
-  const temFiltroRec = !!search.trim() || filterStatus !== "Pendentes";
+  // O status padrão "Pendentes" não libera sozinho o carregamento;
+  // é preciso buscar, trocar o status ou escolher um centro de custo.
+  const temFiltroRec = !!search.trim() || filterStatus !== "Pendentes" || filterCentroCusto !== "Todos";
   useEffect(() => {
     setLoadGate("PedidoCompra", temFiltroRec);
     return () => clearLoadGate("PedidoCompra");
@@ -106,6 +109,7 @@ export default function RecebimentoComprasPage() {
     const pedido = pedidos.find(p => p.id === ocIdParam);
     if (pedido) {
       setFilterStatus("Todos");
+      setFilterCentroCusto("Todos");
       setSearch(String(pedido.numero));
       setPageRec(1);
     }
@@ -166,6 +170,10 @@ export default function RecebimentoComprasPage() {
         ? pedidos.filter(p => p.status === "Entregue" && !pedidoTemItensPendentes(p))
         : pedidos.filter(p => p.status !== "Cancelado");
 
+    if (filterCentroCusto !== "Todos") {
+      list = list.filter(pedido => correspondeCentroCustoCompras(pedido, requisicoes, filterCentroCusto));
+    }
+
     if (search) {
       const s = search.toLowerCase();
       list = list.filter(p =>
@@ -177,7 +185,12 @@ export default function RecebimentoComprasPage() {
     }
 
     return list.sort((a, b) => b.numero - a.numero);
-  }, [pedidos, search, filterStatus]);
+  }, [pedidos, requisicoes, search, filterStatus, filterCentroCusto]);
+
+  const centrosCustoUnicos = useMemo(
+    () => opcoesCentroCustoCompras(pedidos, requisicoes),
+    [pedidos, requisicoes]
+  );
 
   const formatCurrency = (v: number | null | undefined) => (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -343,8 +356,14 @@ export default function RecebimentoComprasPage() {
         </Card>
       </div>
 
+      <FiltroCentroCustoDestacado
+        value={filterCentroCusto}
+        onValueChange={value => { setFilterCentroCusto(value); setPageRec(1); }}
+        options={centrosCustoUnicos}
+      />
+
       {/* Filters */}
-      <div className="flex gap-4">
+      <div className="flex flex-wrap gap-4 items-center">
         <div className="relative max-w-sm flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input placeholder="Buscar por nº pedido, fornecedor, RC, local..." value={search} onChange={e => setSearch(e.target.value)} className="pl-9" />

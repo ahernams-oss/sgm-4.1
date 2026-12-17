@@ -35,6 +35,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { cn } from "@/lib/utils";
 import BuscaSelect from "@/components/BuscaSelect";
+import FiltroCentroCustoDestacado from "@/components/compras/FiltroCentroCustoDestacado";
 import { format } from "date-fns";
 import { useColumnOrder } from "@/hooks/useColumnOrder";
 import { SortableHeaderRow, SortableTableHead } from "@/components/SortableTableHead";
@@ -648,6 +649,12 @@ export default function RequisicaoComprasPage() {
         </div>
       </div>
 
+      <FiltroCentroCustoDestacado
+        value={filterCentroCusto}
+        onValueChange={value => { setFilterCentroCusto(value); setPageReq(1); }}
+        options={centrosUnicos.map(([id, nome]) => ({ id, nome }))}
+      />
+
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 xl:grid-cols-6 gap-3 items-end">
         <div className="relative sm:col-span-2 md:col-span-3 lg:col-span-2 xl:col-span-2 min-w-0">
           <Label className="text-xs">Buscar</Label>
@@ -655,16 +662,6 @@ export default function RequisicaoComprasPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input placeholder="Nº, solicitante, item..." value={search} onChange={e => { setSearch(e.target.value); setPageReq(1); }} className="pl-9" />
           </div>
-        </div>
-        <div className="min-w-0">
-          <Label className="text-xs">Centro de Custo</Label>
-          <Select value={filterCentroCusto} onValueChange={v => { setFilterCentroCusto(v); setPageReq(1); }}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Todos">Todos</SelectItem>
-              {centrosUnicos.map(([id, nome]) => <SelectItem key={id} value={id}>{nome}</SelectItem>)}
-            </SelectContent>
-          </Select>
         </div>
         <div className="min-w-0">
           <Label className="text-xs">Status</Label>

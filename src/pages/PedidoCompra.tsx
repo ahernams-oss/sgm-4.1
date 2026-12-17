@@ -35,6 +35,7 @@ import { useColumnOrder } from "@/hooks/useColumnOrder";
 import { SortableHeaderRow, SortableTableHead } from "@/components/SortableTableHead";
 import type { ReactNode } from "react";
 import { usePermissao } from "@/hooks/usePermissao";
+import FiltroCentroCustoDestacado from "@/components/compras/FiltroCentroCustoDestacado";
 
 const statusColors: Record<StatusPedido, string> = {
   Emitido: "bg-blue-100 text-blue-800",
@@ -503,6 +504,12 @@ export default function PedidoCompraPage() {
         <h1 className="text-xl sm:text-2xl font-bold text-foreground">Ordens de Compra</h1>
       </div>
 
+      <FiltroCentroCustoDestacado
+        value={filterCentroCusto}
+        onValueChange={value => { setFilterCentroCusto(value); setPagePed(1); }}
+        options={centrosCustoUnicos.map(centro => ({ id: centro, nome: centro }))}
+      />
+
       <div className="flex flex-wrap gap-3 items-end">
         <div className="relative flex-1 w-full sm:w-auto min-w-0 sm:min-w-[220px] max-w-sm">
           <Label className="text-xs">Buscar</Label>
@@ -510,16 +517,6 @@ export default function PedidoCompraPage() {
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
             <Input placeholder="Nº, fornecedor, comprador..." value={search} onChange={e => { setSearch(e.target.value); setPagePed(1); }} className="pl-9" />
           </div>
-        </div>
-        <div className="w-full sm:w-56">
-          <Label className="text-xs">Centro de Custo</Label>
-          <Select value={filterCentroCusto} onValueChange={v => { setFilterCentroCusto(v); setPagePed(1); }}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Todos">Todos</SelectItem>
-              {centrosCustoUnicos.map(c => <SelectItem key={c} value={c}>{c}</SelectItem>)}
-            </SelectContent>
-          </Select>
         </div>
         <div className="w-full sm:w-44">
           <Label className="text-xs">Status</Label>

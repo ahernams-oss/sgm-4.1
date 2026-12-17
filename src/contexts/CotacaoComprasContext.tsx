@@ -7,12 +7,15 @@ import { useAuth } from "@/contexts/AuthContext";
 import { useRequisicaoCompras } from "@/contexts/RequisicaoComprasContext";
 import { statusRequisicaoDaCotacao } from "@/lib/statusCotacaoRequisicao";
 import { lerSolicitacaoRetorno, observacaoRetorno, STATUS_DESTINO_RETORNO, type SolicitacaoRetorno } from "@/lib/retornoCotacao";
+import { subtotalItensProposta } from "@/lib/itensPropostaCotacao";
 
 export type StatusCotacao = "Em Andamento" | "Aguardando Aprovação" | "Revisão de Confirmação" | "Finalizada" | "Cancelada";
 
 export interface ItemCotacaoFornecedor {
   itemId: string; descricao: string; quantidade: number; unidadeMedida: string;
   precoUnitario: number; prazoEntrega: string; observacao: string;
+  /** Item não fornecido; opcional para preservar propostas antigas. */
+  naoTem?: boolean;
 }
 export interface PropostaFornecedor {
   id: string; fornecedorId: string; fornecedorNome: string;
@@ -117,7 +120,7 @@ export function CotacaoComprasProvider({ children }: { children: ReactNode }) {
   const addProposta = async (cotacaoId: string, proposta: Omit<PropostaFornecedor, "id" | "valorTotal">) => {
     const c = cotacoes.find(c => c.id === cotacaoId);
     if (!c || c.status === "Finalizada" || c.status === "Cancelada") return;
-    const valorTotal = proposta.itens.reduce((sum, i) => sum + i.precoUnitario * i.quantidade, 0)
+    const valorTotal = subtotalItensProposta(proposta.itens)
       + (Number(proposta.valorFrete) || 0) + (Number(proposta.valorOperacao) || 0) + (Number(proposta.valorSeguro) || 0);
     const updated = { ...c, propostas: [...c.propostas, { ...proposta, id: crypto.randomUUID(), valorTotal }] };
     await saveAndReload(cotacaoId, updated);
@@ -126,7 +129,7 @@ export function CotacaoComprasProvider({ children }: { children: ReactNode }) {
   const updateProposta = async (cotacaoId: string, propostaId: string, proposta: Omit<PropostaFornecedor, "id" | "valorTotal">) => {
     const c = cotacoes.find(c => c.id === cotacaoId);
     if (!c || c.status === "Finalizada" || c.status === "Cancelada") return;
-    const valorTotal = proposta.itens.reduce((sum, i) => sum + i.precoUnitario * i.quantidade, 0)
+    const valorTotal = subtotalItensProposta(proposta.itens)
       + (Number(proposta.valorFrete) || 0) + (Number(proposta.valorOperacao) || 0) + (Number(proposta.valorSeguro) || 0);
     const updated = { ...c, propostas: c.propostas.map(p => p.id === propostaId ? { ...proposta, id: propostaId, valorTotal } : p) };
     await saveAndReload(cotacaoId, updated);

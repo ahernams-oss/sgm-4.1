@@ -54,6 +54,7 @@ import { ArrowRightLeft, Undo2 } from "lucide-react";
 import RetornoAprovacaoDialog from "@/components/compras/RetornoAprovacaoDialog";
 import { acaoRetornoCotacao, PERMISSAO_RETORNO_APROVACAO } from "@/lib/retornoCotacao";
 import { useQuery } from "@tanstack/react-query";
+import { propostaTemItemIndisponivel, subtotalItensProposta, validarItensProposta } from "@/lib/itensPropostaCotacao";
 
 interface GrupoEmissao {
   fornecedorId: string;
@@ -510,7 +511,7 @@ export default function CotacaoComprasPage() {
     if (!cot) return;
     const req = requisicoes.find(r => r.id === cot.requisicaoId);
     if (!req) return;
-    setPropItens(req.itens.map(i => ({ itemId: i.id, descricao: i.descricao, quantidade: i.quantidade, unidadeMedida: i.unidadeMedida, precoUnitario: 0, prazoEntrega: "", observacao: "" })));
+    setPropItens(req.itens.map(i => ({ itemId: i.id, descricao: i.descricao, quantidade: i.quantidade, unidadeMedida: i.unidadeMedida, precoUnitario: 0, prazoEntrega: "", observacao: "", naoTem: false })));
     setPropFornecedorId(""); setPropCondicao(""); setPropPrazo(""); setPropValidade(""); setPropObs("");
     setPropFrete(""); setPropOperacao("");
     setEditingPropostaId(null);
@@ -535,7 +536,8 @@ export default function CotacaoComprasPage() {
 
   const handleAddProposta = () => {
     if (!propFornecedorId) { toast({ title: "Selecione um fornecedor", variant: "destructive" }); return; }
-    if (propItens.some(i => i.precoUnitario <= 0)) { toast({ title: "Preencha todos os preços unitários", variant: "destructive" }); return; }
+    const erroItens = validarItensProposta(propItens);
+    if (erroItens) { toast({ title: "Revise os itens da proposta", description: erroItens, variant: "destructive" }); return; }
     const forn = todosFornecedores.find(f => f.id === propFornecedorId);
     const propostaData = {
       fornecedorId: propFornecedorId,
@@ -616,8 +618,20 @@ export default function CotacaoComprasPage() {
     let plano: PlanoEmissao;
 
     if (finModoItemizado) {
-      const allAssigned = req.itens.every(i => finItensVencedores[i.id]);
-      if (!allAssigned) { toast({ title: "Selecione um fornecedor para cada item", variant: "destructive" }); return; }
+      const itemSemFornecedor = req.itens.find(item => {
+        const fornId = finItensVencedores[item.id];
+        const proposta = cot.propostas.find(p => p.fornecedorId === fornId);
+        const itemProposta = proposta?.itens.find(i => i.itemId === item.id);
+        return !itemProposta || itemProposta.naoTem === true || itemProposta.precoUnitario <= 0;
+      });
+      if (itemSemFornecedor) {
+        toast({
+          title: "Selecione um fornecedor disponível para cada item",
+          description: `Não há fornecedor válido selecionado para “${itemSemFornecedor.descricao}”.`,
+          variant: "destructive",
+        });
+        return;
+      }
 
       const itensVencedores: ItemVencedor[] = req.itens.map(i => {
         const fornId = finItensVencedores[i.id];
@@ -655,6 +669,14 @@ export default function CotacaoComprasPage() {
       if (!finVencedorId) { toast({ title: "Selecione o fornecedor vencedor", variant: "destructive" }); return; }
       const prop = cot.propostas.find(p => p.fornecedorId === finVencedorId);
       if (!prop) return;
+      if (propostaTemItemIndisponivel(prop.itens)) {
+        toast({
+          title: "Esta proposta não inclui todos os itens",
+          description: "Ative “Aprovar por item” e escolha outro fornecedor para os itens marcados como “Não tem”.",
+          variant: "destructive",
+        });
+        return;
+      }
       plano = {
         cotacaoId: cot.id,
         requisicaoId: cot.requisicaoId,
@@ -1533,9 +1555,10 @@ export default function CotacaoComprasPage() {
               descricao: i.descricao,
               quantidade: i.quantidade,
               unidadeMedida: i.unidadeMedida,
-              precoUnitario: i.precoUnitario,
+              precoUnitario: i.naoTem === true ? 0 : i.precoUnitario,
               prazoEntrega: "",
               observacao: "",
+              naoTem: i.naoTem === true,
             })),
           });
 
@@ -2020,6 +2043,7 @@ export default function CotacaoComprasPage() {
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead className="w-24 text-center">Não tem</TableHead>
                       <TableHead>Descrição</TableHead>
                       <TableHead className="w-20">Qtd</TableHead>
                       <TableHead className="w-32">Estoque</TableHead>
@@ -2030,7 +2054,19 @@ export default function CotacaoComprasPage() {
                   </TableHeader>
                   <TableBody>
                     {propItens.map((item, idx) => (
-                      <TableRow key={item.itemId}>
+                      <TableRow key={item.itemId} className={item.naoTem ? "bg-muted/30" : ""}>
+                        <TableCell className="text-center">
+                          <Checkbox
+                            checked={item.naoTem === true}
+                            onCheckedChange={(checked) => {
+                              const naoTem = checked === true;
+                              setPropItens(prev => prev.map((it, i) => i === idx
+                                ? { ...it, naoTem, precoUnitario: naoTem ? 0 : it.precoUnitario }
+                                : it));
+                            }}
+                            aria-label={`Não tem ${item.descricao}`}
+                          />
+                        </TableCell>
                         <TableCell className="text-sm">{item.descricao}</TableCell>
                         <TableCell>
                           {podeAlterarQtd ? (
@@ -2060,25 +2096,29 @@ export default function CotacaoComprasPage() {
                         </TableCell>
                         <TableCell>{item.unidadeMedida}</TableCell>
                         <TableCell>
-                          <Input type="number" min="0" step="0.01" value={item.precoUnitario || ""} onChange={e => {
-                            const val = Number(e.target.value);
-                            setPropItens(prev => prev.map((it, i) => i === idx ? { ...it, precoUnitario: val } : it));
-                          }} className="h-8" />
+                          {item.naoTem ? (
+                            <span className="text-xs italic text-muted-foreground">Item não fornecido</span>
+                          ) : (
+                            <Input type="number" min="0" step="0.01" value={item.precoUnitario || ""} onChange={e => {
+                              const val = Number(e.target.value);
+                              setPropItens(prev => prev.map((it, i) => i === idx ? { ...it, precoUnitario: val } : it));
+                            }} className="h-8" aria-label={`Preço unitário de ${item.descricao}`} />
+                          )}
                         </TableCell>
-                        <TableCell className="font-medium">{formatCurrency(item.precoUnitario * item.quantidade)}</TableCell>
+                        <TableCell className="font-medium">{item.naoTem ? "—" : formatCurrency(item.precoUnitario * item.quantidade)}</TableCell>
                       </TableRow>
                     ))}
                   </TableBody>
                 </Table>
                 <div className="text-right mt-2 space-y-1">
                   <div className="text-sm text-muted-foreground">
-                    Subtotal itens: {formatCurrency(propItens.reduce((s, i) => s + i.precoUnitario * i.quantidade, 0))}
+                    Subtotal itens: {formatCurrency(subtotalItensProposta(propItens))}
                   </div>
                   <div className="text-sm text-muted-foreground">
                     Frete: {formatCurrency(Number(propFrete) || 0)} • Operação: {formatCurrency(Number(propOperacao) || 0)} • Seguro: {formatCurrency(Number(propSeguro) || 0)}
                   </div>
                   <div className="font-bold text-lg">
-                    Total: {formatCurrency(propItens.reduce((s, i) => s + i.precoUnitario * i.quantidade, 0) + (Number(propFrete) || 0) + (Number(propOperacao) || 0) + (Number(propSeguro) || 0))}
+                    Total: {formatCurrency(subtotalItensProposta(propItens) + (Number(propFrete) || 0) + (Number(propOperacao) || 0) + (Number(propSeguro) || 0))}
                   </div>
                 </div>
               </CardContent>
@@ -2166,9 +2206,14 @@ export default function CotacaoComprasPage() {
                 <Select value={finVencedorId} onValueChange={setFinVencedorId}>
                   <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
                   <SelectContent>
-                    {cotacoes.find(c => c.id === aprovarCotacaoId)?.propostas.map(p => (
-                      <SelectItem key={p.fornecedorId} value={p.fornecedorId}>{p.fornecedorNome} — {formatCurrency(p.valorTotal)}</SelectItem>
-                    ))}
+                    {cotacoes.find(c => c.id === aprovarCotacaoId)?.propostas.map(p => {
+                      const parcial = propostaTemItemIndisponivel(p.itens);
+                      return (
+                        <SelectItem key={p.fornecedorId} value={p.fornecedorId} disabled={parcial}>
+                          {p.fornecedorNome} — {formatCurrency(p.valorTotal)}{parcial ? " — proposta parcial; aprove por item" : ""}
+                        </SelectItem>
+                      );
+                    })}
                   </SelectContent>
                 </Select>
               </div>
@@ -2192,14 +2237,24 @@ export default function CotacaoComprasPage() {
               };
 
               const handleToggleTodos = (fornId: string) => {
-                const allSelected = req.itens.every(item => finItensVencedores[item.id] === fornId);
-                if (allSelected) {
-                  setFinItensVencedores({});
-                } else {
-                  const next: Record<string, string> = {};
-                  req.itens.forEach(item => { next[item.id] = fornId; });
-                  setFinItensVencedores(next);
-                }
+                const proposta = propostas.find(p => p.fornecedorId === fornId);
+                const itensDisponiveis = req.itens.filter(item => {
+                  const itemProposta = proposta?.itens.find(i => i.itemId === item.id);
+                  return itemProposta && itemProposta.naoTem !== true && itemProposta.precoUnitario > 0;
+                });
+                const allSelected = itensDisponiveis.length > 0
+                  && itensDisponiveis.every(item => finItensVencedores[item.id] === fornId);
+                setFinItensVencedores(prev => {
+                  const next = { ...prev };
+                  req.itens.forEach(item => {
+                    if (allSelected) {
+                      if (next[item.id] === fornId) delete next[item.id];
+                    } else if (itensDisponiveis.some(disponivel => disponivel.id === item.id)) {
+                      next[item.id] = fornId;
+                    }
+                  });
+                  return next;
+                });
               };
 
               const handleSelecionarMelhorPreco = () => {
@@ -2232,7 +2287,13 @@ export default function CotacaoComprasPage() {
                         <TableHead className="w-16">Un.</TableHead>
                         <TableHead className="w-20">Qtd.</TableHead>
                         {propostas.map(p => {
-                          const allSelected = req.itens.every(item => finItensVencedores[item.id] === p.fornecedorId);
+                          const itensDisponiveis = req.itens.filter(item => {
+                            const itemProposta = p.itens.find(i => i.itemId === item.id);
+                            return itemProposta && itemProposta.naoTem !== true && itemProposta.precoUnitario > 0;
+                          });
+                          const allSelected = itensDisponiveis.length > 0
+                            && itensDisponiveis.every(item => finItensVencedores[item.id] === p.fornecedorId);
+                          const parcial = propostaTemItemIndisponivel(p.itens);
                           return (
                             <TableHead key={p.fornecedorId} className="min-w-[180px] text-center">
                               <div className="flex flex-col items-center gap-1">
@@ -2244,7 +2305,7 @@ export default function CotacaoComprasPage() {
                                     onChange={() => handleToggleTodos(p.fornecedorId)}
                                     className="rounded border-input"
                                   />
-                                  Todos
+                                  {parcial ? "Disponíveis" : "Todos"}
                                 </label>
                               </div>
                             </TableHead>
@@ -2285,7 +2346,7 @@ export default function CotacaoComprasPage() {
                                       </span>
                                     </label>
                                   ) : (
-                                    <span className="text-xs text-muted-foreground">-</span>
+                                    <span className="text-xs text-muted-foreground">{pi?.naoTem ? "Não tem" : "-"}</span>
                                   )}
                                 </TableCell>
                               );

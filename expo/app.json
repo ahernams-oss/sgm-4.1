@@ -1,0 +1,33 @@
+{
+  "expo": {
+    "name": "SGM 4.1",
+    "slug": "p6229f4aca4cc4d958aa2a54dba50377d",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "scheme": "p6229f4aca4cc4d958aa2a54dba50377d",
+    "platforms": ["ios", "android", "web"],
+    "ios": {
+      "supportsTablet": false,
+      "requireFullScreen": true,
+      "bundleIdentifier": "app.sgm41.pzd79b"
+    },
+    "web": {
+      "bundler": "metro",
+      "output": "single"
+    },
+    "plugins": [
+      "./plugins/lovable-android-min-sdk",
+      "expo-router",
+      "expo-asset",
+      "expo-status-bar",
+      "expo-web-browser",
+      "expo-image",
+      "expo-font"
+    ],
+    "android": {
+      "package": "app.sgm41.pzd79b"
+    }
+  }
+}

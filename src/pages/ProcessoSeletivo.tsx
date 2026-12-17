@@ -7,7 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatNumeroPS } from "./ProcessosSeletivos";
 import { enviarWhatsApp } from "@/lib/whatsapp";
 import { mensagemAgendamentoEntrevistador } from "@/lib/agendamentoEntrevistador";
-import { naFila, situacaoEnvio, type ItemFila, type LinhaFila } from "@/lib/filaWhatsapp";
+import { naFila, situacaoEnvio, type ItemFila, type LinhaFila, type ResultadoDrenagem } from "@/lib/filaWhatsapp";
 import { enfileirarWhatsApp, iniciarEnvioDaFila, lerFilaWhatsApp } from "@/lib/filaWhatsappEnvio";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { TELEFONE_NOVO_CANDIDATO, telefoneNovoCandidato } from "@/lib/telefoneNovoCandidato";
@@ -210,7 +210,8 @@ const ProcessoSeletivoPage = () => {
   const processoFila = requisicaoId ? getProcessoByRequisicao(requisicaoId) : undefined;
   const processoFilaId = processoFila?.id;
   const chaveFila = ["whatsapp-fila", processoFilaId];
-  const { data: fila = [] } = useQuery<LinhaFila[]>({
+  const [resultadoFila, setResultadoFila] = useState<ResultadoDrenagem | null>(null);
+  const { data: fila = [], error: erroLeituraFila, dataUpdatedAt: filaAtualizadaEm } = useQuery<LinhaFila[]>({
     queryKey: chaveFila,
     queryFn: () => lerFilaWhatsApp(`${processoFilaId}:`),
     enabled: !!processoFilaId,
@@ -219,11 +220,18 @@ const ProcessoSeletivoPage = () => {
   const atualizarFila = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: ["whatsapp-fila"] });
   }, [queryClient]);
+  const retomarFila = useCallback(() => {
+    setResultadoFila(null);
+    void iniciarEnvioDaFila(atualizarFila).then(setResultadoFila);
+  }, [atualizarFila]);
   const haNaFila = naFila(fila);
   // Mensagens que ficaram na fila (tela fechada antes do envio) saem quando o processo é aberto.
   useEffect(() => {
-    if (haNaFila) iniciarEnvioDaFila(atualizarFila);
-  }, [haNaFila, atualizarFila]);
+    if (naFila(fila) && !(resultadoFila?.tipo === "interrompida" && resultadoFila.autorizacao)) retomarFila();
+    // A leitura periódica retoma após falhas temporárias, mesmo se ainda houver pendentes.
+    // Uma perda de autorização exige nova entrada ou retomada explícita, nunca um loop.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [filaAtualizadaEm, retomarFila]);
   const filaPorId = (id?: string) => (id ? fila.find((l) => l.id === id) : undefined);
   // Confirma no cadastro do candidato o que a fila registrou (relatórios e ficha leem de lá).
   const confirmadosRef = useRef<Set<string>>(new Set());
@@ -680,7 +688,7 @@ const ProcessoSeletivoPage = () => {
       if (doEntrevistador?.success) toast.success(`Entrevistador na fila — previsão de envio: ${hora(doEntrevistador.previstoPara)}.`);
       else toast.error(`Entrevistador não avisado: ${entrevistadorErro}`);
 
-      if (novas.length > 0) iniciarEnvioDaFila(atualizarFila);
+      if (novas.length > 0) retomarFila();
     } finally {
       setEnviandoAgenda(null);
     }
@@ -1089,6 +1097,17 @@ const ProcessoSeletivoPage = () => {
             <p className="text-sm text-muted-foreground mb-4">
               Entrevistador: <strong>{getEntrevistador()?.nome || "não definido no cadastro do cargo"}</strong>. Ao salvar, as mensagens do candidato e do entrevistador entram na fila do WhatsApp com a previsão de envio, e a tela é liberada na hora. A confirmação aparece aqui quando cada mensagem sair.
             </p>
+            {(resultadoFila?.tipo === "interrompida" || erroLeituraFila) && (
+              <p role="alert" className="text-sm text-destructive mb-3">
+                {resultadoFila?.tipo === "interrompida" ? resultadoFila.erro : "Não foi possível consultar a confirmação dos envios. Confira sua sessão e retome a fila; não é necessário reagendar."}
+              </p>
+            )}
+            {(haNaFila || resultadoFila?.tipo === "interrompida" || erroLeituraFila) && (
+              <div className="flex flex-wrap items-center gap-2 mb-4">
+                <Button variant="outline" onClick={retomarFila} disabled={!podeAvaliar}>Retomar envios pendentes</Button>
+                <span className="text-xs text-muted-foreground">Mantenha este processo aberto. A retomada não altera o agendamento nem repete mensagens já confirmadas.</span>
+              </div>
+            )}
             {processo.candidatos.filter((c) => c.etapaAtual === "entrevista_tecnica").length === 0 ? (
               <p className="text-sm text-muted-foreground">Nenhum candidato aguardando entrevista técnica.</p>
             ) : (

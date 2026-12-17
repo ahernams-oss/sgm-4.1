@@ -1,16 +1,23 @@
 import { supabase } from "@/integrations/supabase/client";
-import { drenarFila, enfileirar, type InvocarFila, type ItemFila, type LinhaFila, type ResultadoFila } from "@/lib/filaWhatsapp";
+import { drenarFila, enfileirar, type InvocarFila, type ItemFila, type LinhaFila, type ResultadoFila, type ResultadoDrenagem } from "@/lib/filaWhatsapp";
 
 const invocar: InvocarFila = corpo => supabase.functions.invoke("fila-whatsapp", { body: corpo });
 
 export const enfileirarWhatsApp = (itens: ItemFila[]): Promise<ResultadoFila[]> => enfileirar(itens, invocar);
 
-let emAndamento: Promise<void> | null = null;
+let emAndamento: Promise<ResultadoDrenagem> | null = null;
+const observadores = new Set<() => void>();
 
 /** Um único envio da fila por aba; chamadas repetidas reaproveitam o que já está rodando. */
-export function iniciarEnvioDaFila(aoMudar: () => void): void {
-  if (emAndamento) return;
-  emAndamento = drenarFila(invocar, aoMudar).finally(() => { emAndamento = null; aoMudar(); });
+export function iniciarEnvioDaFila(aoMudar: () => void): Promise<ResultadoDrenagem> {
+  observadores.add(aoMudar);
+  if (!emAndamento) {
+    emAndamento = drenarFila(invocar, () => observadores.forEach(fn => fn())).finally(() => {
+      emAndamento = null;
+      observadores.clear();
+    });
+  }
+  return emAndamento;
 }
 
 /** Situação das mensagens de uma referência (sem telefone nem texto, que a tela não lê). */

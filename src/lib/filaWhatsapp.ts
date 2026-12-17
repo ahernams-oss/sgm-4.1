@@ -7,7 +7,17 @@ export interface LinhaFila {
   status: "pendente" | "enviando" | "enviado" | "falhou" | "cancelado";
   previsto_para: string; enviado_em: string | null; erro: string | null; created_at?: string;
 }
-export type InvocarFila = (corpo: Record<string, unknown>) => Promise<{ data: any; error: { message: string } | null }>;
+export type InvocarFila = (corpo: Record<string, unknown>) => Promise<{ data: any; error: { message: string; status?: number } | null }>;
+export type ResultadoDrenagem =
+  | { tipo: "concluida" }
+  | { tipo: "interrompida"; erro: string; autorizacao: boolean };
+
+function interrupcaoFila(erro: string, status?: number): ResultadoDrenagem {
+  const autorizacao = status === 401 || status === 403;
+  return { tipo: "interrompida", autorizacao, erro: autorizacao
+    ? "O envio parou porque sua sessão perdeu a autorização. Saia e entre novamente no SGM, depois abra este processo para retomar as mensagens pendentes."
+    : `O envio da fila foi interrompido: ${erro}. As mensagens pendentes continuam guardadas e serão retomadas nesta tela.` };
+}
 
 const FALHA_FILA = "Não foi possível colocar a mensagem na fila.";
 
@@ -36,21 +46,23 @@ export async function drenarFila(
   aoMudar: () => void = () => {},
   dormir: (ms: number) => Promise<void> = ms => new Promise(r => setTimeout(r, ms)),
   maxEtapas = 400,
-): Promise<void> {
+): Promise<ResultadoDrenagem> {
   for (let i = 0; i < maxEtapas; i++) {
     let data: any;
     try {
       const r = await invocar({ acao: "processar" });
-      if (r.error) return;
+      if (r.error) return interrupcaoFila(r.error.message, r.error.status);
       data = r.data;
-    } catch {
-      return;
+    } catch (erro) {
+      return interrupcaoFila(erro instanceof Error ? erro.message : "Sem conexão com o serviço");
     }
-    if (!data?.success || data.vazia) return;
+    if (!data?.success) return interrupcaoFila(data?.error || "O serviço não confirmou o processamento");
+    if (data.vazia) return { tipo: "concluida" };
     aoMudar();
     const espera = Number(data.esperaMs) || 0;
     if (espera > 0) await dormir(Math.min(ESPERA_MAXIMA_MS, Math.max(1000, espera) + 500));
   }
+  return interrupcaoFila("O processamento atingiu o limite desta rodada");
 }
 
 export type SituacaoEnvio =

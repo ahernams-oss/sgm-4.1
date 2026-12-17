@@ -37,6 +37,27 @@ describe("fila de WhatsApp", () => {
     await drenarFila(invocar, vi.fn(), vi.fn());
     expect(invocar).toHaveBeenCalledTimes(1);
   });
+  it("informa a perda de autorização sem confirmar ou repetir o envio", async () => {
+    const invocar = vi.fn().mockResolvedValue({ data: { error: "Não autorizado" }, error: { message: "Não autorizado", status: 401 } });
+    const aoMudar = vi.fn();
+    expect(await drenarFila(invocar, aoMudar, vi.fn())).toEqual({
+      tipo: "interrompida", autorizacao: true,
+      erro: expect.stringContaining("Saia e entre novamente"),
+    });
+    expect(aoMudar).not.toHaveBeenCalled();
+    expect(invocar).toHaveBeenCalledTimes(1);
+  });
+  it("retoma apenas o processamento após falha temporária, sem criar novas mensagens", async () => {
+    const invocar = vi.fn()
+      .mockResolvedValueOnce({ data: null, error: { message: "Sem conexão" } })
+      .mockResolvedValueOnce({ data: { success: true, processado: { id: "entrevistador", enviado: true } }, error: null })
+      .mockResolvedValueOnce({ data: { success: true, vazia: true }, error: null });
+    expect((await drenarFila(invocar)).tipo).toBe("interrompida");
+    expect(await drenarFila(invocar)).toEqual({ tipo: "concluida" });
+    expect(invocar.mock.calls.map(c => c[0])).toEqual([
+      { acao: "processar" }, { acao: "processar" }, { acao: "processar" },
+    ]);
+  });
   it("mostra previsão enquanto aguarda e só confirma com o envio registrado", () => {
     expect(situacaoEnvio(linha({}))).toEqual({ tipo: "fila", previsao: "2026-12-16T23:58:00Z" });
     expect(situacaoEnvio(linha({ status: "enviando" }), "2026-12-01T10:00:00Z").tipo).toBe("fila");

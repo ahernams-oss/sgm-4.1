@@ -54,3 +54,5 @@
 - Client scope uses restrictive RLS and cache-filtering hooks; full catalogue is for access administration only.
 - PLM SMART reuses the plan context.
 
+
+- Phone app lives in `expo/` on the SGM's own Supabase (same users, permissions, data); no separate backend, so web and phone agree.

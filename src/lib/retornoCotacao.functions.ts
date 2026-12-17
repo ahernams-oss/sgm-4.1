@@ -1,7 +1,7 @@
 import { createMiddleware, createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { PERMISSAO_RETORNO_APROVACAO, STATUS_DESTINO_RETORNO, STATUS_ORIGEM_RETORNO } from "./retornoCotacao";
+import { STATUS_DESTINO_RETORNO, STATUS_ORIGEM_RETORNO } from "./retornoCotacao";
 
 const sessaoRetorno = createMiddleware({ type: "function" }).client(async ({ next }) => {
   const { supabase } = await import("@/integrations/supabase/client");
@@ -20,14 +20,12 @@ export const retornarCotacaoParaAprovacao = createServerFn({ method: "POST" })
     motivo: z.string().trim().min(5).max(1000),
   }).parse(input))
   .handler(async ({ data, context }): Promise<ResultadoRetorno> => {
-    const { getRequest } = await import("@tanstack/react-start/server");
-    const { exigirAcesso, pode } = await import("@/lib/edge/permissao");
-    const acesso = await exigirAcesso(getRequest(), c => c.tipo === "usuario" && pode(c, PERMISSAO_RETORNO_APROVACAO));
-    if (!acesso.ok || acesso.chamador.tipo !== "usuario") {
-      return { ok: false, erro: "Seu perfil não possui permissão para retornar a cotação. Solicite o retorno a um usuário autorizado." };
-    }
+    // Mesma regra do banco (cargo de acesso total ou perfil), conferida com a sessão do próprio usuário.
+    const { conferirAcessoRetorno } = await import("./retornoCotacaoAcesso.server");
+    const acesso = await conferirAcessoRetorno({ rpc: (fn, args) => context.supabase.rpc(fn, args as never) });
+    if (!acesso.ok) return { ok: false, erro: acesso.erro };
     const { senhaUsuarioConfere } = await import("./senhaUsuario.server");
-    if (!(await senhaUsuarioConfere(acesso.chamador.usuario.id, data.senha))) {
+    if (!(await senhaUsuarioConfere(acesso.usuarioId, data.senha))) {
       return { ok: false, erro: "Senha incorreta. A cotação não foi alterada." };
     }
 

@@ -1,5 +1,18 @@
 type DocumentoPortal = { nome?: string; anexo?: { base64?: string } };
 
+/** Identifica o processo salvo, sem confundir seu número com o da RP. */
+export function mensagemDocumentosPortal(
+  evento: string, candidato: string,
+  processo: { numero?: number | null; data_criacao?: string | null },
+  data?: string,
+): string {
+  const ano = processo.data_criacao?.split("/")[2];
+  const numero = processo.numero == null ? "Não informado" :
+    `${String(processo.numero).padStart(2, "0")}${ano ? `-${ano}` : ""}`;
+  return `*Processo Seletivo — ${evento}*\nProcesso seletivo Nº: ${numero}\nCandidato: ${candidato || "-"}` +
+    (data ? `\nData: ${data}` : "");
+}
+
 /** Only additions/replacements of real attachments count as partial sends. */
 export function documentosEnviadosPortal(antes: DocumentoPortal[], depois: DocumentoPortal[]): string[] {
   return depois.filter((doc) => doc.anexo?.base64 &&

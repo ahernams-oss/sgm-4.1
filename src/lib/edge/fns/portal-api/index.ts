@@ -8,6 +8,7 @@ import { create, verify, getNumericDate } from "@/lib/edge/djwt";
 import { exigirAcesso, pode, podeModulo } from "@/lib/edge/permissao";
 import { MSG_SENHA_VAZADA, senhaVazada } from "../_shared/senha-vazada.ts";
 import { arquivoEmBase64 } from "../_shared/arquivo-base64.ts";
+import { mensagemDocumentosPortal } from "@/lib/documentosPortal";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -65,14 +66,14 @@ const PORTAL_TESTE_CANDIDATO = false;
 
 /** Locate the candidate JSON entry across all processos_seletivos. */
 async function findCandidato(cpf: string, dataNasc?: string | null) {
-  const { data } = await sb.from("processos_seletivos").select("id, requisicao_id, candidatos");
+  const { data } = await sb.from("processos_seletivos").select("id, numero, data_criacao, requisicao_id, candidatos");
   if (!data) return null;
   for (const ps of data) {
     const list: any[] = Array.isArray(ps.candidatos) ? ps.candidatos : [];
     const idx = list.findIndex((c: any) => normCpf(c?.cpf) === cpf);
     if (idx >= 0) {
       if (dataNasc && list[idx]?.dataNascimento && list[idx].dataNascimento !== dataNasc) continue;
-      return { processo_seletivo_id: ps.id, requisicao_id: ps.requisicao_id, candidato: list[idx], candidato_ref: list[idx]?.id || String(idx) };
+      return { processo_seletivo_id: ps.id, numero: ps.numero, data_criacao: ps.data_criacao, requisicao_id: ps.requisicao_id, candidato: list[idx], candidato_ref: list[idx]?.id || String(idx) };
     }
   }
   return null;
@@ -84,7 +85,8 @@ async function notificarPortalRecrutamento(cpf: string, evento: string) {
     if (!candidato?.requisicao_id) return ["Candidato sem requisição vinculada para avisar o WhatsApp Seleção."];
     const { notificarRpServidor } = await import("@/lib/notificacaoRP.server");
     const resultado = await notificarRpServidor(sb, candidato.requisicao_id,
-      `*Processo Seletivo — ${evento}*\nCandidato: ${candidato.candidato.nome || "-"}\nData: ${new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })}`);
+      mensagemDocumentosPortal(evento, candidato.candidato.nome, candidato,
+        new Date().toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" })));
     if (!resultado.success) console.warn("Avisos do portal RH não confirmados:", resultado.avisos);
     return resultado.avisos;
   } catch {

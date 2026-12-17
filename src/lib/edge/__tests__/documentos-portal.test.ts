@@ -9,7 +9,7 @@ vi.mock("@supabase/supabase-js", () => ({ createClient: () => ({
   from: (tabela: string) => {
     const resultado = () => {
       if (tabela === "portal_credenciais") return { data: { id: "cred-teste", cpf: "12345678901", ativo: true, tipo_acesso: "candidato", processo_seletivo_id: "ps-teste" }, error: null };
-      if (tabela === "processos_seletivos") return { data: [{ id: "ps-teste", requisicao_id: "rp-teste", candidatos: [{ id: "cand-teste", cpf: "12345678901", nome: "Candidato teste" }] }], error: null };
+      if (tabela === "processos_seletivos") return { data: [{ id: "ps-teste", numero: 40, data_criacao: "16/12/2026", requisicao_id: "rp-teste", candidatos: [{ id: "cand-teste", cpf: "12345678901", nome: "Candidato teste" }] }], error: null };
       return { data: null, error: null, count: estado.quantidade };
     };
     const cadeia = {
@@ -46,10 +46,12 @@ describe("envio real do handler do portal com serviços isolados", () => {
     expect(resposta.status).toBe(200);
     expect(estado.ordem).toEqual(["arquivo", "portal_documentos_candidato", "aviso"]);
     expect(estado.notificar).toHaveBeenCalledWith(expect.anything(), "rp-teste", expect.stringContaining("Envio parcial de documentos"));
+    expect(estado.notificar).toHaveBeenCalledWith(expect.anything(), "rp-teste", expect.stringContaining("Processo seletivo Nº: 40-2026\nCandidato: Candidato teste"));
   });
   it("avisa a conclusão separadamente", async () => {
     expect((await chamar({ action: "cand-doc-concluir" })).status).toBe(200);
     expect(estado.notificar).toHaveBeenCalledWith(expect.anything(), "rp-teste", expect.stringContaining("Envio de documentos concluído pelo candidato"));
+    expect(estado.notificar).toHaveBeenCalledWith(expect.anything(), "rp-teste", expect.stringContaining("Processo seletivo Nº: 40-2026"));
   });
   it("não anuncia conclusão sem documentos", async () => {
     estado.quantidade = 0;

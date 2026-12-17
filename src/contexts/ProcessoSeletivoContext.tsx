@@ -13,15 +13,30 @@ async function notificarEtapaCandidato(requisicaoId: string, candidatoNome: stri
   try {
     const { data: req } = await (supabase as any)
       .from("requisicoes")
-      .select("numero,cargo_nome,solicitante")
+      .select("numero,cargo_nome,cargo_id,solicitante")
       .eq("id", requisicaoId)
       .maybeSingle();
     if (!req) return;
+    const agendamento = evento === "Agendamento atualizado";
+    let entrevistadorNome = "Não definido no cadastro do cargo";
+    if (agendamento) {
+      let consulta = (supabase as any).from("cargos")
+        .select("entrevistador_nome,entrevistador_funcionario_id");
+      consulta = req.cargo_id ? consulta.eq("id", req.cargo_id) : consulta.eq("nome", req.cargo_nome || "");
+      const { data: cargo } = await consulta.maybeSingle();
+      if (cargo?.entrevistador_nome?.trim()) entrevistadorNome = cargo.entrevistador_nome.trim();
+      if (cargo?.entrevistador_funcionario_id) {
+        const { data: funcionario } = await (supabase as any).from("funcionarios")
+          .select("nome").eq("id", cargo.entrevistador_funcionario_id).maybeSingle();
+        if (funcionario?.nome?.trim()) entrevistadorNome = funcionario.nome.trim();
+      }
+    }
     const msg =
-      `*Processo Seletivo - ${evento}*\n\n` +
+      `*Processo Seletivo - ${agendamento ? "Agendamento Entrevista Técnica" : evento}*\n\n` +
       `RP Nº: ${req.numero}\n` +
       `Cargo: ${req.cargo_nome || "-"}\n` +
       `Candidato: ${candidatoNome}\n` +
+      (agendamento ? `Entrevistador: ${entrevistadorNome}\n` : "") +
       (detalhes ? `${detalhes}\n` : "") +
       `Data: ${new Date().toLocaleString("pt-BR")}`;
     await enviarNotificacaoRP({ mensagem: msg, requisicaoId });

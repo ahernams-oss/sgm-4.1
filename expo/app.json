@@ -32,7 +32,8 @@
       "expo-secure-store"
     ],
     "android": {
-      "package": "app.sgm41.pzd79b"
+      "package": "app.sgm41.pzd79b",
+      "versionCode": 2
     }
   }
 }

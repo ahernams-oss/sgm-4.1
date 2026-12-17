@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import GradeRequerFiltro from "@/components/GradeRequerFiltro";
+import { periodoContasPagar, venceNoPeriodo } from "@/lib/periodoContasPagar";
 import { ensureLoadGate, setLoadGate, clearLoadGate } from "@/lib/providerGate";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -179,11 +179,12 @@ export default function ContasPagar() {
     fPlanoConta !== "todos" || fCentroCusto !== "todos" || fContaBanc !== "todos" ||
     fDataIni || fDataFim || fValorMin || fValorMax;
 
-  // Carregamento sob demanda: exige ao menos um filtro selecionado.
+  // Contas a Pagar carrega sem exigir filtro; sem data informada vale o mês atual.
   useEffect(() => {
-    setLoadGate("Financeiro", !!hasFiltros);
+    setLoadGate("Financeiro", true);
     return () => clearLoadGate("Financeiro");
-  }, [hasFiltros]);
+  }, []);
+  const periodo = useMemo(() => periodoContasPagar(fDataIni, fDataFim), [fDataIni, fDataFim]);
 
   const handleUploadAnexo = async (file: File) => {
     if (file.size > 10 * 1024 * 1024) { toast.error("Arquivo deve ter até 10MB."); return; }
@@ -289,13 +290,12 @@ export default function ContasPagar() {
       if (fCentroCusto !== "todos" && c.centro_custo_id !== fCentroCusto &&
           !rateiosPagar.some(r => r.conta_pagar_id === c.id && r.centro_custo_id === fCentroCusto)) return false;
       if (fContaBanc !== "todos" && c.conta_bancaria_id !== fContaBanc) return false;
-      if (fDataIni && c.data_vencimento < fDataIni) return false;
-      if (fDataFim && c.data_vencimento > fDataFim) return false;
+      if (!venceNoPeriodo(c.data_vencimento, periodo)) return false;
       if (vmin !== null && Number(c.valor_total) < vmin) return false;
       if (vmax !== null && Number(c.valor_total) > vmax) return false;
       return true;
     }).sort((a, b) => a.data_vencimento.localeCompare(b.data_vencimento));
-  }, [contasPagar, rateiosPagar, busca, filtroStatus, fFornecedor, fPlanoConta, fCentroCusto, fContaBanc, fDataIni, fDataFim, fValorMin, fValorMax]);
+  }, [contasPagar, rateiosPagar, busca, filtroStatus, fFornecedor, fPlanoConta, fCentroCusto, fContaBanc, periodo, fValorMin, fValorMax]);
 
   const { paginated, totalPages } = paginate(filtradas, page, pageSize);
   const totais = useMemo(() => ({
@@ -524,7 +524,11 @@ export default function ContasPagar() {
           </div>
         </CardHeader>
         <CardContent>
-          {hasFiltros ? (<>
+          {periodo.mesAtual && (
+            <p className="mb-3 text-xs text-muted-foreground" data-testid="aviso-mes-atual">
+              Mostrando os lançamentos com vencimento em {formatDate(periodo.inicio)} a {formatDate(periodo.fim)} (mês atual). Para ver outros períodos, use o filtro de vencimento.
+            </p>
+          )}
           <Table>
             <TableHeader>
               <TableRow>
@@ -590,10 +594,6 @@ export default function ContasPagar() {
             </TableBody>
           </Table>
           <PaginationControls currentPage={page} totalItems={filtradas.length} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={(s) => { setPageSize(s); setPage(1); }} />
-          </>
-          ) : (
-            <GradeRequerFiltro descricao="Selecione ao menos um filtro (status, busca, fornecedor, categoria, centro de custo, conta, período ou valores) para carregar as contas." />
-          )}
         </CardContent>
       </Card>
 

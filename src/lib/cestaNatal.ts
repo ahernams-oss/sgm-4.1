@@ -1,5 +1,10 @@
 export interface CartaoCesta { codigo: string; controle: number; nome: string; cpf?: string; local: string; localRetirada?: string; dataRetirada: string; }
 
+/** Pendentes podem ser excluídos no módulo; entregues continuam exclusivos do Diretor. */
+export function podeExcluirCartaoCesta(retiradoEm: string | null, isDiretor: boolean): boolean {
+  return !retiradoEm || isDiretor;
+}
+
 interface ClienteOpcaoCesta {
   id: string;
   tipo: "Cliente" | "Fornecedor";

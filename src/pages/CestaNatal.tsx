@@ -13,7 +13,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { usePermissao } from "@/hooks/usePermissao";
 import LeitorCodigoDialog from "@/components/LeitorCodigoDialog";
-import { codigoDoQr, formatarRetiradaKit, horarioRetiradaKitValido, gerarPdfCartoesCesta, diaBrasiliaCesta, validadeQrCesta, novosFuncionariosCesta, pendentesCestaPorCliente, opcoesClientesCesta, clienteCestaSelecionado, type CartaoCesta } from "@/lib/cestaNatal";
+import { codigoDoQr, formatarRetiradaKit, horarioRetiradaKitValido, gerarPdfCartoesCesta, diaBrasiliaCesta, validadeQrCesta, novosFuncionariosCesta, pendentesCestaPorCliente, opcoesClientesCesta, clienteCestaSelecionado, podeExcluirCartaoCesta, type CartaoCesta } from "@/lib/cestaNatal";
 import { telefoneWhatsappCesta, intervaloCampanhaCestaSegundos, type ResultadoEnvioCesta } from "@/lib/cestaWhatsapp";
 import { enviarCartaoCesta } from "@/lib/cestaWhatsapp.functions";
 import { enviarCartoesAoPortal } from "@/lib/cestaPortal.functions";
@@ -204,12 +204,26 @@ export default function CestaNatal() {
     toast.success("Local de retirada alterado. Baixe ou envie o cartão novamente.");
   }
 
-  async function excluirEntregue(l: Linha) {
-    if (!window.confirm(`Excluir o registro de entrega de ${funcMap.get(l.funcionario_id)?.nome ?? "colaborador"} (controle ${l.controle})?`)) return;
-    const { error } = await db.from("cestas_natal").delete().eq("id", l.id);
-    if (error) { toast.error("Não foi possível excluir o registro."); return; }
-    toast.success("Registro de entrega excluído.");
-    await carregar();
+  async function excluirCartao(l: Linha) {
+    if (ocupado || publicacaoPortal.isPending || !podeExcluirCartaoCesta(l.retirado_em, isDiretor)) return;
+    const objeto = l.retirado_em ? "o registro de entrega" : "o cartão pendente";
+    if (!window.confirm(`Excluir ${objeto} de ${funcMap.get(l.funcionario_id)?.nome ?? "colaborador"} (controle ${l.controle})? O cartão impresso e seu QR Code deixarão de valer.`)) return;
+    setOcupado(true);
+    try {
+      let exclusao = db.from("cestas_natal").delete().eq("id", l.id);
+      if (!isDiretor) exclusao = exclusao.is("retirado_em", null);
+      const { data, error } = await exclusao.select("id");
+      if (error || !data?.length) {
+        toast.error("Não foi possível excluir o cartão. Ele pode já ter sido retirado ou seu acesso pode ter mudado.");
+        await carregar();
+        return;
+      }
+      setSelecionados(anteriores => { const novos = new Set(anteriores); novos.delete(l.id); return novos; });
+      toast.success(l.retirado_em ? "Registro de entrega excluído." : "Cartão pendente excluído.");
+      await carregar();
+    } catch {
+      toast.error("Não foi possível excluir o cartão. Atualize a lista antes de tentar novamente.");
+    } finally { setOcupado(false); }
   }
 
   async function baixarPdf() {
@@ -276,7 +290,7 @@ export default function CestaNatal() {
 
       <div className="overflow-x-auto rounded-lg border">
         <table className="w-full text-sm">
-          <thead className="bg-muted"><tr><th className="p-2"><Checkbox aria-label="Selecionar todos no filtro" disabled={ocupado || publicacaoPortal.isPending || !elegiveis.length} checked={todosSelecionados} onCheckedChange={v => setSelecionados(anteriores => { const novos = new Set(anteriores); for (const l of elegiveis) { if (v === true) novos.add(l.id); else novos.delete(l.id); } return novos; })} /></th><th className="p-2 text-left">Controle</th><th className="p-2 text-left">Colaborador</th><th className="p-2 text-left">Local de trabalho</th><th className="p-2 text-left">Local de retirada</th><th className="p-2 text-left">Data de retirada</th><th className="p-2 text-left">Situação</th><th className="p-2 text-left">Entregue por</th><th className="p-2 text-left">WhatsApp</th>{isDiretor && <th className="p-2" />}</tr></thead>
+          <thead className="bg-muted"><tr><th className="p-2"><Checkbox aria-label="Selecionar todos no filtro" disabled={ocupado || publicacaoPortal.isPending || !elegiveis.length} checked={todosSelecionados} onCheckedChange={v => setSelecionados(anteriores => { const novos = new Set(anteriores); for (const l of elegiveis) { if (v === true) novos.add(l.id); else novos.delete(l.id); } return novos; })} /></th><th className="p-2 text-left">Controle</th><th className="p-2 text-left">Colaborador</th><th className="p-2 text-left">Local de trabalho</th><th className="p-2 text-left">Local de retirada</th><th className="p-2 text-left">Data de retirada</th><th className="p-2 text-left">Situação</th><th className="p-2 text-left">Entregue por</th><th className="p-2 text-left">WhatsApp</th><th className="p-2 text-left">Ações</th></tr></thead>
           <tbody>
             {linhasDaPagina.map((l) => (
               <tr key={l.id} className="border-t">
@@ -289,10 +303,10 @@ export default function CestaNatal() {
                 <td className="p-2">{l.retirado_em ? <span className="text-green-700">Retirada em {fmtHora(l.retirado_em)}</span> : <span className="text-amber-700">Pendente</span>}</td>
                 <td className="p-2">{l.entregue_por_nome ?? "—"}</td>
                 <td className="p-2">{telefoneWhatsappCesta(funcMap.get(l.funcionario_id)?.telefoneWhatsapp) ? <div className="flex items-center gap-2"><span className="whitespace-nowrap text-xs">{funcMap.get(l.funcionario_id)?.telefoneWhatsapp}</span><Button size="icon" variant="outline" title="Enviar cartão por WhatsApp" aria-label={`Enviar cartão de ${funcMap.get(l.funcionario_id)?.nome ?? l.controle}`} disabled={ocupado} onClick={() => prepararEnvio([l])}><Send className="h-4 w-4" /></Button></div> : <span className="text-xs text-muted-foreground">Sem WhatsApp válido</span>}</td>
-                {isDiretor && <td className="p-2">{l.retirado_em && <Button size="icon" variant="ghost" aria-label="Excluir entrega" onClick={() => void excluirEntregue(l)}><Trash2 className="h-4 w-4 text-destructive" /></Button>}</td>}
+                <td className="p-2">{podeExcluirCartaoCesta(l.retirado_em, isDiretor) && <Button size="icon" variant="ghost" title={l.retirado_em ? "Excluir entrega" : "Excluir cartão pendente"} aria-label={`Excluir cartão de ${funcMap.get(l.funcionario_id)?.nome ?? l.controle}`} disabled={ocupado || publicacaoPortal.isPending} onClick={() => void excluirCartao(l)}><Trash2 className="h-4 w-4 text-destructive" /></Button>}</td>
               </tr>
             ))}
-            {!filtradas.length && <tr><td colSpan={isDiretor ? 10 : 9} className="p-6 text-center text-muted-foreground">Nenhum cartão. Clique em "Gerar cartões dos ativos".</td></tr>}
+            {!filtradas.length && <tr><td colSpan={10} className="p-6 text-center text-muted-foreground">Nenhum cartão. Clique em "Gerar cartões dos ativos".</td></tr>}
           </tbody>
         </table>
       </div>

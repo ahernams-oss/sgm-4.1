@@ -1,5 +1,7 @@
 import { useState, useMemo } from "react";
 import { usePmoc } from "@/contexts/PmocContext";
+import BuscaSelect from "@/components/BuscaSelect";
+import { FILTROS_BIBLIOTECA_VAZIOS, filtrarRotinasBiblioteca, opcoesDaBiblioteca, type FiltrosBibliotecaPmoc } from "@/lib/filtroBibliotecaPmoc";
 import { useClientes } from "@/contexts/ClientesContext";
 import { useEquipamentos } from "@/contexts/EquipamentosContext";
 
@@ -1486,6 +1488,19 @@ function BibliotecaTab() {
   const { deleteId, requestDelete, cancelDelete } = useDoubleConfirmDelete();
   const { tem } = usePermissao();
   const podeExcluir = tem("pmoc.excluir");
+  const [filtros, setFiltros] = useState<FiltrosBibliotecaPmoc>(FILTROS_BIBLIOTECA_VAZIOS);
+  const mudarFiltro = (parte: Partial<FiltrosBibliotecaPmoc>) => { setFiltros(f => ({ ...f, ...parte })); setPage(1); };
+  const rotinasFiltradas = useMemo(() => filtrarRotinasBiblioteca(biblioteca, filtros), [biblioteca, filtros]);
+  const temFiltro = !!(filtros.busca.trim() || filtros.tipoEquipamento || filtros.tipoAtividade || filtros.periodicidade);
+  const opcoesFiltro = useMemo(() => {
+    const monta = (campo: "tipoEquipamento" | "tipoAtividade" | "periodicidadeSugerida", todos: string) =>
+      [{ id: "", descricao: todos }, ...opcoesDaBiblioteca(biblioteca, campo).map(v => ({ id: v, descricao: v }))];
+    return {
+      equipamento: monta("tipoEquipamento", "Todos os equipamentos"),
+      atividade: monta("tipoAtividade", "Todas as atividades"),
+      periodicidade: monta("periodicidadeSugerida", "Todas as periodicidades"),
+    };
+  }, [biblioteca]);
   const [form, setForm] = useState({
     titulo: "", tipo_equipamento: "", tipo_atividade: "Preventiva",
     descricao: "", periodicidade_sugerida: "Mensal", duracao_estimada: "",
@@ -1506,17 +1521,40 @@ function BibliotecaTab() {
       <div className="flex justify-between items-center">
         <h3 className="text-lg font-semibold">Biblioteca de Rotinas e Modelos</h3>
         <div className="flex gap-2">
-          <Button variant="outline" onClick={() => downloadPdfPmocBiblioteca(biblioteca)}><Printer className="mr-2 h-4 w-4" />Imprimir</Button>
+          <Button variant="outline" onClick={() => downloadPdfPmocBiblioteca(rotinasFiltradas)}><Printer className="mr-2 h-4 w-4" />Imprimir</Button>
           <Button onClick={openNew}><Plus className="mr-2 h-4 w-4" />Nova Rotina</Button>
         </div>
       </div>
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto] lg:items-end" data-testid="filtros-biblioteca-pmoc">
+        <div>
+          <Label htmlFor="busca-biblioteca-pmoc" className="text-xs">Buscar</Label>
+          <div className="relative">
+            <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+            <Input id="busca-biblioteca-pmoc" placeholder="Título, descrição, equipamento..." value={filtros.busca} onChange={e => mudarFiltro({ busca: e.target.value })} className="pl-9" />
+          </div>
+        </div>
+        <div>
+          <Label className="text-xs">Tipo de equipamento</Label>
+          <BuscaSelect label="Filtrar por tipo de equipamento" value={filtros.tipoEquipamento} onValueChange={v => mudarFiltro({ tipoEquipamento: v })} options={opcoesFiltro.equipamento} placeholder="Todos os equipamentos" />
+        </div>
+        <div>
+          <Label className="text-xs">Tipo de atividade</Label>
+          <BuscaSelect label="Filtrar por tipo de atividade" value={filtros.tipoAtividade} onValueChange={v => mudarFiltro({ tipoAtividade: v })} options={opcoesFiltro.atividade} placeholder="Todas as atividades" />
+        </div>
+        <div>
+          <Label className="text-xs">Periodicidade</Label>
+          <BuscaSelect label="Filtrar por periodicidade" value={filtros.periodicidade} onValueChange={v => mudarFiltro({ periodicidade: v })} options={opcoesFiltro.periodicidade} placeholder="Todas as periodicidades" />
+        </div>
+        <Button variant="ghost" disabled={!temFiltro} onClick={() => mudarFiltro(FILTROS_BIBLIOTECA_VAZIOS)}>Limpar filtros</Button>
+      </div>
+      {temFiltro && <p className="text-sm text-muted-foreground" role="status">{rotinasFiltradas.length} de {biblioteca.length} rotinas</p>}
       <div className="border rounded-lg">
         <Table>
           <TableHeader><TableRow><TableHead>Título</TableHead><TableHead>Tipo Equipamento</TableHead><TableHead>Tipo Atividade</TableHead><TableHead>Periodicidade</TableHead><TableHead>Duração</TableHead><TableHead>Versão</TableHead><TableHead className="w-24">Ações</TableHead></TableRow></TableHeader>
           <TableBody>
-            {paginate(biblioteca, page, pageSize).paginated.length === 0 ? (
-              <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">Nenhuma rotina</TableCell></TableRow>
-            ) : paginate(biblioteca, page, pageSize).paginated.map(b => (
+            {paginate(rotinasFiltradas, page, pageSize).paginated.length === 0 ? (
+              <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">{temFiltro ? "Nenhuma rotina encontrada com esses filtros" : "Nenhuma rotina"}</TableCell></TableRow>
+            ) : paginate(rotinasFiltradas, page, pageSize).paginated.map(b => (
               <TableRow key={b.id}>
                 <TableCell className="font-medium">{b.titulo}</TableCell>
                 <TableCell>{b.tipoEquipamento || "-"}</TableCell>
@@ -1535,7 +1573,7 @@ function BibliotecaTab() {
           </TableBody>
         </Table>
       </div>
-      <PaginationControls currentPage={page} totalItems={biblioteca.length} onPageChange={setPage} pageSize={pageSize} onPageSizeChange={(s) => { setPageSize(s); setPage(1); }} />
+      <PaginationControls currentPage={page} totalItems={rotinasFiltradas.length} onPageChange={setPage} pageSize={pageSize} onPageSizeChange={(s) => { setPageSize(s); setPage(1); }} />
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
         <DialogContent className="max-w-lg">

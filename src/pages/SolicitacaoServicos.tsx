@@ -25,6 +25,7 @@ import PaginationControls, { paginate } from "@/components/PaginationControls";
 import OrcamentoDialog from "@/components/OrcamentoDialog";
 import BlocosTabelaOrcamento from "@/components/orcamento/BlocosTabelaOrcamento";
 import { gerarPdfOrcamento } from "@/lib/gerarPdfOrcamento";
+import { formatarPercentualBdi, resumoBdiOrcamento } from "@/lib/bdiOrcamento";
 import { gerarPdfMemoriaCalculo, gerarPdfMemoriaCalculoLote } from "@/lib/gerarPdfMemoriaCalculo";
 import { gerarPdfMemoriaCalculoFotos, gerarPdfMemoriaCalculoFotosLote } from "@/lib/gerarPdfMemoriaCalculoFotos";
 import { gerarPdfSolicitacao, gerarPdfSolicitacaoLote } from "@/lib/gerarPdfSolicitacao";
@@ -742,14 +743,15 @@ export default function SolicitacaoServicosPage() {
       toast({ title: "Orçamento não encontrado", variant: "destructive" });
       return;
     }
+    const bdi = resumoBdiOrcamento(orc.itensSco, orc.itensMateriais, clientes.find(c => c.id === s.clienteId)?.contratos);
     if (tipo === "pdf") {
-      gerarPdfOrcamento(orc, empresa);
+      gerarPdfOrcamento(orc, empresa, bdi);
     } else if (tipo === "memoria") {
       gerarPdfMemoriaCalculo(orc, empresa);
     } else if (tipo === "memoria-fotos") {
       gerarPdfMemoriaCalculoFotos(orc, empresa);
     } else {
-      gerarExcelOrcamento(orc, empresa);
+      gerarExcelOrcamento(orc, empresa, bdi);
     }
   };
 
@@ -2036,6 +2038,23 @@ export default function SolicitacaoServicosPage() {
                         <Label className="text-xs text-muted-foreground">Valor Total</Label>
                         <p className="text-sm font-bold">{orc.valorTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p>
                       </div>
+                      {(() => {
+                        const bdi = resumoBdiOrcamento(orc.itensSco, orc.itensMateriais, clientes.find(c => c.id === viewTarget.clienteId)?.contratos);
+                        if (!bdi) return null;
+                        const moeda = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+                        return (
+                          <>
+                            <div data-testid="bdi-orcamento-ss">
+                              <Label className="text-xs text-muted-foreground">BDI Material do contrato ({formatarPercentualBdi(bdi.percentual)})</Label>
+                              <p className="text-sm font-bold">{moeda(bdi.valorBdi)}</p>
+                            </div>
+                            <div>
+                              <Label className="text-xs text-muted-foreground">Valor Total com BDI</Label>
+                              <p className="text-sm font-bold">{moeda(bdi.totalComBdi)}</p>
+                            </div>
+                          </>
+                        );
+                      })()}
                     </div>
                     <Tabs defaultValue="itens" className="w-full">
                       <TabsList>

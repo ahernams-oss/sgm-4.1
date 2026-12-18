@@ -1,3 +1,4 @@
+import { formatarPercentualBdi, type ResumoBdiOrcamento } from "@/lib/bdiOrcamento";
 import { Orcamento } from "@/contexts/OrcamentosContext";
 import { Empresa } from "@/contexts/EmpresaContext";
 
@@ -57,7 +58,7 @@ async function fetchLogoBuffer(url: string): Promise<{ buffer: ArrayBuffer; ext:
   } catch { return null; }
 }
 
-export async function gerarExcelOrcamento(orc: Orcamento, empresa?: Empresa) {
+export async function gerarExcelOrcamento(orc: Orcamento, empresa?: Empresa, bdi?: ResumoBdiOrcamento) {
   const wb = new (await getExcelJS()).Workbook();
   const ws = wb.addWorksheet("Orçamento");
 
@@ -192,6 +193,31 @@ export async function gerarExcelOrcamento(orc: Orcamento, empresa?: Empresa) {
     cell.border = thinBorder;
   }
   ws.getRow(cursor).height = 20;
+  if (bdi) {
+    const linhas: [string, number, boolean][] = [
+      [`BDI Material (${formatarPercentualBdi(bdi.percentual)}):`, bdi.valorBdi, false],
+      ["TOTAL COM BDI:", bdi.totalComBdi, true],
+    ];
+    for (const [rotulo, valor, destaque] of linhas) {
+      cursor++;
+      const cor = destaque ? "FFFFFFFF" : "FF000000";
+      const label = ws.getCell(cursor, 1);
+      label.value = rotulo;
+      label.font = { bold: true, color: { argb: cor }, size: 12 };
+      label.alignment = { horizontal: "left", vertical: "middle" };
+      const val = ws.getCell(cursor, 6);
+      val.value = valor;
+      val.numFmt = money;
+      val.font = { bold: true, color: { argb: cor }, size: 12 };
+      val.alignment = { horizontal: "right", vertical: "middle" };
+      for (let c = 1; c <= 6; c++) {
+        const cell = ws.getCell(cursor, c);
+        cell.fill = fill(destaque ? COR_TOTAL : COR_SUBTOTAL);
+        cell.border = thinBorder;
+      }
+      ws.getRow(cursor).height = 20;
+    }
+  }
   cursor += 2;
 
 

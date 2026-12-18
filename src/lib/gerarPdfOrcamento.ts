@@ -1,3 +1,4 @@
+import { formatarPercentualBdi, type ResumoBdiOrcamento } from "@/lib/bdiOrcamento";
 import { Orcamento } from "@/contexts/OrcamentosContext";
 import { Empresa } from "@/contexts/EmpresaContext";
 
@@ -60,7 +61,7 @@ function agruparPorFamilia(orc: Orcamento) {
   return Array.from(grupos.entries()).sort(([a], [b]) => a.localeCompare(b, "pt-BR"));
 }
 
-export async function gerarPdfOrcamento(orc: Orcamento, empresa?: Empresa) {
+export async function gerarPdfOrcamento(orc: Orcamento, empresa?: Empresa, bdi?: ResumoBdiOrcamento) {
   const doc = new (await getJsPDF())({ compress: true });
   const pw = doc.internal.pageSize.getWidth();
   const ml = 14;
@@ -164,6 +165,16 @@ export async function gerarPdfOrcamento(orc: Orcamento, empresa?: Empresa) {
       { content: "TOTAL GERAL:", colSpan: 5, styles: { halign: "right", fontStyle: "bold", fillColor: [30, 58, 107], textColor: 255 } },
       { content: fmt(orc.valorTotal), styles: { fontStyle: "bold", fillColor: [30, 58, 107], textColor: 255 } },
     ]);
+    if (bdi) {
+      body.push([
+        { content: `BDI Material (${formatarPercentualBdi(bdi.percentual)}):`, colSpan: 5, styles: { halign: "right", fontStyle: "bold", fillColor: [245, 247, 252] } },
+        { content: fmt(bdi.valorBdi), styles: { fontStyle: "bold", fillColor: [245, 247, 252] } },
+      ]);
+      body.push([
+        { content: "TOTAL COM BDI:", colSpan: 5, styles: { halign: "right", fontStyle: "bold", fillColor: [30, 58, 107], textColor: 255 } },
+        { content: fmt(bdi.totalComBdi), styles: { fontStyle: "bold", fillColor: [30, 58, 107], textColor: 255 } },
+      ]);
+    }
 
     (await getAutoTable())(doc, {
       startY: y,

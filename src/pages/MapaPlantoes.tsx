@@ -18,6 +18,9 @@ import {
 } from "@/lib/gerarMapaPlantoes";
 import { usePermissao } from "@/hooks/usePermissao";
 import { toast } from "sonner";
+import PaginationControls, { paginate } from "@/components/PaginationControls";
+
+const REGISTROS_POR_PAGINA = 20;
 
 const MESES = [
   "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
@@ -37,6 +40,7 @@ const MapaPlantoes = () => {
   const [ano, setAno] = useState<number>(hoje.getFullYear());
   const [filterCliente, setFilterCliente] = useState<string>("todos");
   const [search, setSearch] = useState("");
+  const [pagina, setPagina] = useState(1);
 
   const anos = useMemo(() => {
     const base = hoje.getFullYear();
@@ -53,6 +57,13 @@ const MapaPlantoes = () => {
       .filter((f) => !search || f.nome.toLowerCase().includes(search.toLowerCase()))
       .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"));
   }, [funcionarios, filterCliente, search]);
+
+  // A página mostra 20 funcionários; Excel e PDF continuam com todos os filtrados.
+  const { paginated: funcionariosDaPagina, safePage: paginaAtual } = paginate(
+    funcionariosFiltrados,
+    pagina,
+    REGISTROS_POR_PAGINA,
+  );
 
   const getCargoNome = (id: string) => cargos.find((c) => c.id === id)?.nome || "—";
   const getClienteNome = (id: string) => clientes.find((c) => c.id === id)?.nome || "—";
@@ -134,7 +145,7 @@ const MapaPlantoes = () => {
           </div>
           <div className="space-y-1.5">
             <Label className="text-xs font-semibold text-foreground/80">Cliente / Local</Label>
-            <Select value={filterCliente} onValueChange={setFilterCliente}>
+            <Select value={filterCliente} onValueChange={(v) => { setFilterCliente(v); setPagina(1); }}>
               <SelectTrigger><SelectValue /></SelectTrigger>
               <SelectContent>
                 <SelectItem value="todos">Todos</SelectItem>
@@ -151,7 +162,7 @@ const MapaPlantoes = () => {
               <Input
                 placeholder="Nome..."
                 value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                onChange={(e) => { setSearch(e.target.value); setPagina(1); }}
                 className="pl-9"
               />
             </div>
@@ -205,7 +216,7 @@ const MapaPlantoes = () => {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {funcionariosFiltrados.map((f) => {
+                {funcionariosDaPagina.map((f) => {
                   const sigla = SIGLAS[(f.jornadaTrabalho as TipoJornada)] || "";
                   const cor = corPlantao(f.jornadaTrabalho);
                   return (
@@ -238,6 +249,16 @@ const MapaPlantoes = () => {
                 })}
               </TableBody>
             </Table>
+          </div>
+        )}
+        {funcionariosFiltrados.length > 0 && (
+          <div className="px-4 sm:px-6 pb-3 border-t border-border">
+            <PaginationControls
+              currentPage={paginaAtual}
+              totalItems={funcionariosFiltrados.length}
+              onPageChange={setPagina}
+              pageSize={REGISTROS_POR_PAGINA}
+            />
           </div>
         )}
       </div>

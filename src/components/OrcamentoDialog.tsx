@@ -24,7 +24,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Trash2, Upload, X, FileText, Check, RotateCcw, ChevronsUpDown, Download, FileSpreadsheet, Maximize2, Minimize2 } from "lucide-react";
 import { gerarPdfOrcamento } from "@/lib/gerarPdfOrcamento";
-import { formatarPercentualBdi, resumoBdiOrcamento } from "@/lib/bdiOrcamento";
+import { formatarPercentualBdi, resumoBdiOrcamento, valorLimiteOrcamento } from "@/lib/bdiOrcamento";
 import { gerarPdfMemoriaCalculo } from "@/lib/gerarPdfMemoriaCalculo";
 import { gerarPdfMemoriaCalculoFotos } from "@/lib/gerarPdfMemoriaCalculoFotos";
 import { useEmpresa } from "@/contexts/EmpresaContext";
@@ -408,7 +408,7 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
       toast({ title: "Você não possui permissão para aprovar este orçamento.", variant: "destructive" });
       return;
     }
-    if (!podeAprovar(existingOrcamento.valorTotal, "os")) return;
+    if (!podeAprovar(valorLimiteOrcamento(existingOrcamento, contratosCliente), "os")) return;
     const data = {
       status: "Aprovado",
       aprovado_por: usuarioLogado?.nome || "",

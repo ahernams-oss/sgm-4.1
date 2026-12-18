@@ -2,6 +2,7 @@ import { useState, useMemo } from "react";
 import { loadPersistedFilters, usePersistFilters } from "@/lib/persistedFilters";
 import { useSolicitacoesServicos, SolicitacaoServico, HistoricoEntry } from "@/contexts/SolicitacoesServicosContext";
 import { useClientes } from "@/contexts/ClientesContext";
+import { valorOrcamentoComBdi } from "@/lib/bdiOrcamento";
 import { useOrdensServico } from "@/contexts/OrdensServicoContext";
 import { useOrcamentos } from "@/contexts/OrcamentosContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -465,6 +466,10 @@ export default function AprovarLoteSS() {
                       <div>
                         <Label className="text-xs text-muted-foreground">Valor Total</Label>
                         <p className="text-sm font-bold">{(orc as any).valorTotal?.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p>
+                      </div>
+                      <div>
+                        <Label className="text-xs text-muted-foreground">Valor Total com BDI</Label>
+                        <p className="text-sm font-bold">{valorOrcamentoComBdi(orc as any, clientes.find(c => c.id === (orc as any).clienteId)?.contratos).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p>
                       </div>
                     </div>
                   </div>

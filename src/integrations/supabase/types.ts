@@ -10331,6 +10331,15 @@ export type Database = {
         Args: { _texto: string }
         Returns: string
       }
+      sgm_orcamento_total_com_bdi: {
+        Args: {
+          _cliente_id: string
+          _itens_materiais: Json
+          _itens_sco: Json
+          _valor_total: number
+        }
+        Returns: number
+      }
       sgm_reservar_envio_whatsapp: {
         Args: { _segundos: number }
         Returns: string

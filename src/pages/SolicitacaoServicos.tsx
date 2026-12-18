@@ -25,7 +25,7 @@ import PaginationControls, { paginate } from "@/components/PaginationControls";
 import OrcamentoDialog from "@/components/OrcamentoDialog";
 import BlocosTabelaOrcamento from "@/components/orcamento/BlocosTabelaOrcamento";
 import { gerarPdfOrcamento } from "@/lib/gerarPdfOrcamento";
-import { formatarPercentualBdi, resumoBdiOrcamento } from "@/lib/bdiOrcamento";
+import { formatarPercentualBdi, resumoBdiOrcamento, valorLimiteOrcamento, valorOrcamentoComBdi } from "@/lib/bdiOrcamento";
 import { gerarPdfMemoriaCalculo, gerarPdfMemoriaCalculoLote } from "@/lib/gerarPdfMemoriaCalculo";
 import { gerarPdfMemoriaCalculoFotos, gerarPdfMemoriaCalculoFotosLote } from "@/lib/gerarPdfMemoriaCalculoFotos";
 import { gerarPdfSolicitacao, gerarPdfSolicitacaoLote } from "@/lib/gerarPdfSolicitacao";
@@ -479,7 +479,7 @@ export default function SolicitacaoServicosPage() {
       // Valida limite de aprovação (valor da SS, geralmente sem orçamento ainda = 0)
       const ssAux = solicitacoes.find(s => s.id === approvalTargetId);
       const orcVinc = orcamentos.find(o => o.solicitacaoId === approvalTargetId);
-      const valorSS = Number(orcVinc?.valorTotal ?? (ssAux as any)?.valorTotal ?? 0);
+      const valorSS = orcVinc ? valorLimiteOrcamento(orcVinc, contratosDoCliente(orcVinc.clienteId)) : Number((ssAux as any)?.valorTotal ?? 0);
       if (!podeAprovar(valorSS, "os")) return;
       const ss = solicitacoes.find(s => s.id === approvalTargetId);
       await updateSolicitacao(approvalTargetId, {
@@ -655,7 +655,7 @@ export default function SolicitacaoServicosPage() {
       return;
     }
 
-    const valorOrc = Number(orcamento?.valorTotal ?? 0);
+    const valorOrc = valorLimiteOrcamento(orcamento, contratosDoCliente(orcamento?.clienteId));
     if (!podeAprovar(valorOrc, "os")) return;
 
     await updateSolicitacao(ss.id, {
@@ -788,6 +788,9 @@ export default function SolicitacaoServicosPage() {
     </span>
   );
 
+  const contratosDoCliente = (clienteId?: string) => todosClientes.find(c => c.id === clienteId)?.contratos;
+  const valorComBdi = (orc?: (typeof orcamentos)[number]) => valorOrcamentoComBdi(orc, contratosDoCliente(orc?.clienteId));
+
   const filtered = useMemo(() => {
     let result = solicitacoes;
     if (search.trim()) {
@@ -795,7 +798,7 @@ export default function SolicitacaoServicosPage() {
       const valoresOrcamentos = new Map<string, number>();
       for (const orcamento of orcamentos) {
         if (!valoresOrcamentos.has(orcamento.solicitacaoId)) {
-          valoresOrcamentos.set(orcamento.solicitacaoId, orcamento.valorTotal);
+          valoresOrcamentos.set(orcamento.solicitacaoId, valorComBdi(orcamento));
         }
       }
       result = result.filter(s =>
@@ -896,9 +899,9 @@ export default function SolicitacaoServicosPage() {
           break;
         case "orcamento": {
           const valorA = podeVisualizarValorOrcamento(a.situacao, podeVerValorAntesEnvio)
-            ? Number(orcamentos.find(o => o.solicitacaoId === a.id)?.valorTotal ?? 0) : 0;
+            ? valorComBdi(orcamentos.find(o => o.solicitacaoId === a.id)) : 0;
           const valorB = podeVisualizarValorOrcamento(b.situacao, podeVerValorAntesEnvio)
-            ? Number(orcamentos.find(o => o.solicitacaoId === b.id)?.valorTotal ?? 0) : 0;
+            ? valorComBdi(orcamentos.find(o => o.solicitacaoId === b.id)) : 0;
           cmp = valorA - valorB;
           break;
         }
@@ -1638,7 +1641,7 @@ export default function SolicitacaoServicosPage() {
                 orcamento: {
                   node: orcSS
                     ? podeVisualizarValorOrcamento(s.situacao, podeVerValorAntesEnvio)
-                      ? formatBRLValor(Number(orcSS.valorTotal) || 0)
+                      ? formatBRLValor(valorComBdi(orcSS))
                       : <span className="text-muted-foreground" title="Disponível após o envio ou com permissão específica no perfil">Orçamento em produção</span>
                     : "-",
                   className: "text-right whitespace-nowrap tabular-nums",
@@ -1778,7 +1781,7 @@ export default function SolicitacaoServicosPage() {
                 <TableCell colSpan={14} className="text-right font-semibold">
                   Total Orçamento Disponível ({filtered.length}):{" "}
                   {filtered
-                    .reduce((acc, s) => acc + Number(orcamentos.find(o => o.solicitacaoId === s.id)?.valorTotal ?? 0), 0)
+                    .reduce((acc, s) => acc + valorComBdi(orcamentos.find(o => o.solicitacaoId === s.id)), 0)
                     .toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
                 </TableCell>
               </TableRow>

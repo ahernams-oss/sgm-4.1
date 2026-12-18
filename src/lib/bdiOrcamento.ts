@@ -39,3 +39,18 @@ export function resumoBdiOrcamento(
 
 export const formatarPercentualBdi = (percentual: number) =>
   `${percentual.toLocaleString("pt-BR", { maximumFractionDigits: 4 })}%`;
+
+type OrcamentoComItens = { valorTotal: number; itensSco: ItemScoOrcamento[]; itensMateriais: { valorTotal: number }[] };
+
+/** Valor do orçamento exibido nas listas: total com o BDI Material do contrato, ou o total salvo quando não há BDI. */
+export function valorOrcamentoComBdi(orc: OrcamentoComItens | null | undefined, contratos: unknown): number {
+  if (!orc) return 0;
+  const total = Number(orc.valorTotal) || 0;
+  return resumoBdiOrcamento(orc.itensSco, orc.itensMateriais, contratos)?.totalComBdi ?? total;
+}
+
+/** Valor comparado com o limite de aprovação: nunca abaixo do total salvo, como na conferência do banco. */
+export function valorLimiteOrcamento(orc: OrcamentoComItens | null | undefined, contratos: unknown): number {
+  if (!orc) return 0;
+  return Math.max(Number(orc.valorTotal) || 0, valorOrcamentoComBdi(orc, contratos));
+}

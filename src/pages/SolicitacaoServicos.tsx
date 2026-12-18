@@ -2082,6 +2082,7 @@ export default function SolicitacaoServicosPage() {
                                 <TableHead className="text-xs">Descrição</TableHead>
                                 <TableHead className="text-xs">Unidade</TableHead>
                                 <TableHead className="text-xs text-right">Qtd</TableHead>
+                                <TableHead className="text-xs text-right whitespace-nowrap">Preço Unit.</TableHead>
                                 <TableHead className="text-xs text-right">Valor</TableHead>
                               </TableRow>
                             </TableHeader>
@@ -2092,6 +2093,7 @@ export default function SolicitacaoServicosPage() {
                                   <TableCell className="text-xs">{item.descricao}</TableCell>
                                   <TableCell className="text-xs">{item.unidade || "-"}</TableCell>
                                   <TableCell className="text-xs text-right">{item.quantidade}</TableCell>
+                                  <TableCell className="text-xs text-right whitespace-nowrap">{Number(item.valorUnitario || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</TableCell>
                                   <TableCell className="text-xs text-right">{Number(item.valorTotal || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</TableCell>
                                 </TableRow>
                               ))}

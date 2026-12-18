@@ -16,6 +16,7 @@ export function QuadrosTabelaOrcamento({ grupos }: { grupos: ReturnType<typeof a
             <TableHead className="text-xs">Descrição</TableHead>
             <TableHead className="text-xs">Unidade</TableHead>
             <TableHead className="text-xs text-right">Qtd</TableHead>
+            <TableHead className="text-xs text-right whitespace-nowrap">Preço Unit.</TableHead>
             <TableHead className="text-xs text-right">Valor</TableHead>
           </TableRow></TableHeader>
           <TableBody>{grupo.itens.map((item, i) => <TableRow key={`${item.id}-${i}`}>
@@ -23,10 +24,11 @@ export function QuadrosTabelaOrcamento({ grupos }: { grupos: ReturnType<typeof a
             <TableCell className="text-xs">{item.descricao}</TableCell>
             <TableCell className="text-xs">{item.unidade || "-"}</TableCell>
             <TableCell className="text-xs text-right">{item.quantidade}</TableCell>
+            <TableCell className="text-xs text-right whitespace-nowrap">{moeda(item.valorUnitario)}</TableCell>
             <TableCell className="text-xs text-right whitespace-nowrap">{moeda(item.valorTotal)}</TableCell>
           </TableRow>)}</TableBody>
           <TableFooter><TableRow>
-            <TableCell colSpan={4} className="text-right font-bold text-xs">Subtotal {grupo.tabela}:</TableCell>
+            <TableCell colSpan={5} className="text-right font-bold text-xs">Subtotal {grupo.tabela}:</TableCell>
             <TableCell className="text-right font-bold text-xs whitespace-nowrap">{moeda(grupo.subtotal)}</TableCell>
           </TableRow></TableFooter>
         </Table>

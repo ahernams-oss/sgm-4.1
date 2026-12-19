@@ -25,6 +25,7 @@ export const edgeFunctions: Record<string, () => Promise<{ default: EdgeFn }>> =
   "delete-ordem-servico": () => import("./fns/delete-ordem-servico/index"),
   "empresa-certificado-a1": () => import("./fns/empresa-certificado-a1/index"),
   "empresa-dados-bancarios": () => import("./fns/empresa-dados-bancarios/index"),
+  "enviar-senha-inicial": () => import("./fns/enviar-senha-inicial/index"),
   "epi-devolucao-publico": () => import("./fns/epi-devolucao-publico/index"),
   "epi-recebimento-publico": () => import("./fns/epi-recebimento-publico/index"),
   "extract-document-dates": () => import("./fns/extract-document-dates/index"),

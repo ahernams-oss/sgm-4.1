@@ -30,6 +30,8 @@ import { gerarSenha } from "@/lib/gerarSenha";
 import { PasswordStrengthMeter } from "@/components/PasswordStrengthMeter";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { enviarAguardandoVez } from "@/lib/whatsappEspera";
+import { telefoneValidoParaSenha } from "@/lib/senhaInicialWhatsapp";
 import AcessosPorLocal from "@/components/AcessosPorLocal";
 import { MarcadorCliente } from "@/components/MarcadorCliente";
 import UsuariosPlanilha from "@/components/UsuariosPlanilha";
@@ -60,6 +62,22 @@ const Usuarios = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [showSenha, setShowSenha] = useState(false);
+  const [enviarSenhaWhats, setEnviarSenhaWhats] = useState(true);
+
+  // Roda depois do salvamento, sem prender a tela: o intervalo de segurança do WhatsApp pode
+  // levar minutos. A senha fica só nesta chamada; nunca vai para toast, console ou registro.
+  const enviarSenhaPorWhatsApp = (userId: string, nome: string, senha: string) => {
+    const aviso = toast.loading(`Enviando a senha de ${nome} por WhatsApp. Mantenha o SGM aberto até a confirmação.`);
+    void enviarAguardandoVez(
+      (corpo) => supabase.functions.invoke("enviar-senha-inicial", { body: corpo }),
+      { userId, senha },
+    )
+      .then((r) => {
+        if (r.success) toast.success(`Senha enviada por WhatsApp para ${nome}.`, { id: aviso });
+        else toast.error(`A senha de ${nome} não foi enviada por WhatsApp: ${r.error ?? "falha no envio"}. O usuário foi salvo; informe a senha por outro meio.`, { id: aviso, duration: 15000 });
+      })
+      .catch(() => toast.error(`A senha de ${nome} não foi enviada por WhatsApp. O usuário foi salvo; informe a senha por outro meio.`, { id: aviso, duration: 15000 }));
+  };
 
   const handleGerarSenha = async () => {
     const senha = gerarSenha();
@@ -67,7 +85,7 @@ const Usuarios = () => {
     setShowSenha(true);
     try {
       await navigator.clipboard.writeText(senha);
-      toast.success("Senha gerada e copiada. Informe-a ao usuário antes de salvar.");
+      toast.success("Senha gerada e copiada.");
     } catch {
       toast.success("Senha gerada. Anote-a antes de salvar.");
     }
@@ -117,6 +135,7 @@ const Usuarios = () => {
     setEditingId(null);
     setShowForm(false);
     setShowSenha(false);
+    setEnviarSenhaWhats(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -136,6 +155,12 @@ const Usuarios = () => {
         toast.error(result.error.errors[0]?.message ?? "Senha inválida.");
         return;
       }
+    }
+
+    const enviarWhats = senhaInformada && enviarSenhaWhats;
+    if (enviarWhats && !telefoneValidoParaSenha(form.telefone)) {
+      toast.error("Informe o telefone com DDD para enviar a senha por WhatsApp, ou desmarque o envio.");
+      return;
     }
 
     setSubmitting(true);
@@ -159,6 +184,7 @@ const Usuarios = () => {
             try { msg = (await (error as any)?.context?.json())?.error ?? ""; } catch { /* ignore */ }
             throw new Error(msg || error.message);
           }
+          if (enviarWhats) enviarSenhaPorWhatsApp(editingId, form.nome.trim(), form.senha);
         }
         toast.success("Usuário atualizado.");
       } else {
@@ -179,6 +205,9 @@ const Usuarios = () => {
             try { msg = (await (error as any)?.context?.json())?.error ?? ""; } catch { /* ignore */ }
             throw new Error(msg || error.message);
           }
+          if (enviarWhats) enviarSenhaPorWhatsApp(novo.id, form.nome.trim(), form.senha);
+        } else if (enviarWhats) {
+          toast.error("A senha não foi enviada por WhatsApp: não foi possível localizar o usuário recém-cadastrado.");
         }
         toast.success("Usuário cadastrado.");
       }
@@ -202,6 +231,7 @@ const Usuarios = () => {
       destinadoCliente: u.destinadoCliente === true,
       timeCompras: u.timeCompras === true,
     });
+    setEnviarSenhaWhats(false);
     setEditingId(u.id);
     setShowForm(true);
   };
@@ -431,6 +461,15 @@ const Usuarios = () => {
                     <p className="text-[11px] text-muted-foreground">
                       Mínimo 8 caracteres, com maiúscula, número e caractere especial.
                     </p>
+                    <div className="flex items-start gap-2 pt-1">
+                      <Checkbox id="usuario-enviar-senha-whatsapp" className="mt-0.5" checked={enviarSenhaWhats} onCheckedChange={(checked) => setEnviarSenhaWhats(checked === true)} />
+                      <div>
+                        <Label htmlFor="usuario-enviar-senha-whatsapp">Enviar a senha ao usuário por WhatsApp após salvar</Label>
+                        <p className="text-[11px] text-muted-foreground">
+                          Vai somente para o telefone deste cadastro, depois que a senha for gravada. A senha não fica guardada em nenhum registro do sistema.
+                        </p>
+                      </div>
+                    </div>
                   </div>
                   <div className="space-y-1.5">
                     <Label className="text-xs font-semibold text-foreground/80">Perfil de Acesso</Label>

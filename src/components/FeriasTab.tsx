@@ -11,7 +11,7 @@ import {
 import {
   Table, TableBody, TableCell, TableHead, TableHeader, TableRow,
 } from "@/components/ui/table";
-import { Plus, Trash2, Upload, FileText, AlertTriangle, Calendar } from "lucide-react";
+import { Plus, Pencil, Save, X, Trash2, Upload, FileText, AlertTriangle, Calendar } from "lucide-react";
 import { toast } from "sonner";
 import { agendarEnvioRelatorioFerias } from "@/lib/enviarRelatorioFerias";
 
@@ -65,24 +65,56 @@ function calcularPeriodos(dataAdmissao: string, ordem: number) {
   return { inicio: toIso(inicio), fim: toIso(fim), limite: toIso(limite) };
 }
 
+const FORM_VAZIO = {
+  periodo_aquisitivo_inicio: "",
+  periodo_aquisitivo_fim: "",
+  data_limite_concessao: "",
+  dias_direito: 30,
+  data_inicio_gozo: "",
+  data_fim_gozo: "",
+  dias_gozados: 0,
+  dias_abonados: 0,
+  status: "A vencer",
+  observacoes: "",
+};
+
 export function FeriasTab({ funcionarioId, funcionarioNome, dataAdmissao }: Props) {
   const [ferias, setFerias] = useState<Ferias[]>([]);
   const [loading, setLoading] = useState(true);
   const [uploading, setUploading] = useState(false);
   const { deleteId, requestDelete, cancelDelete } = useDoubleConfirmDelete();
 
-  const [form, setForm] = useState({
-    periodo_aquisitivo_inicio: "",
-    periodo_aquisitivo_fim: "",
-    data_limite_concessao: "",
-    dias_direito: 30,
-    data_inicio_gozo: "",
-    data_fim_gozo: "",
-    dias_gozados: 0,
-    dias_abonados: 0,
-    status: "A vencer",
-    observacoes: "",
-  });
+  const [editandoId, setEditandoId] = useState<string | null>(null);
+  const [salvando, setSalvando] = useState(false);
+
+  const [form, setForm] = useState(FORM_VAZIO);
+
+  // Formulário em branco já com o próximo período sugerido pela admissão
+  const formNovoPeriodo = (quantidade: number) => {
+    const { inicio, fim, limite } = calcularPeriodos(dataAdmissao, quantidade);
+    return { ...FORM_VAZIO, periodo_aquisitivo_inicio: inicio, periodo_aquisitivo_fim: fim, data_limite_concessao: limite };
+  };
+
+  const iniciarEdicao = (f: Ferias) => {
+    setEditandoId(f.id);
+    setForm({
+      periodo_aquisitivo_inicio: f.periodo_aquisitivo_inicio,
+      periodo_aquisitivo_fim: f.periodo_aquisitivo_fim,
+      data_limite_concessao: f.data_limite_concessao,
+      dias_direito: f.dias_direito ?? 30,
+      data_inicio_gozo: f.data_inicio_gozo || "",
+      data_fim_gozo: f.data_fim_gozo || "",
+      dias_gozados: f.dias_gozados || 0,
+      dias_abonados: f.dias_abonados || 0,
+      status: f.status,
+      observacoes: f.observacoes || "",
+    });
+  };
+
+  const cancelarEdicao = () => {
+    setEditandoId(null);
+    setForm(formNovoPeriodo(ferias.length));
+  };
 
   const fetchFerias = async () => {
     setLoading(true);
@@ -116,9 +148,7 @@ export function FeriasTab({ funcionarioId, funcionarioNome, dataAdmissao }: Prop
       toast.error("Informe o período aquisitivo e a data limite.");
       return;
     }
-    const { error } = await (supabase as any).from('ferias').insert({
-      funcionario_id: funcionarioId,
-      funcionario_nome: funcionarioNome,
+    const dados = {
       periodo_aquisitivo_inicio: form.periodo_aquisitivo_inicio,
       periodo_aquisitivo_fim: form.periodo_aquisitivo_fim,
       data_limite_concessao: form.data_limite_concessao,
@@ -129,15 +159,32 @@ export function FeriasTab({ funcionarioId, funcionarioNome, dataAdmissao }: Prop
       dias_abonados: form.dias_abonados,
       status: form.status,
       observacoes: form.observacoes,
+    };
+    if (editandoId) {
+      setSalvando(true);
+      const { data, error } = await (supabase as any).from('ferias').update(dados).eq('id', editandoId).select('id');
+      setSalvando(false);
+      if (error || !data?.length) {
+        if (error) console.error(error);
+        toast.error('Não foi possível salvar as alterações do período de férias.');
+        return;
+      }
+      toast.success('Período de férias atualizado.');
+      agendarEnvioRelatorioFerias(`Período de férias alterado (${funcionarioNome})`);
+      setEditandoId(null);
+      setForm(formNovoPeriodo(ferias.length));
+      fetchFerias();
+      return;
+    }
+    const { error } = await (supabase as any).from('ferias').insert({
+      funcionario_id: funcionarioId,
+      funcionario_nome: funcionarioNome,
+      ...dados,
     });
     if (error) { console.error(error); toast.error('Erro ao adicionar férias.'); return; }
     toast.success('Período de férias cadastrado.');
     agendarEnvioRelatorioFerias(`Novo período de férias de ${funcionarioNome}`);
-    setForm({
-      periodo_aquisitivo_inicio: "", periodo_aquisitivo_fim: "", data_limite_concessao: "",
-      dias_direito: 30, data_inicio_gozo: "", data_fim_gozo: "", dias_gozados: 0, dias_abonados: 0,
-      status: "A vencer", observacoes: "",
-    });
+    setForm(FORM_VAZIO);
     fetchFerias();
   };
 
@@ -146,6 +193,7 @@ export function FeriasTab({ funcionarioId, funcionarioNome, dataAdmissao }: Prop
     if (error) toast.error('Erro ao remover.');
     else {
       toast.success('Removido.');
+      if (editandoId === id) { setEditandoId(null); setForm(FORM_VAZIO); }
       agendarEnvioRelatorioFerias(`Período de férias removido (${funcionarioNome})`);
       fetchFerias();
     }
@@ -234,9 +282,17 @@ export function FeriasTab({ funcionarioId, funcionarioNome, dataAdmissao }: Prop
         </Field>
       </div>
 
-      <Button type="button" onClick={handleAdd} className="shadow-md">
-        <Plus className="h-4 w-4 mr-1" /> Adicionar Período
-      </Button>
+      <div className="flex flex-wrap items-center gap-2">
+        <Button type="button" onClick={handleAdd} disabled={salvando} className="shadow-md">
+          {editandoId ? <Save className="h-4 w-4 mr-1" /> : <Plus className="h-4 w-4 mr-1" />}
+          {editandoId ? (salvando ? "Salvando..." : "Salvar alterações") : "Adicionar Período"}
+        </Button>
+        {editandoId && (
+          <Button type="button" variant="outline" onClick={cancelarEdicao} disabled={salvando}>
+            <X className="h-4 w-4 mr-1" /> Cancelar edição
+          </Button>
+        )}
+      </div>
 
       {loading ? (
         <p className="text-sm text-muted-foreground">Carregando...</p>
@@ -256,7 +312,7 @@ export function FeriasTab({ funcionarioId, funcionarioNome, dataAdmissao }: Prop
                 <TableHead className="text-center">Abono</TableHead>
                 <TableHead>Status Reg.</TableHead>
                 <TableHead>Comprovante</TableHead>
-                <TableHead className="w-16"></TableHead>
+                <TableHead className="w-24"></TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -266,7 +322,7 @@ export function FeriasTab({ funcionarioId, funcionarioNome, dataAdmissao }: Prop
                   ? `${f.data_inicio_gozo.split('-').reverse().join('/')}${f.data_fim_gozo ? ' a ' + f.data_fim_gozo.split('-').reverse().join('/') : ''}`
                   : '—';
                 return (
-                  <TableRow key={f.id}>
+                  <TableRow key={f.id} className={editandoId === f.id ? "bg-primary/5" : undefined}>
                     <TableCell className="text-sm">
                       {f.periodo_aquisitivo_inicio.split('-').reverse().join('/')} a {f.periodo_aquisitivo_fim.split('-').reverse().join('/')}
                     </TableCell>
@@ -292,7 +348,10 @@ export function FeriasTab({ funcionarioId, funcionarioNome, dataAdmissao }: Prop
                         </label>
                       )}
                     </TableCell>
-                    <TableCell>
+                    <TableCell className="whitespace-nowrap">
+                      <Button size="icon" variant="ghost" type="button" onClick={() => iniciarEdicao(f)} className="h-7 w-7" title="Editar período" aria-label="Editar período">
+                        <Pencil className="h-3.5 w-3.5" />
+                      </Button>
                       <Button size="icon" variant="ghost" type="button" onClick={() => requestDelete(f.id)} className="h-7 w-7 text-destructive hover:text-destructive">
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
@@ -308,7 +367,7 @@ export function FeriasTab({ funcionarioId, funcionarioNome, dataAdmissao }: Prop
       <div className="bg-muted/50 rounded-lg p-4 text-xs text-muted-foreground space-y-1">
         <p className="font-semibold flex items-center gap-1"><AlertTriangle className="h-3.5 w-3.5" /> CLT - Art. 134</p>
         <p>O empregador deve conceder as férias dentro dos 12 meses seguintes ao término do período aquisitivo.</p>
-        <p>A data limite é calculada automaticamente a partir da data de admissão.</p>
+        <p>A data limite é sugerida a partir da data de admissão e pode ser alterada pelo ícone de lápis de cada período.</p>
       </div>
 
       <DoubleConfirmDelete open={!!deleteId} onOpenChange={(open) => !open && cancelDelete()} onConfirm={() => deleteId && handleDelete(deleteId)} />

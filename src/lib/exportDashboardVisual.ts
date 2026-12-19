@@ -69,7 +69,7 @@ export async function gerarPdfDashboardVisual(raiz: HTMLElement, titulo: string,
 
   const imagens: HTMLImageElement[] = [];
   for (const el of blocos) {
-    const dataUrl = await toJpeg(el, { backgroundColor, pixelRatio: PIXEL_RATIO, quality: 0.92, filter, ...(fontEmbedCSS ? { fontEmbedCSS } : {}) });
+    const dataUrl = await toJpeg(el, { backgroundColor, pixelRatio: PIXEL_RATIO, quality: 0.92, filter, style: { margin: "0" }, ...(fontEmbedCSS ? { fontEmbedCSS } : {}) });
     imagens.push(await carregarImagem(dataUrl));
   }
 

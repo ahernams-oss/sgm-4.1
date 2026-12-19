@@ -5,6 +5,7 @@ import { ClipboardCheck, Search, X, SlidersHorizontal, Check, ChevronsUpDown, Ar
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { cpfDocumentacao, iniciouDocumentacaoCandidato } from "@/lib/inicioDocumentacaoCandidato";
+import { candidatosComDocumentosAprovados, type DocumentoPortalResumo } from "@/lib/documentosAprovadosCandidato";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -103,6 +104,7 @@ const ProcessosSeletivos = () => {
   const [cliente, setCliente] = useState("");
   const [cargo, setCargo] = useState("");
   const [status, setStatus] = useState("");
+  const [documentos, setDocumentos] = useState("");
   const [dataInicio, setDataInicio] = useState("");
   const [dataFim, setDataFim] = useState("");
   const [page, setPage] = useState(1);
@@ -111,12 +113,33 @@ const ProcessosSeletivos = () => {
   const [sortDir, setSortDir] = useState<"asc" | "desc">("desc");
 
 
+  // Situação dos documentos enviados pelo portal: só metadados, com a sessão e as políticas existentes.
+  const { data: documentosPortal = [] } = useQuery({
+    queryKey: ["documentos-aprovados-processos"],
+    queryFn: async () => {
+      const linhas: DocumentoPortalResumo[] = [];
+      for (let inicio = 0; ; inicio += 1000) {
+        const { data, error } = await supabase
+          .from("portal_documentos_candidato")
+          .select("cpf,status,processo_seletivo_id")
+          .order("id")
+          .range(inicio, inicio + 999);
+        if (error) throw error;
+        linhas.push(...(data || []));
+        if (!data || data.length < 1000) return linhas;
+      }
+    },
+    staleTime: 0,
+    refetchInterval: 30_000,
+  });
+
   const processosComReq = useMemo(() =>
     processos.map((p) => ({
       ...p,
       requisicao: requisicoes.find((r) => r.id === p.requisicaoId),
+      candidatosDocsAprovados: candidatosComDocumentosAprovados(p.id, p.candidatos, documentosPortal),
     })),
-    [processos, requisicoes]
+    [processos, requisicoes, documentosPortal]
   );
 
   const clientesUnicos = useMemo(
@@ -167,10 +190,13 @@ const ProcessosSeletivos = () => {
       const matchCliente = !cliente || p.requisicao?.unidade === cliente;
       const matchCargo = !cargo || p.requisicao?.cargoNome === cargo;
       const matchStatus = !status || getProcessoStatus(p) === status;
+      const matchDocumentos =
+        !documentos ||
+        (documentos === "aprovados") === (p.candidatosDocsAprovados.length > 0);
       const matchPeriodo =
         (!inicio || dataProc >= inicio) &&
         (!fimAjustado || dataProc <= fimAjustado);
-      return matchSearch && matchCliente && matchCargo && matchStatus && matchPeriodo;
+      return matchSearch && matchCliente && matchCargo && matchStatus && matchDocumentos && matchPeriodo;
     });
 
     return [...base].sort((a, b) => {
@@ -194,7 +220,7 @@ const ProcessosSeletivos = () => {
           return (parseData(a.dataCriacao) - parseData(b.dataCriacao)) * dir;
       }
     });
-  }, [processosComReq, search, cliente, cargo, status, dataInicio, dataFim, sortField, sortDir]);
+  }, [processosComReq, search, cliente, cargo, status, documentos, dataInicio, dataFim, sortField, sortDir]);
 
   const processosPagina = paginate(filtered, page, pageSize).paginated;
   const cpfsPagina = [...new Set(processosPagina.flatMap(p => p.candidatos.map(c => cpfDocumentacao(c.cpf))).filter(Boolean))].sort();
@@ -220,12 +246,13 @@ const ProcessosSeletivos = () => {
     setCliente("");
     setCargo("");
     setStatus("");
+    setDocumentos("");
     setDataInicio("");
     setDataFim("");
     setPage(1);
   };
 
-  const filtrosAtivos = search || cliente || cargo || status || dataInicio || dataFim;
+  const filtrosAtivos = search || cliente || cargo || status || documentos || dataInicio || dataFim;
 
   const toISO = (d: Date) => d.toISOString().slice(0, 10);
   const periodoPresets = [
@@ -245,6 +272,10 @@ const ProcessosSeletivos = () => {
     cliente && { label: `Unidade: ${cliente}`, clear: () => { setCliente(""); setPage(1); } },
     cargo && { label: `Cargo: ${cargo}`, clear: () => { setCargo(""); setPage(1); } },
     status && { label: `Status: ${statusLabels[status] || status}`, clear: () => { setStatus(""); setPage(1); } },
+    documentos && {
+      label: `Documentos: ${documentos === "aprovados" ? "Todos aprovados" : "Sem aprovação completa"}`,
+      clear: () => { setDocumentos(""); setPage(1); },
+    },
     (dataInicio || dataFim) && {
       label: `Período: ${formatBr(dataInicio) || "…"} → ${formatBr(dataFim) || "…"}`,
       clear: () => { setDataInicio(""); setDataFim(""); setPage(1); },
@@ -358,6 +389,20 @@ const ProcessosSeletivos = () => {
                     <SelectItem value="liberacao">Em liberação</SelectItem>
                     <SelectItem value="concluido">Concluído</SelectItem>
                     <SelectItem value="cancelado">Cancelado</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+
+              <div className="space-y-1.5">
+                <Label className="text-xs text-muted-foreground">Documentos</Label>
+                <Select value={documentos || " "} onValueChange={(v) => { setDocumentos(v.trim()); setPage(1); }}>
+                  <SelectTrigger className="h-9" aria-label="Documentos">
+                    <SelectValue placeholder="Todos" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value=" ">Todos</SelectItem>
+                    <SelectItem value="aprovados">Todos aprovados</SelectItem>
+                    <SelectItem value="nao_aprovados">Sem aprovação completa</SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -533,6 +578,26 @@ const ProcessosSeletivos = () => {
                             <TooltipContent className="max-w-xs">
                               <p className="font-medium">Preenchimento / envio da documentação iniciado</p>
                               <p>{candidatosIniciaram.map(c => c.nome).join(", ")}</p>
+                            </TooltipContent>
+                          </Tooltip>
+                        </TooltipProvider>
+                      )}
+                      {p.candidatosDocsAprovados.length > 0 && (
+                        <TooltipProvider>
+                          <Tooltip>
+                            <TooltipTrigger asChild>
+                              <button
+                                type="button"
+                                aria-label={`Todos os documentos aprovados: ${p.candidatosDocsAprovados.map(c => c.nome).join(", ")}`}
+                                className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full border-[3px] border-gray-400 bg-gray-100 text-green-600 focus-visible:outline focus-visible:outline-2 focus-visible:outline-ring"
+                                onClick={event => event.stopPropagation()}
+                              >
+                                <Check className="h-5 w-5" strokeWidth={4} aria-hidden="true" />
+                              </button>
+                            </TooltipTrigger>
+                            <TooltipContent className="max-w-xs">
+                              <p className="font-medium">Todos os documentos aprovados</p>
+                              <p>{p.candidatosDocsAprovados.map(c => c.nome).join(", ")}</p>
                             </TooltipContent>
                           </Tooltip>
                         </TooltipProvider>

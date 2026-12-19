@@ -26,6 +26,7 @@ import { useClientes } from "@/contexts/ClientesContext";
 import { usePerfisAcesso } from "@/contexts/PerfisAcessoContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { passwordSchema, isBcryptHash } from "@/lib/passwordPolicy";
+import { gerarSenha } from "@/lib/gerarSenha";
 import { PasswordStrengthMeter } from "@/components/PasswordStrengthMeter";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
@@ -59,6 +60,18 @@ const Usuarios = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
   const [showSenha, setShowSenha] = useState(false);
+
+  const handleGerarSenha = async () => {
+    const senha = gerarSenha();
+    setForm((f) => ({ ...f, senha }));
+    setShowSenha(true);
+    try {
+      await navigator.clipboard.writeText(senha);
+      toast.success("Senha gerada e copiada. Informe-a ao usuário antes de salvar.");
+    } catch {
+      toast.success("Senha gerada. Anote-a antes de salvar.");
+    }
+  };
   const [search, setSearch] = useState("");
   const [filterCargo, setFilterCargo] = useState<string>("todos");
   const [filterTipo, setFilterTipo] = useState<"todos" | "cliente" | "interno">("todos");
@@ -395,18 +408,24 @@ const Usuarios = () => {
                     <Label className="text-xs font-semibold text-foreground/80">
                       Senha {editingId ? "(deixe vazio para manter)" : "*"}
                     </Label>
-                    <div className="relative">
-                      <Input
-                        type={showSenha ? "text" : "password"}
-                        value={form.senha}
-                        onChange={(e) => update("senha", e.target.value)}
-                        placeholder="••••••••"
-                        className="pr-10"
-                        autoComplete="new-password"
-                      />
-                      <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors" onClick={() => setShowSenha(!showSenha)} tabIndex={-1}>
-                        {showSenha ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
-                      </button>
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+                      <div className="relative min-w-0">
+                        <Input
+                          type={showSenha ? "text" : "password"}
+                          value={form.senha}
+                          onChange={(e) => update("senha", e.target.value)}
+                          placeholder="••••••••"
+                          className="pr-10"
+                          autoComplete="new-password"
+                        />
+                        <button type="button" className="absolute right-2 top-1/2 -translate-y-1/2 text-muted-foreground hover:text-foreground transition-colors" onClick={() => setShowSenha(!showSenha)} tabIndex={-1}>
+                          {showSenha ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                        </button>
+                      </div>
+                      <Button type="button" variant="outline" className="shrink-0" onClick={handleGerarSenha}>
+                        <KeyRound className="h-4 w-4 mr-1.5" />
+                        Gerar senha
+                      </Button>
                     </div>
                     <PasswordStrengthMeter senha={form.senha} />
                     <p className="text-[11px] text-muted-foreground">

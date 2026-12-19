@@ -37,7 +37,7 @@ export function cargoRestritoAdministracao(nomeCargo: string | null | undefined)
 export function moduloExigePerfil(chave: string): boolean {
   if (chave === PERMISSAO_VALOR_ORCAMENTO_ANTES_ENVIO) return true;
   const modulo = chave.split(".")[0];
-  return modulo === "mao_obra" || modulo === "os_mao_obra" || modulo === "monitor_tv" || modulo === "painel_smart_ssos" || modulo.startsWith("gerencial_");
+  return modulo === "mao_obra" || modulo === "os_mao_obra" || modulo === "monitor_tv" || modulo === "painel_smart_ssos" || modulo === "aprovacao_smart" || modulo.startsWith("gerencial_");
 }
 
 function administracaoBloqueada(nomeCargo: string | null | undefined, chave: string): boolean {

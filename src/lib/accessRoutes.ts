@@ -34,6 +34,7 @@ export const ACCESS_ROUTES: { perm: string; url: string }[] = [
   { perm: "requisicoes_compras", url: "/compras/requisicoes" },
   { perm: "cotacoes", url: "/compras/cotacoes" },
   { perm: "pedidos_compra", url: "/compras/pedidos" },
+  { perm: "aprovacao_smart", url: "/compras/aprovacao-smart" },
   { perm: "recebimento", url: "/compras/recebimento" },
   { perm: "recebimento", url: "/compras/recebimento/rejeitados" },
   { perm: "estoque", url: "/compras/estoque" },

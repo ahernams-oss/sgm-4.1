@@ -103,6 +103,7 @@ const CotacaoComprasPage = lazy(() => import("./pages/CotacaoCompras.tsx"));
 const PedidoCompraPage = lazy(() => import("./pages/PedidoCompra.tsx"));
 const InteligenciaComprasPage = lazy(() => import("./pages/InteligenciaCompras.tsx"));
 const AssinarLotePcPage = lazy(() => import("./pages/AssinarLotePc.tsx"));
+const AprovacaoSmartPage = lazy(() => import("./pages/AprovacaoSmart.tsx"));
 const AprovarLoteCotacoesPage = lazy(() => import("./pages/AprovarLoteCotacoes.tsx"));
 const PropostaFornecedorPage = lazy(() => import("./pages/PropostaFornecedor.tsx"));
 const PortalFornecedorPage = lazy(() => import("./pages/PortalFornecedor.tsx"));
@@ -303,6 +304,7 @@ function ProtectedAppRoutes() {
         <Route path="/compras/inteligencia" element={<RotaProtegida perm="requisicoes_compras"><InteligenciaComprasPage /></RotaProtegida>} />
         <Route path="/compras/assinar-lote-pc" element={<RotaProtegida perm="pedidos_compra"><AssinarLotePcPage /></RotaProtegida>} />
         <Route path="/compras/aprovar-lote-cotacoes" element={<RotaProtegida perm="cotacoes"><AprovarLoteCotacoesPage /></RotaProtegida>} />
+        <Route path="/compras/aprovacao-smart" element={<RotaProtegida perm="aprovacao_smart"><AprovacaoSmartPage /></RotaProtegida>} />
         <Route path="/compras/recebimento" element={<RotaProtegida perm="recebimento"><RecebimentoComprasPage /></RotaProtegida>} />
         <Route path="/compras/recebimento/rejeitados" element={<RotaProtegida perm="recebimento"><MateriaisRejeitadosPage /></RotaProtegida>} />
         <Route path="/compras/estoque" element={<RotaProtegida perm="estoque"><EstoquePage /></RotaProtegida>} />

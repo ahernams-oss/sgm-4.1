@@ -247,6 +247,11 @@ const MODULOS_CADASTRADOS: GrupoPermissao[] = [
         ],
       },
       {
+        key: "aprovacao_smart",
+        label: "Aprovação SMART",
+        acoes: [{ key: "aprovacao_smart.aprovar", label: "Pode usar a Aprovação SMART de Cotações" }],
+      },
+      {
         key: "pedidos_compra",
         label: "Ordens de Compra (PC)",
         acoes: [

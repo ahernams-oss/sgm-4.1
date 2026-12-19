@@ -8,7 +8,7 @@ const MENUS_PERMISSOES: { grupo: string; chaves: string[] }[] = [
   { grupo: "Solicitações de Serviço", chaves: ["solicitacao_servicos"] },
   { grupo: "Ordens de Serviço", chaves: ["ordem_servico", "os_assinatura"] },
   { grupo: "Obras", chaves: ["dashboard_medicoes", "rdo", "cronograma", "boletim_medicao", "eventograma", "contratos_terceiros", "medicoes", "bim"] },
-  { grupo: "Compras e Suprimentos", chaves: ["dashboard_compras", "requisicoes_compras", "cotacoes", "pedidos_compra", "pc_assinatura", "inteligencia_compras", "recebimento", "estoque", "relatorios_estoque", "pregao"] },
+  { grupo: "Compras e Suprimentos", chaves: ["dashboard_compras", "requisicoes_compras", "cotacoes", "aprovacao_smart", "pedidos_compra", "pc_assinatura", "inteligencia_compras", "recebimento", "estoque", "relatorios_estoque", "pregao"] },
   { grupo: "Licitações", chaves: ["licitacoes"] },
   { grupo: "Jurídico", chaves: ["juridico"] },
   { grupo: "Comunicação", chaves: ["comunicacao_mensagens", "comunicacao_avisos", "comunicacao_notificacoes", "comunicacao_whatsapp"] },

@@ -1,16 +1,9 @@
-import { useMemo, useState, useCallback } from "react";
+import { useMemo, useState } from "react";
 import { loadPersistedFilters, usePersistFilters } from "@/lib/persistedFilters";
-import { useCotacaoCompras, CotacaoCompras, ItemVencedor } from "@/contexts/CotacaoComprasContext";
+import { useCotacaoCompras } from "@/contexts/CotacaoComprasContext";
 import { useRequisicaoCompras } from "@/contexts/RequisicaoComprasContext";
-import { usePedidoCompra, PedidoCompra } from "@/contexts/PedidoCompraContext";
-import { useClientes } from "@/contexts/ClientesContext";
-import { useAuth } from "@/contexts/AuthContext";
-import { useCargos } from "@/contexts/CargosContext";
-import { useLimiteAprovacao } from "@/hooks/useLimiteAprovacao";
-import { usePermissao } from "@/hooks/usePermissao";
-import { usePcAssinaturas } from "@/contexts/PcAssinaturasContext";
-import { gerarHashPc } from "@/lib/assinaturaHashPc";
-import { obterIpOrigem } from "@/lib/assinaturaHashOs";
+import { useAprovarCotacoesMenorPreco, type PreviaCotacao } from "@/hooks/useAprovarCotacoesMenorPreco";
+import { previaMenorPreco } from "@/lib/aprovacaoMenorPreco";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,40 +16,22 @@ import { useToast } from "@/hooks/use-toast";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
 import { matchNumero } from "@/lib/matchNumero";
 import { CheckCircle2, Search, Trophy, AlertTriangle, ShieldCheck, MessageCircle, Loader2 } from "lucide-react";
-import { notificarCompras, formatarPrioridade, formatarDataHora, formatarData, formatarPedido } from "@/lib/notificacoesCompras";
-import { notificarPedidoGrupo } from "@/lib/notificacaoPedidoCompra";
-import { useEmpresa } from "@/contexts/EmpresaContext";
 import { InputOTP, InputOTPGroup, InputOTPSlot } from "@/components/ui/input-otp";
-import { supabase } from "@/integrations/supabase/client";
 
-type Preview = {
-  cotacao: CotacaoCompras;
-  reqNumero: number;
-  centroCusto: string;
-  centroCustoNome: string;
-  itens: Array<{ itemId: string; descricao: string; quantidade: number; fornecedorId: string; fornecedorNome: string; precoUnitario: number; total: number; }>;
-  porFornecedor: Array<{ fornecedorId: string; fornecedorNome: string; total: number; qtdItens: number; }>;
-  totalCotacao: number;
-  possivel: boolean;
-  motivo?: string;
-};
+type Preview = PreviaCotacao;
 
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
 export default function AprovarLoteCotacoesPage() {
-  const { cotacoes, aprovarCotacao } = useCotacaoCompras();
-  const { requisicoes, updateStatus } = useRequisicaoCompras();
-  const { addPedido } = usePedidoCompra();
-  const { clientes } = useClientes();
-  const { usuarioLogado } = useAuth();
-  const { cargos } = useCargos();
-  const { podeAprovar } = useLimiteAprovacao();
-  const { tem } = usePermissao();
-  const { registrar: registrarAssinaturaPc } = usePcAssinaturas();
-  const { empresa } = useEmpresa();
+  const { cotacoes } = useCotacaoCompras();
+  const { requisicoes } = useRequisicaoCompras();
   const { toast } = useToast();
+  const aprovacao = useAprovarCotacoesMenorPreco({
+    justificativa: "Aprovação em lote — menor preço por item",
+    origem: "aprovação em lote — menor preço",
+  });
+  const { processing, otpStep, otpCode, setOtpCode, otpTelefone, otpError, enviarOtp } = aprovacao;
 
-  const podeAprovarCot = tem("cotacoes.status.finalizada");
 
   const _alcSavedFilters = loadPersistedFilters<{ search: string; fCompradorId: string; fFornecedorId: string; fCentroCustoId: string; fStatus: string; fValorMin: string; fValorMax: string; }>("aprovar_lote_cotacoes_filters_v1");
   const [search, setSearch] = useState(_alcSavedFilters?.search ?? "");
@@ -71,11 +46,6 @@ export default function AprovarLoteCotacoesPage() {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const [confirmOpen, setConfirmOpen] = useState(false);
-  const [processing, setProcessing] = useState(false);
-  const [otpStep, setOtpStep] = useState<"idle" | "sending" | "await" | "verifying">("idle");
-  const [otpCode, setOtpCode] = useState("");
-  const [otpTelefone, setOtpTelefone] = useState("");
-  const [otpError, setOtpError] = useState("");
 
   const elegiveis = useMemo(() => {
     return cotacoes
@@ -83,47 +53,10 @@ export default function AprovarLoteCotacoesPage() {
       .sort((a, b) => b.numero - a.numero);
   }, [cotacoes]);
 
-  const previews: Preview[] = useMemo(() => {
-    return elegiveis.map(c => {
-      const req = requisicoes.find(r => r.id === c.requisicaoId);
-      if (!req) return { cotacao: c, reqNumero: c.requisicaoNumero, centroCusto: "", centroCustoNome: "", itens: [], porFornecedor: [], totalCotacao: 0, possivel: false, motivo: "RCS não encontrada" };
-      const itens = req.itens.map(item => {
-        // Menor preço por item entre todas as propostas que ofertaram esse item
-        let melhor: { fornecedorId: string; fornecedorNome: string; precoUnitario: number } | null = null;
-        for (const p of c.propostas) {
-          const linha = p.itens.find(i => i.itemId === item.id);
-          if (!linha || linha.precoUnitario <= 0) continue;
-          if (!melhor || linha.precoUnitario < melhor.precoUnitario) {
-            melhor = { fornecedorId: p.fornecedorId, fornecedorNome: p.fornecedorNome, precoUnitario: linha.precoUnitario };
-          }
-        }
-        return melhor
-          ? { itemId: item.id, descricao: item.descricao, quantidade: item.quantidade, fornecedorId: melhor.fornecedorId, fornecedorNome: melhor.fornecedorNome, precoUnitario: melhor.precoUnitario, total: melhor.precoUnitario * item.quantidade }
-          : { itemId: item.id, descricao: item.descricao, quantidade: item.quantidade, fornecedorId: "", fornecedorNome: "—", precoUnitario: 0, total: 0 };
-      });
-      const cobertos = itens.every(i => i.fornecedorId);
-      const totalCotacao = itens.reduce((s, i) => s + i.total, 0);
-      const mapa = new Map<string, { fornecedorNome: string; total: number; qtdItens: number }>();
-      itens.forEach(i => {
-        if (!i.fornecedorId) return;
-        const cur = mapa.get(i.fornecedorId) || { fornecedorNome: i.fornecedorNome, total: 0, qtdItens: 0 };
-        cur.total += i.total; cur.qtdItens += 1;
-        mapa.set(i.fornecedorId, cur);
-      });
-      const porFornecedor = Array.from(mapa.entries()).map(([fornecedorId, v]) => ({ fornecedorId, ...v }));
-      return {
-        cotacao: c,
-        reqNumero: req.numero,
-        centroCusto: req.centroCusto,
-        centroCustoNome: req.centroCustoNome,
-        itens,
-        porFornecedor,
-        totalCotacao,
-        possivel: cobertos,
-        motivo: cobertos ? undefined : "Nem todos os itens têm preço ofertado",
-      };
-    });
-  }, [elegiveis, requisicoes]);
+  const previews: Preview[] = useMemo(
+    () => elegiveis.map(c => previaMenorPreco(c, requisicoes.find(r => r.id === c.requisicaoId))),
+    [elegiveis, requisicoes],
+  );
 
   const compradoresOpts = useMemo(() => {
     const set = new Set<string>();
@@ -176,175 +109,18 @@ export default function AprovarLoteCotacoesPage() {
   const selecionados = filtered.filter(p => selected.includes(p.cotacao.id) && p.possivel);
   const totalSelecionado = selecionados.reduce((s, p) => s + p.totalCotacao, 0);
 
-  const assinarPedido = useCallback(async (pedido: PedidoCompra) => {
-    if (!usuarioLogado) return;
-    try {
-      const hash = await gerarHashPc(pedido);
-      const ip = await obterIpOrigem();
-      const cargo = cargos.find(c => c.id === usuarioLogado.cargoId);
-      await registrarAssinaturaPc({
-        pedido_id: pedido.id,
-        pedido_numero: pedido.numero,
-        papel: "aprovador",
-        signatario_user_id: usuarioLogado.id,
-        signatario_nome: usuarioLogado.nome,
-        signatario_email: usuarioLogado.email,
-        signatario_cargo: cargo?.nome || "",
-        signatario_matricula: usuarioLogado.matricula || "",
-        hash_documento: hash,
-        ip_origem: ip,
-        user_agent: navigator.userAgent,
-      });
-    } catch (e) { console.error("Falha ao assinar PC em lote:", e); }
-  }, [usuarioLogado, cargos, registrarAssinaturaPc]);
-
-  const notificarCliente = (reqId: string) => {
-    const r = requisicoes.find(x => x.id === reqId);
-    if (!r) return;
-    const cli = clientes.find(c => c.id === r.centroCusto);
-    if (!cli?.grupoWhatsapp) return;
-    notificarCompras({
-      jid: cli.grupoWhatsapp,
-      clienteNome: cli.nome,
-      pedido: formatarPedido(r.numero, r.dataCriacao),
-      statusLabel: "APROVADA - PEDIDO EMITIDO (COMPRADO)",
-      dataSolicitacao: formatarDataHora(r.dataCriacao),
-      dataExtraLabel: "Data da aprovação",
-      dataExtraValor: formatarDataHora(new Date().toISOString()),
-      solicitante: r.solicitante,
-      prioridade: formatarPrioridade(r.urgencia),
-      obs: r.justificativa,
-      entregaPrevista: r.prazoDesejado ? formatarData(r.prazoDesejado) : undefined,
-    });
-  };
-
-  const notificarPedidoNoGrupo = async (pedido: PedidoCompra, reqId: string) => {
-    const r = requisicoes.find(x => x.id === reqId);
-    const cli = r ? clientes.find(c => c.id === r.centroCusto) : null;
-    if (!cli?.grupoWhatsapp) return;
-    await notificarPedidoGrupo({
-      jid: cli.grupoWhatsapp,
-      clienteNome: cli.nome,
-      pedido,
-      empresa,
-      fornecedor: clientes.find(c => c.id === pedido.fornecedorId) || null,
-      autorizadoPor: usuarioLogado?.nome || "",
-    });
-  };
-
-  const enviarOtp = async () => {
-    if (!usuarioLogado?.id) { toast({ title: "Usuário não identificado.", variant: "destructive" }); return; }
-    setOtpError("");
-    setOtpStep("sending");
-    try {
-      const { data, error } = await supabase.functions.invoke("mfa-send-otp", {
-        body: { usuario_id: usuarioLogado.id, purpose: "aprovacao_lote_cotacoes" },
-      });
-      if (error || !data?.success) {
-        setOtpStep("idle");
-        setOtpError(data?.error || error?.message || "Falha ao enviar código.");
-        return;
-      }
-      setOtpTelefone(data.telefone_mascarado || "");
-      setOtpCode("");
-      setOtpStep("await");
-      toast({ title: "Código enviado por WhatsApp." });
-    } catch (e: unknown) {
-      setOtpStep("idle");
-      setOtpError(e instanceof Error ? e.message : "Falha ao enviar código.");
-    }
-  };
-
-  const abrirConfirmacao = async () => {
-    if (!podeAprovarCot) { toast({ title: "Você não possui permissão para aprovar cotações.", variant: "destructive" }); return; }
+  const abrirConfirmacao = () => {
     if (selecionados.length === 0) return;
-    if (!podeAprovar(totalSelecionado, "compras")) return;
-    setConfirmOpen(true);
-    setOtpStep("idle");
-    setOtpCode("");
-    setOtpError("");
-    await enviarOtp();
+    if (aprovacao.iniciar(selecionados)) setConfirmOpen(true);
   };
 
   const executar = async () => {
-    if (!podeAprovarCot) { toast({ title: "Você não possui permissão para aprovar cotações.", variant: "destructive" }); return; }
-    if (selecionados.length === 0) return;
-    if (!podeAprovar(totalSelecionado, "compras")) { setConfirmOpen(false); return; }
-    if (!usuarioLogado?.id) return;
-
-    // Verifica OTP
-    setOtpStep("verifying");
-    setOtpError("");
-    try {
-      const { data, error } = await supabase.functions.invoke("mfa-verify-otp", {
-        body: { usuario_id: usuarioLogado.id, purpose: "aprovacao_lote_cotacoes", code: otpCode },
-      });
-      if (error || !data?.success) {
-        setOtpStep("await");
-        setOtpError(data?.error || error?.message || "Código inválido.");
-        return;
-      }
-    } catch (e: unknown) {
-      setOtpStep("await");
-      setOtpError(e instanceof Error ? e.message : "Falha ao validar código.");
-      return;
-    }
-
-    setProcessing(true);
-    let okCount = 0;
-    let pcCount = 0;
-    for (const prev of selecionados) {
-      try {
-        const cot = prev.cotacao;
-        const req = requisicoes.find(r => r.id === cot.requisicaoId);
-        if (!req) continue;
-
-        const itensVencedores: ItemVencedor[] = prev.itens.map(i => ({
-          itemId: i.itemId, fornecedorId: i.fornecedorId, fornecedorNome: i.fornecedorNome,
-        }));
-        const fornIds = [...new Set(itensVencedores.map(iv => iv.fornecedorId))];
-        const principal = fornIds[0];
-
-        await aprovarCotacao(cot.id, principal, "Aprovação em lote — menor preço por item", itensVencedores);
-
-        const pedidos: PedidoCompra[] = [];
-        for (const fid of fornIds) {
-          const prop = cot.propostas.find(p => p.fornecedorId === fid);
-          if (!prop) continue;
-          const itemIds = itensVencedores.filter(iv => iv.fornecedorId === fid).map(iv => iv.itemId);
-          const itensPedido = prop.itens
-            .filter(i => itemIds.includes(i.itemId))
-            .map(i => ({ itemId: i.itemId, descricao: i.descricao, quantidade: i.quantidade, unidadeMedida: i.unidadeMedida, precoUnitario: i.precoUnitario, valorTotal: i.precoUnitario * i.quantidade }));
-          const novo = await addPedido({
-            cotacaoId: cot.id,
-            requisicaoId: cot.requisicaoId,
-            requisicaoNumero: cot.requisicaoNumero,
-            comprador: usuarioLogado?.nome || "Comprador",
-            fornecedorId: prop.fornecedorId,
-            fornecedorNome: prop.fornecedorNome,
-            itens: itensPedido,
-            condicaoPagamento: prop.condicaoPagamento,
-            prazoEntrega: prop.prazoEntrega,
-            localEntrega: req.localEntrega || "",
-            observacoes: "",
-          } as any);
-          pedidos.push(novo);
-          pcCount++;
-        }
-        await Promise.all(pedidos.map(p => assinarPedido(p)));
-        await Promise.all(pedidos.map(p => notificarPedidoNoGrupo(p, cot.requisicaoId)));
-        await updateStatus(cot.requisicaoId, "Pedido Emitido", usuarioLogado?.nome || "Aprovador",
-          fornIds.length > 1 ? `${fornIds.length} pedidos gerados (aprovação em lote — menor preço)` : "Pedido gerado (aprovação em lote — menor preço)");
-        notificarCliente(cot.requisicaoId);
-        okCount++;
-      } catch (e) {
-        console.error("Erro ao aprovar cotação em lote:", e);
-      }
-    }
-    setProcessing(false);
+    const resultado = await aprovacao.executar(selecionados);
+    if (resultado.status === "codigo") return;
     setConfirmOpen(false);
+    if (resultado.status !== "feito") return;
     setSelected([]);
-    toast({ title: `Lote processado: ${okCount} cotação(ões) aprovada(s), ${pcCount} PC(s) emitido(s) e assinado(s).` });
+    toast({ title: `Lote processado: ${resultado.aprovadas} cotação(ões) aprovada(s), ${resultado.pedidos} PC(s) emitido(s) e assinado(s).` });
   };
 
   return (

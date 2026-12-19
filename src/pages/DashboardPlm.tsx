@@ -3,6 +3,7 @@ import { Activity, AlertTriangle, BarChart3, CalendarClock, CheckCircle2, Chevro
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { baixarDashboardPlm, gerarExcelDashboardPlm, gerarPdfDashboardPlm } from "@/lib/exportDashboardPlm";
+import DashboardPdfButton from "@/components/dashboard/DashboardPdfButton";
 import { Bar, BarChart, CartesianGrid, Legend, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { usePlanosManutencao, type PlanoAtividade, type PlanoExecucao, type PlanoManutencao } from "@/contexts/PlanosManutencaoContext";
 import { useClientes } from "@/contexts/ClientesContext";
@@ -83,6 +84,7 @@ export function DashboardPlmContent({ planos, atividades, execucoes, clientes, l
       <div className="flex flex-wrap items-center gap-2">
         <Button variant="outline" size="sm" disabled={loading || periodoInvalido || Boolean(exportando) || !visiveis.length} onClick={() => void exportar("pdf")}>{exportando === "pdf" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileText className="mr-2 h-4 w-4" />}PDF</Button>
         <Button variant="outline" size="sm" disabled={loading || periodoInvalido || Boolean(exportando) || !visiveis.length} onClick={() => void exportar("excel")}>{exportando === "excel" ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FileSpreadsheet className="mr-2 h-4 w-4" />}Excel</Button>
+        <DashboardPdfButton title="Dashboard PLM" variant="outline" className="gap-2" />
         <Button variant="outline" size="icon" title="Atualizar dashboard" aria-label="Atualizar dashboard" disabled={loading || atualizando} onClick={async () => { setAtualizando(true); try { await refresh(); setHoje(dataPlmHoje()); } finally { setAtualizando(false); } }}><RefreshCw className={`h-4 w-4 ${loading || atualizando ? "animate-spin" : ""}`} /></Button>
       </div>
     </header>

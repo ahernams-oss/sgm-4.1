@@ -1,6 +1,7 @@
 import { Button } from "@/components/ui/button";
 import { FileSpreadsheet, FileDown } from "lucide-react";
 import { toast } from "sonner";
+import DashboardPdfButton from "./DashboardPdfButton";
 import { exportarKpisCsv, exportarKpisPdf, type KpiExportItem } from "@/lib/exportKpis";
 
 interface Props {
@@ -40,6 +41,7 @@ export default function DashboardExportButtons({ title, kpis, context, variant =
       <Button variant="secondary" size="sm" className={cls} onClick={() => run(exportarKpisPdf, "PDF")}>
         <FileDown className="h-3.5 w-3.5" /> KPIs PDF
       </Button>
+      <DashboardPdfButton title={title} {...(context ? { context } : {})} className={cls} />
     </>
   );
 }

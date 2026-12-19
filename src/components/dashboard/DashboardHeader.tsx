@@ -23,6 +23,7 @@ export default function DashboardHeader({
 }: Props) {
   return (
     <div
+      data-dashboard-header
       className={cn(
         "relative overflow-hidden rounded-2xl border border-border/60 bg-gradient-to-br from-primary via-primary/90 to-indigo-700 p-4 sm:p-6 md:p-8 text-primary-foreground shadow-lg",
         className,

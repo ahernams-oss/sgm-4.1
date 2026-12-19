@@ -577,7 +577,7 @@
     "src/lib/api-schemas/sgm-app.ts": "sha256:2d39c144e66bfefa4ecb3833ef2c39fda364916cdb50fd17022664f394d35fa2",
     "src/lib/aprovacaoSsApp.ts": "sha256:59073b3c62e83fc848361284bda1c7086d0547ca761cd05f05d1d4795c74c34b",
     "src/lib/edge/auth.ts": "sha256:16148e6cf2ff053a6e1d39e34af80778b5f5efc63bc3aeb72825701c43191ad6",
-    "src/lib/edge/registry.ts": "sha256:492073368a48a5cba14614ed31d7393f108fefc361c2fff22d52407dcc5b1437",
+    "src/lib/edge/registry.ts": "sha256:b840bbd56c484b3c9fe959564fa98b191c293a2f22422f3e6d2ab9c494719c11",
     "src/lib/formatNumero.ts": "sha256:ea56b3f4ab30c23848e0cd4d840e449048b48e3a77d98073f22f0c156f0ce236",
     "src/lib/limiteAprovacao.ts": "sha256:96c73e569d54d71f3f1aa21e60069e30cf58c34c702af5ff4f61279472204ccb",
     "src/lib/notificacaoSSEmergencial.server.ts": "sha256:db0f32787bd7b126e7f0a1ecccff754ff26149f9725867a5156a9bdee27e850a",

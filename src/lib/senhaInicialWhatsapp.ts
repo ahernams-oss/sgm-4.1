@@ -2,7 +2,8 @@
 // A senha nunca entra em tabela, fila, auditoria, token ou log: existe só na memória da tela,
 // no corpo da chamada (HTTPS) e na mensagem entregue ao telefone cadastrado do usuário.
 
-export const ENDERECO_SGM = "https://reserva.lasant.com.br";
+// Endereço de acesso exigido pelo dono do sistema em toda mensagem de senha.
+export const ENDERECO_SGM = "https://app.lasant.com.br";
 
 export function mensagemSenhaInicial(d: { nome: string; email: string; senha: string }): string {
   const primeiroNome = d.nome.trim().split(/\s+/)[0] ?? "";
@@ -12,7 +13,7 @@ export function mensagemSenhaInicial(d: { nome: string; email: string; senha: st
     primeiroNome ? `Olá, ${primeiroNome}.` : "Olá.",
     "Seu acesso ao SGM foi liberado.",
     "",
-    `Endereço: ${ENDERECO_SGM}`,
+    `Endereço de acesso: ${ENDERECO_SGM}`,
     `E-mail: ${d.email.trim()}`,
     `Senha inicial: ${d.senha}`,
     "",

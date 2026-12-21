@@ -10,6 +10,12 @@ describe("senha inicial por WhatsApp", () => {
     expect(m).toContain("troque a senha no primeiro acesso");
   });
 
+  it("sempre traz o endereço de acesso app.lasant.com.br", () => {
+    const m = mensagemSenhaInicial({ nome: "", email: "a@lasant.com.br", senha: "Ab3#xyzKLM" });
+    expect(m).toContain("Endereço de acesso: https://app.lasant.com.br");
+    expect(m).not.toContain("reserva.lasant.com.br");
+  });
+
   it("nunca repete a senha na mensagem de erro, mesmo que o provedor devolva o texto enviado", () => {
     const erro = new Error('PlugSend text [500]: {"text":"Senha inicial: Ab3#xyzKLM"}');
     expect(erroSeguroEnvioSenha(erro)).toBe("O WhatsApp recusou o envio (código 500).");

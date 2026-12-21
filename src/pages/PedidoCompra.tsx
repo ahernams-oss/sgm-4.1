@@ -22,7 +22,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogD
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Search, Eye, Clock, ArrowRight, CheckSquare, FileDown, Mail, MessageCircle, Send, FilterX, Wallet, AlertTriangle } from "lucide-react";
+import { Search, Eye, Clock, ArrowRight, CheckSquare, FileDown, Mail, MessageCircle, Send, FilterX, Wallet, AlertTriangle, ArrowLeftRight } from "lucide-react";
+import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
+import { itensRedirecionadosDaOrdem } from "@/lib/redirecionamentoOrdem";
 import { gerarContasPagarDePC } from "@/lib/financeiroFromPC";
 import { matchNumero } from "@/lib/matchNumero";
 import { format } from "date-fns";
@@ -633,7 +635,35 @@ export default function PedidoCompraPage() {
                   );
                 })(),
                 data: format(new Date(p.dataCriacao), "dd/MM/yyyy"),
-                fornecedor: p.fornecedorNome,
+                fornecedor: (() => {
+                  const redirecionados = itensRedirecionadosDaOrdem(p, p.cotacaoId ? cotacoes.find(c => c.id === p.cotacaoId) : undefined);
+                  if (redirecionados.length === 0) return p.fornecedorNome;
+                  return (
+                    <div className="flex flex-col items-start gap-1">
+                      <span>{p.fornecedorNome}</span>
+                      <TooltipProvider delayDuration={150}>
+                        <Tooltip>
+                          <TooltipTrigger asChild>
+                            <button type="button" data-testid="oc-redirecionada" className="cursor-help rounded-full focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring">
+                              <Badge variant="outline" className="text-[10px] bg-purple-100 text-purple-700 border-purple-200">
+                                <ArrowLeftRight className="h-3 w-3 mr-1" /> Redirecionado
+                              </Badge>
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent className="max-w-sm space-y-2 text-xs">
+                            {redirecionados.map(r => (
+                              <div key={r.itemId}>
+                                <div className="font-semibold">{r.descricao}</div>
+                                <div>Vencedor original: {r.fornecedorOriginal}</div>
+                                <div>Justificativa: {r.motivo || "não informada"}</div>
+                              </div>
+                            ))}
+                          </TooltipContent>
+                        </Tooltip>
+                      </TooltipProvider>
+                    </div>
+                  );
+                })(),
                 valorTotal: <span className="font-medium">{formatCurrency(p.valorTotal)}</span>,
                 prazo: p.prazoEntrega || "-",
                 status: <Badge title={atrasoTitle} className={`${statusColors[p.status]} ${atrasoEntrega ? "animate-blink-urgent" : ""}`}>{p.status}</Badge>,
@@ -711,6 +741,23 @@ export default function PedidoCompraPage() {
                 <div><span className="text-muted-foreground">Local Entrega:</span> {viewPedido.localEntrega || "-"}</div>
                 <div><span className="text-muted-foreground">Status:</span> <Badge className={statusColors[viewPedido.status]}>{viewPedido.status}</Badge></div>
               </div>
+
+              {(() => {
+                const redirecionados = itensRedirecionadosDaOrdem(viewPedido, viewPedido.cotacaoId ? cotacoes.find(c => c.id === viewPedido.cotacaoId) : undefined);
+                if (redirecionados.length === 0) return null;
+                return (
+                  <div data-testid="oc-redirecionamento-detalhe" className="rounded-md border border-purple-200 bg-purple-50 p-3 text-sm text-purple-900">
+                    <div className="mb-1 flex items-center gap-1 font-semibold"><ArrowLeftRight className="h-4 w-4" /> Fornecedor redirecionado na confirmação de valores</div>
+                    <ul className="space-y-1">
+                      {redirecionados.map(r => (
+                        <li key={r.itemId}>
+                          {r.descricao} — vencedor original: <strong>{r.fornecedorOriginal}</strong>. Justificativa: {r.motivo || "não informada"}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                );
+              })()}
 
               <h3 className="font-semibold mt-4">Itens</h3>
               <Table>

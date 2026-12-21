@@ -43,6 +43,11 @@ export function correspondeCentroCustoCompras(
   return centroCustoDaRequisicao(requisicao)?.id === centroCustoSelecionado;
 }
 
+/** Chave de comparação de um nome de centro de custo, sem diferenciar maiúsculas ou espaços nas pontas. */
+export function chaveCentroCusto(nome: string): string {
+  return nome.trim().toLocaleLowerCase("pt-BR");
+}
+
 /**
  * Centros de custo exibidos em um título de Contas a Pagar: o da Ordem de Compra
  * (vindo da requisição) vem primeiro, seguido dos centros lançados no próprio título,
@@ -57,7 +62,7 @@ export function centrosCustoDoTitulo(
   const incluir = (nome: string | null | undefined) => {
     const limpo = (nome ?? "").trim();
     if (!limpo) return;
-    const chave = limpo.toLocaleLowerCase("pt-BR");
+    const chave = chaveCentroCusto(limpo);
     if (vistos.has(chave)) return;
     vistos.add(chave);
     nomes.push(limpo);

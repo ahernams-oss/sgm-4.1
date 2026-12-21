@@ -29,7 +29,7 @@ import { usePermissao } from "@/hooks/usePermissao";
 import { useNavigate } from "@/lib/router-compat";
 import { usePedidoCompra } from "@/contexts/PedidoCompraContext";
 import { useRequisicaoCompras } from "@/contexts/RequisicaoComprasContext";
-import { centrosCustoDoTitulo } from "@/lib/centroCustoCompras";
+import { centrosCustoDoTitulo, chaveCentroCusto } from "@/lib/centroCustoCompras";
 import { gerarContasPagarDePC } from "@/lib/financeiroFromPC";
 
 const empty = {
@@ -279,6 +279,36 @@ export default function ContasPagar() {
     setForm(empty); setEditingId(null); setUsarRateio(false); setRateio([]);
   };
 
+  // Centros de custo de cada título: o da Ordem de Compra primeiro, depois os do próprio título e do rateio.
+  const centrosPorTitulo = useMemo(() => {
+    const pedidosPorId = new Map(pedidosCompra.map(p => [p.id, p]));
+    const requisicoesPorId = new Map(requisicoesCompra.map(r => [r.id, r]));
+    const nomeCentro = (id: string | null | undefined) => centrosCusto.find(cc => cc.id === id)?.nome;
+    const mapa = new Map<string, string[]>();
+    for (const c of contasPagar) {
+      const pcId = (c as any).pedido_compra_id as string | null | undefined;
+      const oc = pcId ? pedidosPorId.get(pcId) : undefined;
+      const requisicao = oc ? requisicoesPorId.get(oc.requisicaoId) : undefined;
+      mapa.set(c.id, centrosCustoDoTitulo(requisicao, [
+        nomeCentro(c.centro_custo_id),
+        ...rateiosPagar.filter(r => r.conta_pagar_id === c.id).map(r => nomeCentro(r.centro_custo_id)),
+      ]));
+    }
+    return mapa;
+  }, [contasPagar, pedidosCompra, requisicoesCompra, centrosCusto, rateiosPagar]);
+
+  const opcoesCentroCusto = useMemo(() => {
+    const opcoes = new Map<string, string>();
+    for (const nomes of centrosPorTitulo.values()) {
+      for (const nome of nomes) {
+        const chave = chaveCentroCusto(nome);
+        if (!opcoes.has(chave)) opcoes.set(chave, nome);
+      }
+    }
+    return Array.from(opcoes, ([value, label]) => ({ value, label }))
+      .sort((a, b) => a.label.localeCompare(b.label, "pt-BR", { numeric: true }));
+  }, [centrosPorTitulo]);
+
   const filtradas = useMemo(() => {
     const vmin = fValorMin ? parseFloat(fValorMin.replace(",", ".")) : null;
     const vmax = fValorMax ? parseFloat(fValorMax.replace(",", ".")) : null;
@@ -294,14 +324,15 @@ export default function ContasPagar() {
       }
       if (fPlanoConta !== "todos" && c.plano_conta_id !== fPlanoConta) return false;
       if (fCentroCusto !== "todos" && c.centro_custo_id !== fCentroCusto &&
-          !rateiosPagar.some(r => r.conta_pagar_id === c.id && r.centro_custo_id === fCentroCusto)) return false;
+          !rateiosPagar.some(r => r.conta_pagar_id === c.id && r.centro_custo_id === fCentroCusto) &&
+          !(centrosPorTitulo.get(c.id) ?? []).some(nome => chaveCentroCusto(nome) === fCentroCusto)) return false;
       if (fContaBanc !== "todos" && c.conta_bancaria_id !== fContaBanc) return false;
       if (!venceNoPeriodo(c.data_vencimento, periodo)) return false;
       if (vmin !== null && Number(c.valor_total) < vmin) return false;
       if (vmax !== null && Number(c.valor_total) > vmax) return false;
       return true;
     }).sort((a, b) => a.data_vencimento.localeCompare(b.data_vencimento));
-  }, [contasPagar, rateiosPagar, busca, filtroStatus, fFornecedor, fPlanoConta, fCentroCusto, fContaBanc, periodo, fValorMin, fValorMax]);
+  }, [contasPagar, rateiosPagar, centrosPorTitulo, busca, filtroStatus, fFornecedor, fPlanoConta, fCentroCusto, fContaBanc, periodo, fValorMin, fValorMax]);
 
   const { paginated, totalPages } = paginate(filtradas, page, pageSize);
   const totais = useMemo(() => ({
@@ -511,7 +542,7 @@ export default function ContasPagar() {
               <label className="text-[10px] text-muted-foreground">Centro de custo</label>
               <SearchableFilter className="w-48" value={fCentroCusto}
                 onChange={(v) => { setFCentroCusto(v); setPage(1); }}
-                options={centrosCusto.map((c: any) => ({ value: c.id, label: c.nome, extra: c.codigo ?? "" }))} />
+                options={opcoesCentroCusto} />
             </div>
             <div className="flex flex-col gap-1">
               <label className="text-[10px] text-muted-foreground">Conta bancária</label>
@@ -576,14 +607,7 @@ export default function ContasPagar() {
                   </TableCell>
                   <TableCell data-testid="centro-custo-titulo">
                     {(() => {
-                      const pcId = (c as any).pedido_compra_id as string | null | undefined;
-                      const oc = pcId ? pedidosCompra.find(p => p.id === pcId) : undefined;
-                      const requisicao = oc ? requisicoesCompra.find(r => r.id === oc.requisicaoId) : undefined;
-                      const nomeCentro = (id: string | null | undefined) => centrosCusto.find(cc => cc.id === id)?.nome;
-                      const nomes = centrosCustoDoTitulo(requisicao, [
-                        nomeCentro(c.centro_custo_id),
-                        ...rateiosPagar.filter(r => r.conta_pagar_id === c.id).map(r => nomeCentro(r.centro_custo_id)),
-                      ]);
+                      const nomes = centrosPorTitulo.get(c.id) ?? [];
                       if (nomes.length === 0) return <span className="text-muted-foreground">—</span>;
                       return (
                         <div className="max-w-[16rem] text-sm leading-snug" title={nomes.join("\n")}>

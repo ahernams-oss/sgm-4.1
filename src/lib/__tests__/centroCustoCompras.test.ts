@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { centrosCustoDoTitulo, correspondeCentroCustoCompras, opcoesCentroCustoCompras } from "../centroCustoCompras";
+import { centrosCustoDoTitulo, chaveCentroCusto, correspondeCentroCustoCompras, opcoesCentroCustoCompras } from "../centroCustoCompras";
 
 const requisicoes = [
   { id: "req-z", centroCusto: "cliente-z", centroCustoNome: "Zona Norte" },
@@ -44,5 +44,12 @@ describe("centrosCustoDoTitulo", () => {
   it("usa os centros do próprio título quando não há ordem de compra", () => {
     expect(centrosCustoDoTitulo(undefined, ["Sede", "Obras"])).toEqual(["Sede", "Obras"]);
     expect(centrosCustoDoTitulo(undefined, [null])).toEqual([]);
+  });
+});
+
+describe("chaveCentroCusto", () => {
+  it("identifica o mesmo centro de custo com maiúsculas ou espaços diferentes", () => {
+    expect(chaveCentroCusto(" Acari ")).toBe(chaveCentroCusto("ACARI"));
+    expect(chaveCentroCusto("Acari")).not.toBe(chaveCentroCusto("Sede"));
   });
 });

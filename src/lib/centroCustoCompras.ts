@@ -42,3 +42,27 @@ export function correspondeCentroCustoCompras(
   const requisicao = requisicoes.find(item => item.id === registro.requisicaoId);
   return centroCustoDaRequisicao(requisicao)?.id === centroCustoSelecionado;
 }
+
+/**
+ * Centros de custo exibidos em um título de Contas a Pagar: o da Ordem de Compra
+ * (vindo da requisição) vem primeiro, seguido dos centros lançados no próprio título,
+ * sem repetir nomes.
+ */
+export function centrosCustoDoTitulo(
+  requisicaoDaOrdem: RequisicaoCentroCusto | undefined,
+  nomesDoTitulo: Array<string | null | undefined>,
+): string[] {
+  const nomes: string[] = [];
+  const vistos = new Set<string>();
+  const incluir = (nome: string | null | undefined) => {
+    const limpo = (nome ?? "").trim();
+    if (!limpo) return;
+    const chave = limpo.toLocaleLowerCase("pt-BR");
+    if (vistos.has(chave)) return;
+    vistos.add(chave);
+    nomes.push(limpo);
+  };
+  incluir(centroCustoDaRequisicao(requisicaoDaOrdem)?.nome);
+  for (const nome of nomesDoTitulo) incluir(nome);
+  return nomes;
+}

@@ -28,6 +28,8 @@ import { toast } from "sonner";
 import { usePermissao } from "@/hooks/usePermissao";
 import { useNavigate } from "@/lib/router-compat";
 import { usePedidoCompra } from "@/contexts/PedidoCompraContext";
+import { useRequisicaoCompras } from "@/contexts/RequisicaoComprasContext";
+import { centrosCustoDoTitulo } from "@/lib/centroCustoCompras";
 import { gerarContasPagarDePC } from "@/lib/financeiroFromPC";
 
 const empty = {
@@ -46,6 +48,7 @@ export default function ContasPagar() {
   const fornecedores = useMemo(() => clientes.filter(c => c.tipo === "Fornecedor"), [clientes]);
   const navigate = useNavigate();
   const { pedidos: pedidosCompra } = usePedidoCompra();
+  const { requisicoes: requisicoesCompra } = useRequisicaoCompras();
   const qcRefresh = useQueryClient();
   const { lastUpdated, isRefreshing, refresh } = useDashboardRefresh(async () => {
     await Promise.all([
@@ -535,7 +538,7 @@ export default function ContasPagar() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead>Vencimento</TableHead><TableHead>Descrição</TableHead><TableHead className="text-center">OC</TableHead><TableHead>Fornecedor</TableHead>
+                <TableHead>Vencimento</TableHead><TableHead>Descrição</TableHead><TableHead className="text-center">OC</TableHead><TableHead>Centro de custo</TableHead><TableHead>Fornecedor</TableHead>
                 <TableHead className="text-right">Valor</TableHead><TableHead className="text-right">Pago</TableHead>
                 <TableHead>Status</TableHead><TableHead></TableHead>
               </TableRow>
@@ -571,6 +574,24 @@ export default function ContasPagar() {
                       );
                     })()}
                   </TableCell>
+                  <TableCell data-testid="centro-custo-titulo">
+                    {(() => {
+                      const pcId = (c as any).pedido_compra_id as string | null | undefined;
+                      const oc = pcId ? pedidosCompra.find(p => p.id === pcId) : undefined;
+                      const requisicao = oc ? requisicoesCompra.find(r => r.id === oc.requisicaoId) : undefined;
+                      const nomeCentro = (id: string | null | undefined) => centrosCusto.find(cc => cc.id === id)?.nome;
+                      const nomes = centrosCustoDoTitulo(requisicao, [
+                        nomeCentro(c.centro_custo_id),
+                        ...rateiosPagar.filter(r => r.conta_pagar_id === c.id).map(r => nomeCentro(r.centro_custo_id)),
+                      ]);
+                      if (nomes.length === 0) return <span className="text-muted-foreground">—</span>;
+                      return (
+                        <div className="max-w-[16rem] text-sm leading-snug" title={nomes.join("\n")}>
+                          {nomes.map(nome => <div key={nome} className="truncate">{nome}</div>)}
+                        </div>
+                      );
+                    })()}
+                  </TableCell>
                   <TableCell>{c.fornecedor_nome || "—"}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatBRL(Number(c.valor_total))}</TableCell>
                   <TableCell className="text-right tabular-nums">{formatBRL(Number(c.valor_pago))}</TableCell>
@@ -594,7 +615,7 @@ export default function ContasPagar() {
                   </TableCell>
                 </TableRow>
               ))}
-              {paginated.length === 0 && <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-6">Nenhuma conta.</TableCell></TableRow>}
+              {paginated.length === 0 && <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground py-6">Nenhuma conta.</TableCell></TableRow>}
             </TableBody>
           </Table>
           <PaginationControls currentPage={page} totalItems={filtradas.length} pageSize={pageSize} onPageChange={setPage} onPageSizeChange={(s) => { setPageSize(s); setPage(1); }} />

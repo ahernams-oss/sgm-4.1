@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { correspondeCentroCustoCompras, opcoesCentroCustoCompras } from "../centroCustoCompras";
+import { centrosCustoDoTitulo, correspondeCentroCustoCompras, opcoesCentroCustoCompras } from "../centroCustoCompras";
 
 const requisicoes = [
   { id: "req-z", centroCusto: "cliente-z", centroCustoNome: "Zona Norte" },
@@ -33,5 +33,16 @@ describe("filtro de centro de custo das compras", () => {
       { id: "cliente-a", nome: "Acari" },
       { id: "cliente-z", nome: "Zona Norte" },
     ]);
+  });
+});
+
+describe("centrosCustoDoTitulo", () => {
+  it("mostra primeiro o centro de custo da ordem de compra e não repete nomes", () => {
+    expect(centrosCustoDoTitulo(requisicoes[1], ["Sede", " acari ", null, undefined])).toEqual(["Acari", "Sede"]);
+  });
+
+  it("usa os centros do próprio título quando não há ordem de compra", () => {
+    expect(centrosCustoDoTitulo(undefined, ["Sede", "Obras"])).toEqual(["Sede", "Obras"]);
+    expect(centrosCustoDoTitulo(undefined, [null])).toEqual([]);
   });
 });

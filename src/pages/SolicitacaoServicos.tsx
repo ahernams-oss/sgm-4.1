@@ -38,6 +38,7 @@ import { matchValorOrcamento } from "@/lib/matchValorOrcamento";
 import { PERMISSAO_VALOR_ORCAMENTO_ANTES_ENVIO, podeVisualizarValorOrcamento } from "@/lib/orcamentoSsVisibilidade";
 import { ehEventualOrcamento } from "@/lib/eventuaisOrcamento";
 import { compararSetorCritico } from "@/lib/prioridadeSetorCritico";
+import { localizacaoFaltante } from "@/lib/localizacaoSolicitacao";
 import iconRevisao from "@/assets/icon-revisao.png";
 import iconSetorCritico from "@/assets/icone-setor-critico.png";
 
@@ -308,6 +309,8 @@ export default function SolicitacaoServicosPage() {
       return;
     }
     if (!form.cliente_id) { toast({ title: "Selecione um cliente", variant: "destructive" }); return; }
+    const faltante = localizacaoFaltante(form);
+    if (faltante) { toast({ title: `Selecione o ${faltante}`, description: "Local, Pavimento e Setor são obrigatórios na solicitação.", variant: "destructive" }); return; }
     if (!form.descricao_servicos.trim()) { toast({ title: "Descrição dos serviços obrigatória", variant: "destructive" }); return; }
     if (form.tipo === "Equipamentos" && !form.equipamento_id) { toast({ title: "Selecione um equipamento", variant: "destructive" }); return; }
 
@@ -1288,17 +1291,17 @@ export default function SolicitacaoServicosPage() {
                 </div>
 
                 <div>
-                  <Label className="font-bold">Local</Label>
+                  <Label className="font-bold">Local <span className="text-destructive">*</span></Label>
                   <BuscaSelect value={form.local_id} onValueChange={v => setForm(f => ({ ...f, local_id: v, pavimento_id: "", setor_id: "" }))} disabled={!form.cliente_id} options={locais as any} />
                 </div>
 
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                   <div>
-                    <Label className="font-bold">Pavimento</Label>
+                    <Label className="font-bold">Pavimento <span className="text-destructive">*</span></Label>
                     <BuscaSelect value={form.pavimento_id} onValueChange={v => setForm(f => ({ ...f, pavimento_id: v, setor_id: "" }))} disabled={!form.local_id} options={pavimentos as any} />
                   </div>
                   <div>
-                    <Label className="font-bold">Setor</Label>
+                    <Label className="font-bold">Setor <span className="text-destructive">*</span></Label>
                     <BuscaSelect value={form.setor_id} onValueChange={v => setForm(f => ({ ...f, setor_id: v, equipamento_id: "" }))} disabled={!form.pavimento_id} options={setores as any} />
                   </div>
                 </div>

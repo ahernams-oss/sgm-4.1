@@ -43,7 +43,8 @@ interface CotacaoComprasContextType {
   submeterAprovacao: (cotacaoId: string) => void;
   aprovarCotacao: (cotacaoId: string, fornecedorVencedorId: string, justificativa: string, itensVencedores?: ItemVencedor[]) => void;
   finalizarCotacao: (cotacaoId: string, fornecedorVencedorId: string, justificativa: string, itensVencedores?: ItemVencedor[]) => void;
-  concluirRevisaoConfirmacao: (cotacaoId: string) => void;
+  /** Marca a cotação como Finalizada; com `requisicaoJaAtualizada`, não repete a mudança da requisição. */
+  concluirRevisaoConfirmacao: (cotacaoId: string, opcoes?: { requisicaoJaAtualizada?: boolean }) => Promise<boolean>;
   cancelarCotacao: (cotacaoId: string) => void;
   solicitarRetornoAprovacao: (cotacaoId: string, motivo: string) => Promise<boolean>;
   /** Chamado depois que o servidor confirmou o retorno: recarrega e alinha a requisição. */
@@ -157,10 +158,21 @@ export function CotacaoComprasProvider({ children }: { children: ReactNode }) {
     await aprovarCotacao(cotacaoId, fornecedorVencedorId, justificativa, itensVencedores);
   };
 
-  const concluirRevisaoConfirmacao = async (cotacaoId: string) => {
+  const concluirRevisaoConfirmacao = async (cotacaoId: string, opcoes?: { requisicaoJaAtualizada?: boolean }) => {
     const c = cotacoes.find(c => c.id === cotacaoId);
-    if (!c) return;
-    await saveAndReload(cotacaoId, { ...c, status: "Finalizada" });
+    if (!c) return false;
+    // Grava só o status: a cópia em memória pode estar desatualizada (aprovação e emissão
+    // na mesma ação) e regravar a linha inteira apagaria o fornecedor vencedor.
+    const salvo = await updateRow("cotacoes_compras", cotacaoId, { status: "Finalizada" });
+    invalidate();
+    if (!salvo) return false;
+    if (opcoes?.requisicaoJaAtualizada) return true;
+    const statusRequisicao = statusRequisicaoDaCotacao("Finalizada");
+    if (requisicoes.find(r => r.id === c.requisicaoId)?.status !== statusRequisicao) {
+      await updateStatus(c.requisicaoId, statusRequisicao, usuarioLogado?.nome || "Comprador",
+        `COT-${String(c.numero).padStart(4, "0")} alterada para Finalizada`);
+    }
+    return true;
   };
 
   const cancelarCotacao = async (cotacaoId: string) => {

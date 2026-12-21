@@ -41,7 +41,7 @@ const PROPOSITO_CODIGO = "aprovacao_lote_cotacoes";
  * Compartilhado pela Aprovação em Lote e pela Aprovação SMART.
  */
 export function useAprovarCotacoesMenorPreco({ justificativa, origem, permissaoExtra }: Opcoes) {
-  const { aprovarCotacao } = useCotacaoCompras();
+  const { aprovarCotacao, concluirRevisaoConfirmacao } = useCotacaoCompras();
   const { requisicoes, updateStatus } = useRequisicaoCompras();
   const { addPedido } = usePedidoCompra();
   const { clientes } = useClientes();
@@ -219,10 +219,14 @@ export function useAprovarCotacoesMenorPreco({ justificativa, origem, permissaoE
           pedidos.push(novo);
           pedidosEmitidos++;
         }
+        // Com a ordem emitida, cotação e requisição mudam de status antes da assinatura e dos avisos.
+        if (pedidos.length > 0) {
+          await updateStatus(cot.requisicaoId, "Pedido Emitido", usuarioLogado?.nome || "Aprovador",
+            fornIds.length > 1 ? `${fornIds.length} pedidos gerados (${origem})` : `Pedido gerado (${origem})`);
+          await concluirRevisaoConfirmacao(cot.id, { requisicaoJaAtualizada: true });
+        }
         await Promise.all(pedidos.map(p => assinarPedido(p)));
         await Promise.all(pedidos.map(p => notificarPedidoNoGrupo(p, cot.requisicaoId)));
-        await updateStatus(cot.requisicaoId, "Pedido Emitido", usuarioLogado?.nome || "Aprovador",
-          fornIds.length > 1 ? `${fornIds.length} pedidos gerados (${origem})` : `Pedido gerado (${origem})`);
         notificarCliente(cot.requisicaoId);
         aprovadas++;
       } catch (e) {

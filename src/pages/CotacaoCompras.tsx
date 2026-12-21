@@ -213,6 +213,7 @@ export default function CotacaoComprasPage() {
     centroCusto: { label: "Centro de Custo" },
     urgencia: { label: "Urgência", className: "text-center" },
     rcs: { label: "RCS Vinculada", className: "text-center" },
+    oc: { label: "Ordem de Compra", className: "text-center" },
     data: { label: "Data", className: "text-center" },
     comprador: { label: "Comprador" },
     propostas: { label: "Propostas", className: "text-center" },
@@ -220,7 +221,7 @@ export default function CotacaoComprasPage() {
   };
   const { order: colOrder, setOrder: setColOrder } = useColumnOrder(
     "compras.cotacoes",
-    ["numero", "centroCusto", "urgencia", "rcs", "data", "comprador", "propostas", "status"]
+    ["numero", "centroCusto", "urgencia", "rcs", "oc", "data", "comprador", "propostas", "status"]
   );
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
 
@@ -916,15 +917,28 @@ export default function CotacaoComprasPage() {
       });
     }
 
-    await registrarConfirmacoes(linhasConfirmacao);
-    await Promise.all(pedidosCriados.map(p => assinarPedidoAutomatico(p)));
-    await Promise.all(pedidosCriados.map(p => notificarPedidoNoGrupo(p, plano.requisicaoId)));
-
-    updateStatus(plano.requisicaoId, "Pedido Emitido", usuario,
+    // A ordem de compra já existe: o status muda agora, antes da assinatura e dos avisos,
+    // para que uma falha ou demora no WhatsApp não deixe a cotação parada no status anterior.
+    await updateStatus(plano.requisicaoId, "Pedido Emitido", usuario,
       pedidosCriados.length > 1
         ? `${pedidosCriados.length} pedidos gerados após confirmação de valores`
         : "Pedido gerado após confirmação de valores"
     );
+    await concluirRevisaoConfirmacao(plano.cotacaoId, { requisicaoJaAtualizada: true });
+
+    try {
+      await registrarConfirmacoes(linhasConfirmacao);
+    } catch (e) {
+      console.error("Falha ao registrar a confirmação de valores:", e);
+      toast({ title: "Ordem de compra emitida, mas a confirmação de valores não foi registrada.", variant: "destructive" });
+    }
+    await Promise.all(pedidosCriados.map(p => assinarPedidoAutomatico(p)));
+    try {
+      await Promise.all(pedidosCriados.map(p => notificarPedidoNoGrupo(p, plano.requisicaoId)));
+    } catch (e) {
+      console.error("Falha ao avisar o grupo sobre a ordem de compra:", e);
+    }
+
     notificarStatusReq(plano.requisicaoId, "APROVADA - PEDIDO EMITIDO (COMPRADO)", "Data da aprovação");
 
     if (itensDiretoria.length > 0) {
@@ -952,8 +966,6 @@ export default function CotacaoComprasPage() {
       updateStatus(plano.requisicaoId, "Pedido Emitido", usuario,
         `Redirecionamento de fornecedor: ${redirecionamentos.map(r => `${r.descricao} — ${r.de} → ${r.para} (${r.motivo})`).join("; ")}`);
     }
-
-    await concluirRevisaoConfirmacao(plano.cotacaoId);
 
     toast({ title: `Valores confirmados! ${pedidosCriados.length} pedido(s) emitido(s) e assinado(s) eletronicamente.` });
     setConfirmacaoDialogOpen(false);
@@ -1736,6 +1748,20 @@ export default function CotacaoComprasPage() {
                   } ${alertaUrgente ? "animate-blink-urgent" : ""}`}>{rcVinculada.urgencia}</Badge>
                 ) : <span className="text-muted-foreground">-</span>,
                 rcs: <a href={`/compras/requisicoes?numero=${c.requisicaoNumero}`} className="font-mono text-primary hover:underline">RC-{String(c.requisicaoNumero).padStart(4, "0")}</a>,
+                oc: (() => {
+                  const ordens = pedidos.filter(p => p.cotacaoId === c.id).sort((a, b) => a.numero - b.numero);
+                  if (ordens.length === 0) return <span className="text-muted-foreground">-</span>;
+                  return (
+                    <span className="inline-flex flex-col items-center gap-0.5" data-testid="oc-da-cotacao">
+                      {ordens.map(p => (
+                        <a key={p.id} href={`/compras/pedidos?numero=${p.numero}`} className="font-mono text-primary hover:underline"
+                          title={`Abrir a OC-${String(p.numero).padStart(4, "0")} (${p.status}) em Ordens de Compra`}>
+                          OC-{String(p.numero).padStart(4, "0")}
+                        </a>
+                      ))}
+                    </span>
+                  );
+                })(),
                 data: format(new Date(c.dataCriacao), "dd/MM/yyyy"),
                 comprador: c.comprador,
                 propostas: <Badge variant="secondary">{c.propostas.length}</Badge>,

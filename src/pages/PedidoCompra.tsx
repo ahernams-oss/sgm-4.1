@@ -32,6 +32,7 @@ import { notificarCompras, formatarPrioridade, formatarDataHora, formatarData, f
 import { supabase } from "@/integrations/supabase/client";
 import { enviarEmailCompras } from "@/lib/emailCompras";
 import { useColumnOrder } from "@/hooks/useColumnOrder";
+import { useCotacaoCompras } from "@/contexts/CotacaoComprasContext";
 import { SortableHeaderRow, SortableTableHead } from "@/components/SortableTableHead";
 import type { ReactNode } from "react";
 import { usePermissao } from "@/hooks/usePermissao";
@@ -67,6 +68,7 @@ function getNextStatuses(current: StatusPedido): StatusPedido[] {
 
 export default function PedidoCompraPage() {
   const { pedidos, updateStatus, cancelarPedido } = usePedidoCompra();
+  const { cotacoes } = useCotacaoCompras();
   const { requisicoes } = useRequisicaoCompras();
   const { materiais } = useMateriaisServicos();
   const { grupos, subGrupos, classes } = useCategoriasCompras();
@@ -132,6 +134,7 @@ export default function PedidoCompraPage() {
     numero: { label: "Nº Pedido", className: "text-center" },
     centroCusto: { label: "Centro de Custo" },
     rc: { label: "RC", className: "text-center" },
+    cotacao: { label: "Cotação", className: "text-center" },
     data: { label: "Data", className: "text-center" },
     fornecedor: { label: "Fornecedor" },
     valorTotal: { label: "Valor Total", className: "text-center" },
@@ -140,7 +143,7 @@ export default function PedidoCompraPage() {
   };
   const { order: colOrder, setOrder: setColOrder } = useColumnOrder(
     "compras.pedidos",
-    ["numero", "centroCusto", "rc", "data", "fornecedor", "valorTotal", "prazo", "status"]
+    ["numero", "centroCusto", "rc", "cotacao", "data", "fornecedor", "valorTotal", "prazo", "status"]
   );
 
   // Send dialog state
@@ -620,6 +623,15 @@ export default function PedidoCompraPage() {
                 ),
                 centroCusto: <span className="text-sm">{rcVinculada?.centroCustoNome || "-"}</span>,
                 rc: <a href={`/compras/requisicoes?numero=${p.requisicaoNumero}`} className="font-mono text-[16px] tracking-tight text-primary hover:underline">RCS-{String(p.requisicaoNumero).padStart(4, "0")}</a>,
+                cotacao: (() => {
+                  const cot = p.cotacaoId ? cotacoes.find(c => c.id === p.cotacaoId) : undefined;
+                  if (!cot) return <span className="text-muted-foreground">-</span>;
+                  const rotulo = `COT-${String(cot.numero).padStart(4, "0")}`;
+                  return (
+                    <a href={`/compras/cotacoes?cotacaoId=${cot.id}`} data-testid="cotacao-da-oc" title={`Abrir a ${rotulo} (${cot.status}) em Cotações`}
+                      className="font-mono text-[16px] tracking-tight text-primary hover:underline">{rotulo}</a>
+                  );
+                })(),
                 data: format(new Date(p.dataCriacao), "dd/MM/yyyy"),
                 fornecedor: p.fornecedorNome,
                 valorTotal: <span className="font-medium">{formatCurrency(p.valorTotal)}</span>,

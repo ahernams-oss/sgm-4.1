@@ -296,7 +296,7 @@ function PlanosTab() {
                     <Button variant="outline" size="sm" onClick={() => { setManagePlano(p); setManageTab("atividades"); resetAtivForm(); }}>
                       <ClipboardList className="h-3.5 w-3.5 mr-1" />Gerir
                     </Button>
-                    <Button variant="ghost" size="icon" title="Quadro de atividades (PDF)" onClick={() => downloadPdfPmocQuadroAtividades(p, atividades)}><Printer className="h-4 w-4" /></Button>
+                    <Button variant="ghost" size="icon" title="Quadro de atividades (PDF)" onClick={() => downloadPdfPmocQuadroAtividades(p, atividades, biblioteca)}><Printer className="h-4 w-4" /></Button>
                     <Button variant="ghost" size="icon" onClick={() => openEdit(p)} title="Editar dados do plano"><Pencil className="h-4 w-4" /></Button>
                     {podeDuplicar && <Button variant="ghost" size="icon" title="Duplicar plano" aria-label={`Duplicar plano ${p.titulo}`} onClick={() => { setPlanoParaDuplicar(p); setTituloCopia(`${p.titulo} — Cópia`.slice(0, 200)); }}><Copy className="h-4 w-4" /></Button>}
                     {podeExcluir && <Button variant="ghost" size="icon" onClick={() => requestDelete(p.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>}

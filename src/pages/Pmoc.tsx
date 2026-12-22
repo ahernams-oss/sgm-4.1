@@ -77,6 +77,8 @@ function PlanosTab() {
   const [equipSel, setEquipSel] = useState<Set<string>>(new Set());
   const [equipLote, setEquipLote] = useState(false);
   const [manageTab, setManageTab] = useState<"atividades" | "equipamentos">("atividades");
+  const ATIVIDADES_POR_PAGINA = 10;
+  const [ativPage, setAtivPage] = useState(1);
   const [ativEditing, setAtivEditing] = useState<string | null>(null);
   const [ativForm, setAtivForm] = useState({
     equipamento_id: "", equipamento_nome: "", descricao: "",
@@ -293,7 +295,7 @@ function PlanosTab() {
                 <TableCell className="text-xs">{p.responsavelTecnicoNome || "-"}</TableCell>
                 <TableCell>
                   <div className="flex gap-1">
-                    <Button variant="outline" size="sm" onClick={() => { setManagePlano(p); setManageTab("atividades"); resetAtivForm(); }}>
+                    <Button variant="outline" size="sm" onClick={() => { setManagePlano(p); setManageTab("atividades"); setAtivPage(1); resetAtivForm(); }}>
                       <ClipboardList className="h-3.5 w-3.5 mr-1" />Gerir
                     </Button>
                     <Button variant="ghost" size="icon" title="Quadro de atividades (PDF)" onClick={() => downloadPdfPmocQuadroAtividades(p, atividades, biblioteca)}><Printer className="h-4 w-4" /></Button>
@@ -471,7 +473,7 @@ function PlanosTab() {
                   <TableBody>
                     {ativsDoPlanoOrdenadas.length === 0 ? (
                       <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-6">Nenhuma atividade no plano</TableCell></TableRow>
-                    ) : ativsDoPlanoOrdenadas.map(a => (
+                    ) : paginate(ativsDoPlanoOrdenadas, ativPage, ATIVIDADES_POR_PAGINA).paginated.map(a => (
                       <TableRow key={a.id}>
                         <TableCell className="font-medium">{a.descricao}</TableCell>
                         <TableCell className="text-xs">{a.equipamentoNome || "—"}</TableCell>
@@ -488,6 +490,7 @@ function PlanosTab() {
                   </TableBody>
                 </Table>
               </div>
+              <PaginationControls currentPage={ativPage} totalItems={ativsDoPlanoOrdenadas.length} onPageChange={setAtivPage} pageSize={ATIVIDADES_POR_PAGINA} />
             </TabsContent>
 
             <TabsContent value="equipamentos" className="space-y-3">

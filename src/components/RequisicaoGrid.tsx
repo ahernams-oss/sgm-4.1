@@ -48,6 +48,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
+import { mesmaUnidade, opcoesUnidades } from "@/lib/unidadeRequisicao";
 
 const statusColors: Record<Requisicao["status"], string> = {
   Pendente: "bg-amber-100 text-amber-800 border-amber-200",
@@ -304,7 +305,7 @@ const RequisicaoGrid = () => {
       result = result.filter((r) => r.status === filterStatus);
     }
     if (filterUnidade !== "todos") {
-      result = result.filter((r) => r.unidade === filterUnidade);
+      result = result.filter((r) => mesmaUnidade(r.unidade, filterUnidade));
     }
     if (filterOrigem !== "todos") {
       result = result.filter((r) => (r.origemVaga || "") === filterOrigem);
@@ -330,11 +331,11 @@ const RequisicaoGrid = () => {
   }, [requisicoes, search, filterStatus, filterUnidade, filterOrigem, filterSolicitante, filterDataDe, filterDataAte]);
 
   const unidadesFiltro = useMemo(() => {
-    const nomes = new Set<string>();
-    clientes.filter((c) => c.tipo === "Cliente").forEach((c) => { if (c.nome) nomes.add(c.nome); });
-    // Unidades já usadas em requisições continuam filtráveis mesmo sem cadastro atual.
-    requisicoes.forEach((r) => { if (r.unidade) nomes.add(r.unidade); });
-    const ordenadas = Array.from(nomes).sort((a, b) => a.localeCompare(b, "pt-BR", { sensitivity: "base" }));
+    // Uma opção por cliente, mesmo quando requisições antigas guardam uma grafia anterior do nome.
+    const ordenadas = opcoesUnidades(
+      clientes.filter((c) => c.tipo === "Cliente").map((c) => c.nome || ""),
+      requisicoes.map((r) => r.unidade || ""),
+    );
     return [{ id: "todos", descricao: "Todas Unidades" }, ...ordenadas.map((n) => ({ id: n, descricao: n }))];
   }, [clientes, requisicoes]);
 

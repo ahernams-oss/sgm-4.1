@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { usePmoc } from "@/contexts/PmocContext";
 import BuscaSelect from "@/components/BuscaSelect";
 import { FILTROS_BIBLIOTECA_VAZIOS, filtrarRotinasBiblioteca, opcoesDaBiblioteca, type FiltrosBibliotecaPmoc } from "@/lib/filtroBibliotecaPmoc";
@@ -101,6 +101,9 @@ function PlanosTab() {
       return true;
     });
   }, [biblioteca, filtroTitulo, filtroTipoEquip, filtroTipo, filtroPeriodo]);
+  const [bibPage, setBibPage] = useState(1);
+  // Mudar um filtro volta para a primeira página.
+  useEffect(() => { setBibPage(1); }, [filtroTitulo, filtroTipoEquip, filtroTipo, filtroPeriodo]);
 
   const tiposEquipamento = useMemo(() => [...new Set(biblioteca.map(b => b.tipoEquipamento).filter(Boolean))].sort(), [biblioteca]);
   const tiposAtividade = useMemo(() => [...new Set(biblioteca.map(b => b.tipoAtividade).filter(Boolean))].sort(), [biblioteca]);
@@ -565,7 +568,7 @@ function PlanosTab() {
       </Dialog>
 
       {/* Picker da biblioteca */}
-      <Dialog open={bibliotecaPicker} onOpenChange={o => { setBibliotecaPicker(o); if (!o) { setFiltroTitulo(""); setFiltroTipoEquip(""); setFiltroTipo(""); setFiltroPeriodo(""); } }}>
+      <Dialog open={bibliotecaPicker} onOpenChange={o => { setBibliotecaPicker(o); setBibPage(1); if (!o) { setFiltroTitulo(""); setFiltroTipoEquip(""); setFiltroTipo(""); setFiltroPeriodo(""); } }}>
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader><DialogTitle>Selecionar rotina da biblioteca</DialogTitle></DialogHeader>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
@@ -608,7 +611,7 @@ function PlanosTab() {
             <Table>
               <TableHeader><TableRow><TableHead>Título</TableHead><TableHead>Tipo Equip.</TableHead><TableHead>Tipo</TableHead><TableHead>Period.</TableHead><TableHead className="w-20"></TableHead></TableRow></TableHeader>
               <TableBody>
-                {bibliotecaFiltrada.map(b => (
+                {paginate(bibliotecaFiltrada, bibPage, ATIVIDADES_POR_PAGINA).paginated.map(b => (
                   <TableRow key={b.id}>
                     <TableCell className="font-medium">{b.titulo}</TableCell>
                     <TableCell className="text-xs">{b.tipoEquipamento || "—"}</TableCell>
@@ -623,6 +626,7 @@ function PlanosTab() {
               </TableBody>
             </Table>
           </div>
+          <PaginationControls currentPage={bibPage} totalItems={bibliotecaFiltrada.length} onPageChange={setBibPage} pageSize={ATIVIDADES_POR_PAGINA} />
         </DialogContent>
       </Dialog>
 

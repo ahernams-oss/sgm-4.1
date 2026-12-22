@@ -71,6 +71,7 @@ export interface PmocBibliotecaRotina {
   id: string; titulo: string; tipoEquipamento: string; tipoAtividade: string;
   descricao: string; checklistItens: any[]; periodicidadeSugerida: string;
   materiaisSugeridos: any[]; duracaoEstimada: string; versao: number; ativa: boolean;
+  grupoId: string;
 }
 
 // ---- Mappers ----
@@ -173,7 +174,7 @@ const rowToRotina = (r: any): PmocBibliotecaRotina => ({
   periodicidadeSugerida: r.periodicidade_sugerida ?? "Mensal",
   materiaisSugeridos: r.materiais_sugeridos ?? [],
   duracaoEstimada: r.duracao_estimada ?? "", versao: r.versao ?? 1,
-  ativa: r.ativa ?? true,
+  ativa: r.ativa ?? true, grupoId: r.grupo_id ?? "",
 });
 
 // ---- Context ----

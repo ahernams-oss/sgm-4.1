@@ -1,3 +1,5 @@
+import { SEM_GRUPO } from "./gruposManutencaoPmoc";
+
 /** Busca e filtros da Biblioteca de Rotinas do PMOC (apenas apresentação). */
 export interface RotinaFiltravel {
   titulo?: string | null;
@@ -5,6 +7,7 @@ export interface RotinaFiltravel {
   tipoEquipamento?: string | null;
   tipoAtividade?: string | null;
   periodicidadeSugerida?: string | null;
+  grupoId?: string | null;
 }
 
 export interface FiltrosBibliotecaPmoc {
@@ -12,14 +15,16 @@ export interface FiltrosBibliotecaPmoc {
   tipoEquipamento: string;
   tipoAtividade: string;
   periodicidade: string;
+  /** Id do grupo de manutenção, SEM_GRUPO para rotinas sem grupo, vazio para todos. */
+  grupo: string;
 }
 
-export const FILTROS_BIBLIOTECA_VAZIOS: FiltrosBibliotecaPmoc = { busca: "", tipoEquipamento: "", tipoAtividade: "", periodicidade: "" };
+export const FILTROS_BIBLIOTECA_VAZIOS: FiltrosBibliotecaPmoc = { busca: "", tipoEquipamento: "", tipoAtividade: "", periodicidade: "", grupo: "" };
 
 const norm = (s: string | null | undefined) => (s ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
 /** Todos os termos digitados precisam aparecer no título, na descrição ou nos demais campos; filtro vazio significa "todos". */
-export function filtrarRotinasBiblioteca<T extends RotinaFiltravel>(rotinas: T[], filtros: FiltrosBibliotecaPmoc): T[] {
+export function filtrarRotinasBiblioteca<T extends RotinaFiltravel>(rotinas: T[], filtros: FiltrosBibliotecaPmoc, nomesGrupo?: Map<string, string>): T[] {
   const termos = norm(filtros.busca).split(/\s+/).filter(Boolean);
   const equip = norm(filtros.tipoEquipamento);
   const ativ = norm(filtros.tipoAtividade);
@@ -28,8 +33,9 @@ export function filtrarRotinasBiblioteca<T extends RotinaFiltravel>(rotinas: T[]
     if (equip && norm(r.tipoEquipamento) !== equip) return false;
     if (ativ && norm(r.tipoAtividade) !== ativ) return false;
     if (period && norm(r.periodicidadeSugerida) !== period) return false;
+    if (filtros.grupo === SEM_GRUPO ? !!r.grupoId : (filtros.grupo && r.grupoId !== filtros.grupo)) return false;
     if (termos.length === 0) return true;
-    const texto = norm([r.titulo, r.descricao, r.tipoEquipamento, r.tipoAtividade, r.periodicidadeSugerida].filter(Boolean).join(" "));
+    const texto = norm([r.titulo, r.descricao, r.tipoEquipamento, r.tipoAtividade, r.periodicidadeSugerida, r.grupoId ? nomesGrupo?.get(r.grupoId) : ""].filter(Boolean).join(" "));
     return termos.every(t => texto.includes(t));
   });
 }

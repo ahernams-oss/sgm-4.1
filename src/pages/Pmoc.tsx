@@ -1,6 +1,8 @@
 import { useState, useMemo, useEffect } from "react";
 import { usePmoc } from "@/contexts/PmocContext";
 import BuscaSelect from "@/components/BuscaSelect";
+import GruposManutencaoDialog, { useGruposManutencaoPmoc } from "@/components/pmoc/GruposManutencaoDialog";
+import { SEM_GRUPO } from "@/lib/gruposManutencaoPmoc";
 import { FILTROS_ATIVIDADES_VAZIOS, filtrarAtividadesPlano, FILTROS_BIBLIOTECA_VAZIOS, filtrarRotinasBiblioteca, opcoesDaBiblioteca, type FiltrosBibliotecaPmoc } from "@/lib/filtroBibliotecaPmoc";
 import { useClientes } from "@/contexts/ClientesContext";
 import { useEquipamentos } from "@/contexts/EquipamentosContext";
@@ -31,7 +33,7 @@ import { usePermissao } from "@/hooks/usePermissao";
 import {
   Plus, Pencil, Trash2, Search, FileText, ClipboardList, Settings, Users,
   Wind, AlertTriangle, BookOpen, BarChart3, CalendarClock, Wrench, ShieldCheck,
-  ThermometerSun, Activity, Download, FileSpreadsheet, Upload, X, Copy
+  ThermometerSun, Activity, Download, FileSpreadsheet, Upload, X, Copy, FolderTree
 } from "lucide-react";
 import { PieChart, Pie, Cell, BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { exibirData, exibirPeriodo } from "@/lib/exibirData";
@@ -1530,8 +1532,12 @@ function BibliotecaTab() {
   const podeExcluir = tem("pmoc.excluir");
   const [filtros, setFiltros] = useState<FiltrosBibliotecaPmoc>(FILTROS_BIBLIOTECA_VAZIOS);
   const mudarFiltro = (parte: Partial<FiltrosBibliotecaPmoc>) => { setFiltros(f => ({ ...f, ...parte })); setPage(1); };
-  const rotinasFiltradas = useMemo(() => filtrarRotinasBiblioteca(biblioteca, filtros), [biblioteca, filtros]);
-  const temFiltro = !!(filtros.busca.trim() || filtros.tipoEquipamento || filtros.tipoAtividade || filtros.periodicidade);
+  const { data: grupos = [] } = useGruposManutencaoPmoc();
+  const [gruposOpen, setGruposOpen] = useState(false);
+  const nomesGrupo = useMemo(() => new Map(grupos.map(g => [g.id, g.nome])), [grupos]);
+  const opcoesGrupo = useMemo(() => grupos.map(g => ({ id: g.id, descricao: g.nome })), [grupos]);
+  const rotinasFiltradas = useMemo(() => filtrarRotinasBiblioteca(biblioteca, filtros, nomesGrupo), [biblioteca, filtros, nomesGrupo]);
+  const temFiltro = !!(filtros.busca.trim() || filtros.tipoEquipamento || filtros.tipoAtividade || filtros.periodicidade || filtros.grupo);
   const opcoesFiltro = useMemo(() => {
     const monta = (campo: "tipoEquipamento" | "tipoAtividade" | "periodicidadeSugerida", todos: string) =>
       [{ id: "", descricao: todos }, ...opcoesDaBiblioteca(biblioteca, campo).map(v => ({ id: v, descricao: v }))];
@@ -1543,36 +1549,42 @@ function BibliotecaTab() {
   }, [biblioteca]);
   const [form, setForm] = useState({
     titulo: "", tipo_equipamento: "", tipo_atividade: "Preventiva",
-    descricao: "", periodicidade_sugerida: "Mensal", duracao_estimada: "",
+    descricao: "", periodicidade_sugerida: "Mensal", duracao_estimada: "", grupo_id: "",
   });
 
-  const openNew = () => { setForm({ titulo: "", tipo_equipamento: "", tipo_atividade: "Preventiva", descricao: "", periodicidade_sugerida: "Mensal", duracao_estimada: "" }); setEditingId(null); setDialogOpen(true); };
-  const openEdit = (b: any) => { setForm({ titulo: b.titulo, tipo_equipamento: b.tipoEquipamento, tipo_atividade: b.tipoAtividade, descricao: b.descricao, periodicidade_sugerida: b.periodicidadeSugerida, duracao_estimada: b.duracaoEstimada }); setEditingId(b.id); setDialogOpen(true); };
+  const openNew = () => { setForm({ titulo: "", tipo_equipamento: "", tipo_atividade: "Preventiva", descricao: "", periodicidade_sugerida: "Mensal", duracao_estimada: "", grupo_id: "" }); setEditingId(null); setDialogOpen(true); };
+  const openEdit = (b: any) => { setForm({ titulo: b.titulo, tipo_equipamento: b.tipoEquipamento, tipo_atividade: b.tipoAtividade, descricao: b.descricao, periodicidade_sugerida: b.periodicidadeSugerida, duracao_estimada: b.duracaoEstimada, grupo_id: b.grupoId || "" }); setEditingId(b.id); setDialogOpen(true); };
 
   const handleSave = async () => {
     if (!form.titulo.trim()) { toast({ title: "Título obrigatório", variant: "destructive" }); return; }
-    if (editingId) { await updateRotina(editingId, form); toast({ title: "Rotina atualizada" }); }
-    else { await addRotina(form); toast({ title: "Rotina criada" }); }
+    const dados = { ...form, grupo_id: form.grupo_id || null };
+    if (editingId) { await updateRotina(editingId, dados); toast({ title: "Rotina atualizada" }); }
+    else { await addRotina(dados); toast({ title: "Rotina criada" }); }
     setDialogOpen(false);
   };
 
   return (
     <div className="space-y-4">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-wrap justify-between items-center gap-2">
         <h3 className="text-lg font-semibold">Biblioteca de Rotinas e Modelos</h3>
-        <div className="flex gap-2">
+        <div className="flex flex-wrap gap-2">
           <Button variant="outline" onClick={() => downloadPdfPmocBiblioteca(rotinasFiltradas)}><Printer className="mr-2 h-4 w-4" />Imprimir</Button>
           <Button variant="outline" disabled={rotinasFiltradas.length === 0} onClick={() => downloadPdfPmocDescricaoRotinas(rotinasFiltradas)} data-testid="imprimir-descricoes-rotinas"><FileText className="mr-2 h-4 w-4" />Imprimir descrições</Button>
+          <Button variant="outline" onClick={() => setGruposOpen(true)} data-testid="grupos-manutencao-pmoc"><FolderTree className="mr-2 h-4 w-4" />Grupos de manutenção</Button>
           <Button onClick={openNew}><Plus className="mr-2 h-4 w-4" />Nova Rotina</Button>
         </div>
       </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(3,minmax(0,1fr))_auto] lg:items-end" data-testid="filtros-biblioteca-pmoc">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-[minmax(0,2fr)_repeat(4,minmax(0,1fr))_auto] lg:items-end" data-testid="filtros-biblioteca-pmoc">
         <div>
           <Label htmlFor="busca-biblioteca-pmoc" className="text-xs">Buscar</Label>
           <div className="relative">
             <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
             <Input id="busca-biblioteca-pmoc" placeholder="Título, descrição, equipamento..." value={filtros.busca} onChange={e => mudarFiltro({ busca: e.target.value })} className="pl-9" />
           </div>
+        </div>
+        <div>
+          <Label className="text-xs">Grupo de manutenção</Label>
+          <BuscaSelect label="Filtrar por grupo de manutenção" value={filtros.grupo} onValueChange={v => mudarFiltro({ grupo: v })} options={[{ id: "", descricao: "Todos os grupos" }, { id: SEM_GRUPO, descricao: "Sem grupo" }, ...opcoesGrupo]} placeholder="Todos os grupos" />
         </div>
         <div>
           <Label className="text-xs">Tipo de equipamento</Label>
@@ -1591,13 +1603,14 @@ function BibliotecaTab() {
       {temFiltro && <p className="text-sm text-muted-foreground" role="status">{rotinasFiltradas.length} de {biblioteca.length} rotinas</p>}
       <div className="border rounded-lg">
         <Table>
-          <TableHeader><TableRow><TableHead>Título</TableHead><TableHead>Tipo Equipamento</TableHead><TableHead>Tipo Atividade</TableHead><TableHead>Periodicidade</TableHead><TableHead>Duração</TableHead><TableHead>Versão</TableHead><TableHead className="w-32">Ações</TableHead></TableRow></TableHeader>
+          <TableHeader><TableRow><TableHead>Título</TableHead><TableHead>Grupo</TableHead><TableHead>Tipo Equipamento</TableHead><TableHead>Tipo Atividade</TableHead><TableHead>Periodicidade</TableHead><TableHead>Duração</TableHead><TableHead>Versão</TableHead><TableHead className="w-32">Ações</TableHead></TableRow></TableHeader>
           <TableBody>
             {paginate(rotinasFiltradas, page, pageSize).paginated.length === 0 ? (
-              <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">{temFiltro ? "Nenhuma rotina encontrada com esses filtros" : "Nenhuma rotina"}</TableCell></TableRow>
+              <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-8">{temFiltro ? "Nenhuma rotina encontrada com esses filtros" : "Nenhuma rotina"}</TableCell></TableRow>
             ) : paginate(rotinasFiltradas, page, pageSize).paginated.map(b => (
               <TableRow key={b.id}>
                 <TableCell className="font-medium">{b.titulo}</TableCell>
+                <TableCell>{nomesGrupo.get(b.grupoId) || "-"}</TableCell>
                 <TableCell>{b.tipoEquipamento || "-"}</TableCell>
                 <TableCell><Badge variant="outline">{b.tipoAtividade}</Badge></TableCell>
                 <TableCell>{b.periodicidadeSugerida}</TableCell>
@@ -1622,6 +1635,11 @@ function BibliotecaTab() {
           <DialogHeader><DialogTitle>{editingId ? "Editar" : "Nova"} Rotina</DialogTitle></DialogHeader>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div className="col-span-2"><Label>Título *</Label><Input value={form.titulo} onChange={e => setForm(f => ({ ...f, titulo: e.target.value }))} /></div>
+            <div className="col-span-2">
+              <Label>Grupo de manutenção</Label>
+              <BuscaSelect label="Grupo de manutenção da rotina" value={form.grupo_id} onValueChange={v => setForm(f => ({ ...f, grupo_id: v }))} options={[{ id: "", descricao: "Sem grupo" }, ...opcoesGrupo]} placeholder="Selecione o grupo" />
+              {grupos.length === 0 && <p className="mt-1 text-xs text-muted-foreground">Nenhum grupo cadastrado. Use o botão "Grupos de manutenção" para criar.</p>}
+            </div>
             <div><Label>Tipo Equipamento</Label><Input value={form.tipo_equipamento} onChange={e => setForm(f => ({ ...f, tipo_equipamento: e.target.value }))} placeholder="Ex: Split, VRF..." /></div>
             <div><Label>Tipo Atividade</Label>
               <Select value={form.tipo_atividade} onValueChange={v => setForm(f => ({ ...f, tipo_atividade: v }))}>
@@ -1641,6 +1659,7 @@ function BibliotecaTab() {
           <DialogFooter><Button onClick={handleSave}>Salvar</Button></DialogFooter>
         </DialogContent>
       </Dialog>
+      <GruposManutencaoDialog open={gruposOpen} onOpenChange={setGruposOpen} rotinas={biblioteca} podeExcluir={podeExcluir} />
       <DoubleConfirmDelete open={!!deleteId} onOpenChange={o => !o && cancelDelete()} onConfirm={() => { if (deleteId && podeExcluir) { deleteRotina(deleteId); toast({ title: "Excluído" }); cancelDelete(); } }} />
     </div>
   );

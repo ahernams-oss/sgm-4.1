@@ -6883,6 +6883,7 @@ export type Database = {
           created_at: string | null
           descricao: string | null
           duracao_estimada: string | null
+          grupo_id: string | null
           id: string
           materiais_sugeridos: Json | null
           periodicidade_sugerida: string | null
@@ -6898,6 +6899,7 @@ export type Database = {
           created_at?: string | null
           descricao?: string | null
           duracao_estimada?: string | null
+          grupo_id?: string | null
           id?: string
           materiais_sugeridos?: Json | null
           periodicidade_sugerida?: string | null
@@ -6912,6 +6914,7 @@ export type Database = {
           created_at?: string | null
           descricao?: string | null
           duracao_estimada?: string | null
+          grupo_id?: string | null
           id?: string
           materiais_sugeridos?: Json | null
           periodicidade_sugerida?: string | null
@@ -6920,7 +6923,15 @@ export type Database = {
           titulo?: string
           versao?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "pmoc_biblioteca_rotinas_grupo_id_fkey"
+            columns: ["grupo_id"]
+            isOneToOne: false
+            referencedRelation: "pmoc_grupos_manutencao"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       pmoc_faturamento_itens: {
         Row: {
@@ -6965,6 +6976,31 @@ export type Database = {
           local_descricao?: string | null
           updated_at?: string
           valor?: number
+        }
+        Relationships: []
+      }
+      pmoc_grupos_manutencao: {
+        Row: {
+          created_at: string
+          descricao: string
+          id: string
+          nome: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          descricao?: string
+          id?: string
+          nome: string
+          updated_at?: string
+        }
+        Update: {
+          created_at?: string
+          descricao?: string
+          id?: string
+          nome?: string
+          updated_at?: string
         }
         Relationships: []
       }

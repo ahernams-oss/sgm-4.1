@@ -114,8 +114,14 @@ export function CotacaoComprasProvider({ children }: { children: ReactNode }) {
       propostas: [], fornecedorVencedorId: "", justificativaEscolha: "", itensVencedores: [],
     };
     const criada = await insertRow("cotacoes_compras", cotacaoToRow(cot));
+    const nova = criada ? rowToCotacao(criada) : null;
+    // A nova cotação entra na lista na hora: quem navega até ela não cai na anterior cancelada.
+    if (nova) {
+      qc.setQueryData<CotacaoCompras[]>(QK, atual =>
+        atual && !atual.some(c => c.id === nova.id) ? [...atual, nova] : atual);
+    }
     invalidate();
-    return criada ? rowToCotacao(criada) : null;
+    return nova;
   };
 
   const addProposta = async (cotacaoId: string, proposta: Omit<PropostaFornecedor, "id" | "valorTotal">) => {

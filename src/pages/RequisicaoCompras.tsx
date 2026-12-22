@@ -844,12 +844,14 @@ export default function RequisicaoComprasPage() {
                       {podeIniciarCotacao && (
                         <DropdownMenuItem onClick={async () => {
                           const existente = cotacaoVigenteDaRequisicao(cotacoes, r.id);
+                          let cotacaoAberta = existente?.id;
                           if (existente) {
                             toast({ title: "Cotação já existente", description: `Cotação Nº ${String(existente.numero).padStart(4, "0")} vinculada a esta RCS.` });
                           } else {
                             const criada = await addCotacao({ requisicaoId: r.id, requisicaoNumero: r.numero, comprador: usuarioLogado?.nome || "Comprador" });
                             // Gravação recusada: o erro já foi exibido; não avança a requisição nem avisa o grupo.
                             if (!criada) return;
+                            cotacaoAberta = criada.id;
                             updateStatus(r.id, "Em Cotação", usuarioLogado?.nome || "Comprador", "Cotação iniciada");
                             const cli = clientes.find(c => c.id === r.centroCusto);
                             if (cli?.grupoWhatsapp) {
@@ -869,7 +871,8 @@ export default function RequisicaoComprasPage() {
                             }
                             toast({ title: "Cotação criada com sucesso!" });
                           }
-                          navigate(`/compras/cotacoes?rcsId=${r.id}`);
+                          // Abre a cotação em vigor (a recém-criada), nunca uma anterior cancelada da mesma RCS.
+                          navigate(cotacaoAberta ? `/compras/cotacoes?cotacaoId=${cotacaoAberta}` : `/compras/cotacoes?rcsId=${r.id}`);
                         }}>
                           <FileSpreadsheet className="mr-2 h-4 w-4 text-primary" />Iniciar Cotação
                         </DropdownMenuItem>

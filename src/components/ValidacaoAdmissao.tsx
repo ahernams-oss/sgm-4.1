@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { CheckCircle2, XCircle, Clock, Eye, Download, FileText, RefreshCw, ShieldCheck, FileCheck, Archive, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import type { Candidato } from "@/contexts/ProcessoSeletivoContext";
+import { exibirData } from "@/lib/exibirData";
 
 interface DocRow {
   id: string;
@@ -479,8 +480,8 @@ export default function ValidacaoAdmissao({ candidato, onExameChange, onDadosBan
                     <Row label="Processo (geral)" value={pensao.processo} />
                     <Row label="Percentual/Valor (geral)" value={pensao.percentualOuValor} />
                     <Row label="Conta bancária" value={pensao.contaBancaria} />
-                    <Row label="Início do desconto" value={pensao.dataInicio} />
-                    <Row label="Término do desconto" value={pensao.dataTermino} />
+                    <Row label="Início do desconto" value={exibirData(pensao.dataInicio, "")} />
+                    <Row label="Término do desconto" value={exibirData(pensao.dataTermino, "")} />
                     <Row label="Empresa anterior descontava" value={pensao.empresaAnteriorDescontava} />
                     <Row label="Pode apresentar cópia" value={pensao.podeApresentarCopia} />
                   </div>

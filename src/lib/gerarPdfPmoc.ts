@@ -5,8 +5,8 @@ import type {
 
 import type { jsPDF } from "jspdf";
 import { addHeader as addHeaderPadrao } from "./gerarRelatorioEstoque";
-import { dataPmoc, periodoPmoc } from "./dataPmoc";
 import { agruparPorTipoEquipamento, indicePeriodicidade, QUADRO_PERIODOS } from "./quadroAtividadesPmoc";
+import { exibirData, exibirPeriodo } from "./exibirData";
 const getJsPDF = async () => (await import("jspdf")).jsPDF;
 const getAutoTable = async () => (await import("jspdf-autotable")).default;
 
@@ -106,7 +106,7 @@ export async function gerarPdfPmocGeral(data: PmocReportData): Promise<jsPDF> {
     head: [["Título", "Cliente", "Vigência", "Status", "RT"]],
     body: data.planos.map(p => [
       p.titulo, p.clienteNome || "-",
-      periodoPmoc(p.vigenciaInicio, p.vigenciaFim),
+      exibirPeriodo(p.vigenciaInicio, p.vigenciaFim),
       p.status, p.responsavelTecnicoNome || "-",
     ]),
     theme: "striped",
@@ -157,7 +157,7 @@ export async function gerarPdfPmocCliente(data: PmocReportData): Promise<jsPDF> 
       head: [["Nº", "Equipamento", "Tipo", "Prioridade", "Status", "Abertura", "Conclusão"]],
       body: osFiltradas.map(o => [
         o.numero.toString(), o.equipamentoNome || "-", o.tipo, o.prioridade,
-        o.status, dataPmoc(o.dataAbertura), dataPmoc(o.dataConclusao),
+        o.status, exibirData(o.dataAbertura), exibirData(o.dataConclusao),
       ]),
       theme: "striped",
       styles: { fontSize: 8, cellPadding: 2.5 },
@@ -203,7 +203,7 @@ export async function gerarPdfPmocConformidade(data: PmocReportData): Promise<js
       head: [["Nº", "Equipamento", "Gravidade", "Responsável", "Status", "Prazo"]],
       body: data.inconformidades.map(i => [
         i.numero.toString(), i.equipamentoNome || "-", i.gravidade,
-        i.responsavel || "-", i.status, i.prazo || "-",
+        i.responsavel || "-", i.status, exibirData(i.prazo),
       ]),
       theme: "striped",
       styles: { fontSize: 8, cellPadding: 2.5 },
@@ -246,7 +246,7 @@ export async function gerarPdfPmocPlanos(planos: PmocPlano[], atividades: PmocAt
     head: [["Título", "Cliente", "Unidade", "Vigência", "Rev.", "Status", "RT", "Atividades"]],
     body: lista.map(p => [
       p.titulo, p.clienteNome || "-", p.unidade || "-",
-      periodoPmoc(p.vigenciaInicio, p.vigenciaFim),
+      exibirPeriodo(p.vigenciaInicio, p.vigenciaFim),
       p.revisao.toString(), p.status, p.responsavelTecnicoNome || "-",
       atividades.filter(a => a.planoId === p.id).length.toString(),
     ]),
@@ -309,7 +309,7 @@ export async function downloadPdfPmocQuadroAtividades(plano: PmocPlano, atividad
 
   const dados = [
     `Plano: ${plano.titulo}${plano.clienteNome ? ` — ${plano.clienteNome}` : ""}`,
-    `Vigência: ${periodoPmoc(plano.vigenciaInicio, plano.vigenciaFim)}   |   RT: ${plano.responsavelTecnicoNome || "-"}`,
+    `Vigência: ${exibirPeriodo(plano.vigenciaInicio, plano.vigenciaFim)}   |   RT: ${plano.responsavelTecnicoNome || "-"}`,
   ].join("\n");
   const paginas = doc.getNumberOfPages();
   for (let p = 1; p <= paginas; p++) {
@@ -342,8 +342,8 @@ export async function gerarPdfPmocOS(ordensServico: PmocOrdemServico[], detalhad
     head: [["Nº", "Equipamento", "Tipo", "Prioridade", "Status", "Abertura", "Prazo", "Conclusão", "Técnico"]],
     body: ordensServico.map(o => [
       o.numero.toString(), o.equipamentoNome || "-", o.tipo, o.prioridade,
-      o.status, dataPmoc(o.dataAbertura), dataPmoc(o.dataPrazo),
-      dataPmoc(o.dataConclusao), o.tecnicoResponsavel || "-",
+      o.status, exibirData(o.dataAbertura), exibirData(o.dataPrazo),
+      exibirData(o.dataConclusao), o.tecnicoResponsavel || "-",
     ]),
     theme: "striped",
     styles: { fontSize: 8, cellPadding: 2.5 },
@@ -366,13 +366,13 @@ export async function gerarPdfPmocOS(ordensServico: PmocOrdemServico[], detalhad
           ["Origem", o.origem], ["Unidade", o.unidade || "-"],
           ["Local", o.localDescricao || "-"], ["Tipo", o.tipo],
           ["Prioridade", o.prioridade], ["Status", o.status],
-          ["Abertura", dataPmoc(o.dataAbertura)], ["Prazo", dataPmoc(o.dataPrazo)],
-          ["Início Execução", dataPmoc(o.dataInicioExecucao)],
-          ["Conclusão", dataPmoc(o.dataConclusao)],
+          ["Abertura", exibirData(o.dataAbertura)], ["Prazo", exibirData(o.dataPrazo)],
+          ["Início Execução", exibirData(o.dataInicioExecucao)],
+          ["Conclusão", exibirData(o.dataConclusao)],
           ["Técnico Responsável", o.tecnicoResponsavel || "-"],
           ["Equipe", o.equipe || "-"],
           ["Aprovado por", o.aprovadoPor || "-"],
-          ["Data Aprovação", dataPmoc(o.dataAprovacao)],
+          ["Data Aprovação", exibirData(o.dataAprovacao)],
         ],
         theme: "striped",
         styles: { fontSize: 9, cellPadding: 2.5 },
@@ -446,7 +446,7 @@ export async function gerarPdfPmocQualidadeAr(pontos: PmocQualidadeArPonto[], me
     startY: y,
     head: [["Data", "Hora", "Ponto", "Temp.", "Umid.", "CO₂", "Renov.", "Pressão", "Conforme", "Resp."]],
     body: medicoes.map(m => [
-      dataPmoc(m.dataMedicao), m.horaMedicao || "-", m.pontoDescricao || "-",
+      exibirData(m.dataMedicao), m.horaMedicao || "-", m.pontoDescricao || "-",
       m.temperatura?.toString() ?? "-", m.umidade?.toString() ?? "-",
       m.co2?.toString() ?? "-", m.renovacaoAr?.toString() ?? "-",
       m.pressaoDiferencial?.toString() ?? "-",
@@ -487,7 +487,7 @@ export async function gerarPdfPmocInconformidades(inconformidades: PmocInconform
     body: inconformidades.map(i => [
       i.numero.toString(), i.equipamentoNome || "-", i.ambiente || "-",
       i.descricao || "-", i.gravidade, i.responsavel || "-",
-      i.prazo || "-", i.status, i.reincidencia.toString(),
+      exibirData(i.prazo), i.status, i.reincidencia.toString(),
     ]),
     theme: "striped",
     styles: { fontSize: 8, cellPadding: 2 },

@@ -24,6 +24,7 @@ import { usePmoc } from "@/contexts/PmocContext";
 import { supabase } from "@/integrations/supabase/client";
 import { usePermissao } from "@/hooks/usePermissao";
 import ImportExportEquipamentos from "@/components/ImportExportEquipamentos";
+import { exibirData } from "@/lib/exibirData";
 
 const SITUACOES = ["Ativo", "Inativo", "Em Manutenção", "Desativado", "Condenado"];
 const NIVEIS_RISCO = ["Baixo", "Médio", "Alto", "Crítico"];
@@ -685,11 +686,11 @@ export default function Equipamentos() {
               <div><span className="font-semibold">Modelo:</span> {viewEquip.modelo || "-"}</div>
               <div><span className="font-semibold">Valor:</span> {viewEquip.valor ? `R$ ${viewEquip.valor.toLocaleString("pt-BR")}` : "-"}</div>
               <div><span className="font-semibold">Fabricante:</span> {viewEquip.fabricante || "-"}</div>
-              <div><span className="font-semibold">Data Aquisição:</span> {viewEquip.dataAquisicao || "-"}</div>
+              <div><span className="font-semibold">Data Aquisição:</span> {exibirData(viewEquip.dataAquisicao)}</div>
               <div><span className="font-semibold">Nível de Risco:</span> {viewEquip.nivelRisco || "-"}</div>
               <div><span className="font-semibold">Nível Manutenção:</span> {viewEquip.nivelManutencao || "-"}</div>
               <div><span className="font-semibold">Expectativa Vida:</span> {viewEquip.expectativaVida || "-"}</div>
-              <div><span className="font-semibold">Data Garantia:</span> {viewEquip.dataGarantia || "-"}</div>
+              <div><span className="font-semibold">Data Garantia:</span> {exibirData(viewEquip.dataGarantia)}</div>
               <div><span className="font-semibold">Tensão:</span> {viewEquip.tensao || "-"}</div>
               <div><span className="font-semibold">Corrente:</span> {viewEquip.corrente || "-"}</div>
               <div><span className="font-semibold">Potência:</span> {viewEquip.potencia || "-"}</div>

@@ -53,6 +53,7 @@ import { usePermissao } from "@/hooks/usePermissao";
 import { ABAS_FUNCIONARIOS, podeAcessarAbaFuncionario } from "@/lib/abasFuncionarios";
 import RelatoriosFuncionariosDialog from "@/components/RelatoriosFuncionariosDialog";
 import { baixarDadosFuncionariosExcel } from "@/lib/funcionariosExcel";
+import { exibirData } from "@/lib/exibirData";
 
 const AbaFuncionarioContent = ({ value, allowed, readOnly, children }: { value: string; allowed: boolean; readOnly: boolean; children: ReactNode }) =>
   allowed ? <TabsContent value={value}><fieldset disabled={readOnly} className="min-w-0">{children}</fieldset></TabsContent> : null;
@@ -1548,8 +1549,8 @@ const Funcionarios = () => {
                           <div><span className="text-muted-foreground text-xs">Processo/documento</span><p>{form.pensaoAlimenticia.processo || "—"}</p></div>
                           <div><span className="text-muted-foreground text-xs">Percentual/valor</span><p>{form.pensaoAlimenticia.percentualOuValor || "—"}</p></div>
                           <div><span className="text-muted-foreground text-xs">Conta bancária</span><p>{form.pensaoAlimenticia.contaBancaria || "—"}</p></div>
-                          <div><span className="text-muted-foreground text-xs">Início do desconto</span><p>{form.pensaoAlimenticia.dataInicio || "—"}</p></div>
-                          <div><span className="text-muted-foreground text-xs">Término do desconto</span><p>{form.pensaoAlimenticia.dataTermino || "—"}</p></div>
+                          <div><span className="text-muted-foreground text-xs">Início do desconto</span><p>{exibirData(form.pensaoAlimenticia.dataInicio, "—")}</p></div>
+                          <div><span className="text-muted-foreground text-xs">Término do desconto</span><p>{exibirData(form.pensaoAlimenticia.dataTermino, "—")}</p></div>
                           <div><span className="text-muted-foreground text-xs">Empresa anterior descontava</span><p>{form.pensaoAlimenticia.empresaAnteriorDescontava || "—"}</p></div>
                         </div>
                         <div>

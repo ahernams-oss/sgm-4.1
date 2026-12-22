@@ -21,6 +21,7 @@ import { Plus, Search, Eye, Pencil, Trash2, Upload, FileText, ChevronDown, Exter
 import { supabase } from "@/integrations/supabase/client";
 import { format } from "date-fns";
 import ReactMarkdown from "react-markdown";
+import { exibirData } from "@/lib/exibirData";
 
 // ============ CONSTANTS ============
 
@@ -587,7 +588,7 @@ export default function LicitacoesPage() {
                     <TableCell className="font-medium">{d.nome}</TableCell>
                     <TableCell>{d.categoria}</TableCell>
                     <TableCell>{d.orgaoEmissor}</TableCell>
-                    <TableCell className="whitespace-nowrap">{d.dataValidade || "-"}</TableCell>
+                    <TableCell className="whitespace-nowrap">{exibirData(d.dataValidade)}</TableCell>
                     <TableCell><Badge className={docStatusColors[d.status] || "bg-gray-100"}>{d.status}</Badge></TableCell>
                     <TableCell className="text-center">v{d.versao}</TableCell>
                     <TableCell>
@@ -654,7 +655,7 @@ export default function LicitacoesPage() {
                   <CardContent>
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-2 text-sm">
                       <div><span className="text-muted-foreground">Analista:</span> {a.analista || "-"}</div>
-                      <div><span className="text-muted-foreground">Data:</span> {a.dataAnalise || "-"}</div>
+                      <div><span className="text-muted-foreground">Data:</span> {exibirData(a.dataAnalise)}</div>
                       <div className="col-span-2"><span className="text-muted-foreground">Resumo:</span> {a.resumoObjeto?.substring(0, 100) || "-"}</div>
                     </div>
                   </CardContent>
@@ -814,7 +815,7 @@ export default function LicitacoesPage() {
                 <div><span className="text-muted-foreground block">UASG:</span>{viewLic.uasg || "-"}</div>
                 <div><span className="text-muted-foreground block">Status:</span><Badge className={statusColors[viewLic.status] || ""}>{viewLic.status}</Badge></div>
                 <div><span className="text-muted-foreground block">Cidade/UF:</span>{viewLic.cidade} {viewLic.estado ? `- ${viewLic.estado}` : ""}</div>
-                <div><span className="text-muted-foreground block">Publicação:</span>{viewLic.dataPublicacao || "-"}</div>
+                <div><span className="text-muted-foreground block">Publicação:</span>{exibirData(viewLic.dataPublicacao)}</div>
                 <div><span className="text-muted-foreground block">Sessão:</span>{viewLic.dataSessao ? format(new Date(viewLic.dataSessao), "dd/MM/yyyy HH:mm") : "-"}</div>
                 <div><span className="text-muted-foreground block">Valor Estimado:</span>{viewLic.valorEstimado ? `R$ ${viewLic.valorEstimado.toLocaleString("pt-BR", { minimumFractionDigits: 2 })}` : "-"}</div>
                 <div><span className="text-muted-foreground block">Critério:</span>{viewLic.criterioJulgamento || "-"}</div>
@@ -993,7 +994,7 @@ export default function LicitacoesPage() {
               <div className="flex items-center gap-2 flex-wrap">
                 <Badge className={decisaoColors[viewAnalise.decisaoParticipar] || ""}>{viewAnalise.decisaoParticipar}</Badge>
                 {viewAnalise.analiseIaMarkdown && <Badge variant="outline" className="border-purple-300 text-purple-700"><Sparkles className="h-3 w-3 mr-1" />Gerada por IA</Badge>}
-                <span className="text-muted-foreground">Analista: {viewAnalise.analista || "-"} | Data: {viewAnalise.dataAnalise || "-"}</span>
+                <span className="text-muted-foreground">Analista: {viewAnalise.analista || "-"} | Data: {exibirData(viewAnalise.dataAnalise)}</span>
               </div>
 
               {viewAnalise.analiseIaMarkdown ? (

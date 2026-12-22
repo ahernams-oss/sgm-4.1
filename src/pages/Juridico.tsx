@@ -32,6 +32,7 @@ import { useAuth } from "@/contexts/AuthContext";
 import { verificarSenhaUsuario } from "@/lib/verifySenha";
 
 import PaginationControls, { paginate } from "@/components/PaginationControls";
+import { exibirData } from "@/lib/exibirData";
 
 const STATUS_OPTIONS = ["Ativo", "Recurso", "Acordo", "Encerrado", "Arquivado"];
 const RISCO_OPTIONS = ["Baixo", "Médio", "Alto"];
@@ -1037,7 +1038,7 @@ export default function JuridicoPage() {
                       <TableCell className="font-medium">{p.numero_processo}</TableCell>
                       <TableCell>{p.autor_nome}</TableCell>
                       <TableCell>{p.vara}{p.comarca ? ` - ${p.comarca}` : ""}</TableCell>
-                      <TableCell>{p.data_distribuicao || "-"}</TableCell>
+                      <TableCell>{exibirData(p.data_distribuicao)}</TableCell>
                       <TableCell>{fmt(p.valor_causa)}</TableCell>
                       <TableCell>{fmt(p.provisao_contabil)}</TableCell>
                       <TableCell>{riscoBadge(p.risco)}</TableCell>
@@ -1598,7 +1599,7 @@ export default function JuridicoPage() {
                 )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2 text-sm mt-3">
                   <div><span className="text-muted-foreground">Juiz:</span> {viewDecisao.juiz || "-"}</div>
-                  <div><span className="text-muted-foreground">Data:</span> {viewDecisao.data_decisao || "-"}</div>
+                  <div><span className="text-muted-foreground">Data:</span> {exibirData(viewDecisao.data_decisao)}</div>
                   <div><span className="text-muted-foreground">Status:</span> {viewDecisao.status}</div>
                 </div>
 
@@ -2105,7 +2106,7 @@ export default function JuridicoPage() {
                   <div><span className="text-muted-foreground">Vara:</span> {viewProcesso.vara || "-"}</div>
                   <div><span className="text-muted-foreground">Comarca:</span> {viewProcesso.comarca || "-"}</div>
                   <div><span className="text-muted-foreground">Estado:</span> {viewProcesso.estado || "-"}</div>
-                  <div><span className="text-muted-foreground">Distribuição:</span> {viewProcesso.data_distribuicao || "-"}</div>
+                  <div><span className="text-muted-foreground">Distribuição:</span> {exibirData(viewProcesso.data_distribuicao)}</div>
                   <div><span className="text-muted-foreground">Adv. Autor:</span> {viewProcesso.advogado_autor || "-"}</div>
                   <div><span className="text-muted-foreground">Adv. Empresa:</span> {(viewProcesso.advogados_empresa?.length ? viewProcesso.advogados_empresa.join(", ") : viewProcesso.advogado_empresa) || "-"}</div>
                   <div><span className="text-muted-foreground">Preposto:</span> {viewProcesso.preposto || "-"}</div>
@@ -2189,10 +2190,10 @@ export default function JuridicoPage() {
                         <div className="flex-1">
                           <div className="flex items-center gap-2 mb-1">
                             <Badge variant="outline" className="text-xs">{a.tipo}</Badge>
-                            <span className="text-xs text-muted-foreground">{a.data_andamento || ""}</span>
+                            <span className="text-xs text-muted-foreground">{exibirData(a.data_andamento, "")}</span>
                             {a.prazo_limite && (
                               <span className={`text-xs ${a.status_prazo === "Vencido" ? "text-destructive font-medium" : a.status_prazo === "Cumprido" ? "text-green-600" : "text-yellow-600"}`}>
-                                Prazo: {a.prazo_limite} ({a.status_prazo})
+                                Prazo: {exibirData(a.prazo_limite)} ({a.status_prazo})
                               </span>
                             )}
                           </div>

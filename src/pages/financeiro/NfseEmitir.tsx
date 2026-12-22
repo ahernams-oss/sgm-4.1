@@ -42,6 +42,7 @@ import { retencaoIncluiCsll } from "@/lib/tributosBrasilNfe";
 import { calcularValorCsllNfse } from "@/lib/valorCsllNfse";
 
 import { UFS, CODIGOS_TRIB_NACIONAL, CODIGOS_TRIB_MUNICIPAL } from "@/lib/codigosServicoNfse";
+import { exibirData } from "@/lib/exibirData";
 
 
 const formatBRL = (v: number) => (Number(v) || 0).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -309,7 +310,7 @@ export default function NfseEmitir() {
                 <Info label="Chave de acesso" value={viewNfse.chave_acesso || "—"} />
                 <Info label="Protocolo" value={viewNfse.protocolo || "—"} />
                 <Info label="Data emissão" value={formatDate(viewNfse.data_emissao)} />
-                <Info label="Competência" value={viewNfse.data_competencia || "—"} />
+                <Info label="Competência" value={exibirData(viewNfse.data_competencia, "—")} />
               </div>
               <div>
                 <h4 className="font-semibold mt-2">Tomador</h4>

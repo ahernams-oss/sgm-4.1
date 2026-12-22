@@ -2,6 +2,7 @@ import { Requisicao } from "@/contexts/RequisicaoContext";
 import { Empresa } from "@/contexts/EmpresaContext";
 
 import type { jsPDF } from "jspdf";
+import { exibirData } from "./exibirData";
 const getJsPDF = async () => (await import("jspdf")).jsPDF;
 const getAutoTable = async () => (await import("jspdf-autotable")).default;
 
@@ -80,7 +81,7 @@ export async function gerarPdfDashboard(data: DashboardReportData): Promise<jsPD
 
   // Period info
   const periodo = dateFrom || dateTo
-    ? `Período: ${dateFrom || "—"} a ${dateTo || "—"}`
+    ? `Período: ${exibirData(dateFrom, "—")} a ${exibirData(dateTo, "—")}`
     : "Período: Todos";
   doc.setFontSize(9);
   doc.setFont("helvetica", "normal");
@@ -277,7 +278,7 @@ export async function downloadPdfDashboard(data: DashboardReportData) {
 
 export function gerarTextoDashboard(requisicoes: Requisicao[], dateFrom?: string, dateTo?: string): string {
   const periodo = dateFrom || dateTo
-    ? `Período: ${dateFrom || "—"} a ${dateTo || "—"}`
+    ? `Período: ${exibirData(dateFrom, "—")} a ${exibirData(dateTo, "—")}`
     : "Período: Todos";
 
   const statusCounts: Record<string, number> = {};

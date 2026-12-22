@@ -1,6 +1,7 @@
 import { Funcionario } from "@/contexts/FuncionariosContext";
 
 import type { jsPDF } from "jspdf";
+import { exibirData } from "./exibirData";
 const getJsPDF = async () => (await import("jspdf")).jsPDF;
 const getAutoTable = async () => (await import("jspdf-autotable")).default;
 
@@ -65,7 +66,7 @@ export async function gerarPdfFuncionario(func: Funcionario, opts: PdfOptions = 
     ["CPF", func.cpf],
     ["RG", func.rg],
     ["Órgão Emissor", func.orgaoEmissor],
-    ["Data de Nascimento", func.dataNascimento],
+    ["Data de Nascimento", exibirData(func.dataNascimento, "")],
     ["Sexo", func.sexo],
     ["Estado Civil", func.estadoCivil],
     ["Nacionalidade", func.nacionalidade],
@@ -92,8 +93,8 @@ export async function gerarPdfFuncionario(func: Funcionario, opts: PdfOptions = 
   addSection("Dados Profissionais", [
     ["Cargo", opts.cargoNome || func.cargoId],
     ["Cliente", opts.clienteNome || func.clienteId],
-    ["Data de Admissão", func.dataAdmissao],
-    ["Data de Demissão", func.dataDemissao],
+    ["Data de Admissão", exibirData(func.dataAdmissao, "")],
+    ["Data de Demissão", exibirData(func.dataDemissao, "")],
     ["Tipo de Contrato", func.tipoContrato],
     ["Salário", func.salario ? `R$ ${func.salario}` : ""],
     ["Jornada de Trabalho", func.jornadaTrabalho],
@@ -185,7 +186,7 @@ export async function gerarPdfFuncionario(func: Funcionario, opts: PdfOptions = 
       body: func.dependentes.map((d) => [
         d.nome,
         d.cpf || "—",
-        d.dataNascimento || "—",
+        exibirData(d.dataNascimento, "—"),
         d.grauParentesco,
         d.anexos?.length ? `${d.anexos.length} documento(s)` : "Nenhum",
       ]),

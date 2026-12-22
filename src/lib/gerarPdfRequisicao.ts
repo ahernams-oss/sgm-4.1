@@ -2,6 +2,7 @@ import { Requisicao } from "@/contexts/RequisicaoContext";
 import { Empresa } from "@/contexts/EmpresaContext";
 
 import type { jsPDF } from "jspdf";
+import { exibirData } from "./exibirData";
 const getJsPDF = async () => (await import("jspdf")).jsPDF;
 const getAutoTable = async () => (await import("jspdf-autotable")).default;
 
@@ -190,7 +191,7 @@ export async function gerarPdfRequisicao(req: Requisicao, empresa?: Empresa) {
       ["Matrícula", v(req.matricula)],
       ["Cargo", v(req.cargoSubstituido)],
       ["Salário", moeda(req.salarioSubstituido)],
-      ["Data Desligamento", v(req.dataDesligamento)],
+      ["Data Desligamento", v(exibirData(req.dataDesligamento, ""))],
     ]);
   }
 

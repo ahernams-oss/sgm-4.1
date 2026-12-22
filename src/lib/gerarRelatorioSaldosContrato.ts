@@ -4,6 +4,7 @@ import type { jsPDF } from "jspdf";
 const getJsPDF = async () => (await import("jspdf")).jsPDF;
 const getAutoTable = async () => (await import("jspdf-autotable")).default;
 import type * as XLSXTypes from "xlsx";
+import { exibirCompetencia } from "./exibirData";
 const getXLSX = async () => await import("xlsx");
 
 const parseBR = (v?: string | number | null): number => {
@@ -212,7 +213,7 @@ export async function gerarPdfSaldosContrato(input: SaldoReportInput, logoUrl?: 
   doc.text(`Contrato: ${contrato.numero || "—"}${contrato.descricao ? " — " + contrato.descricao : ""}`, tx, 25);
   const dt = new Date();
   doc.text(`Gerado em: ${dt.toLocaleDateString("pt-BR")} ${dt.toLocaleTimeString("pt-BR")}`, pw - 14, 12, { align: "right" });
-  doc.text(`Período: ${input.periodoInicio.slice(0, 7)} a ${input.periodoFim.slice(0, 7)}`, pw - 14, 19, { align: "right" });
+  doc.text(`Período: ${exibirCompetencia(input.periodoInicio)} a ${exibirCompetencia(input.periodoFim)}`, pw - 14, 19, { align: "right" });
 
 
   const totals = rows.reduce(
@@ -297,7 +298,7 @@ export async function gerarExcelSaldosContrato(input: SaldoReportInput) {
   aoa.push([`Relatório de Saldos por Contrato${contrato.numero ? ` — Contrato ${contrato.numero}` : ""}`]);
   aoa.push([`Cliente: ${cliente.nome || cliente.nomeFantasia}`]);
   aoa.push([`Contrato: ${contrato.numero || "—"}${contrato.descricao ? " — " + contrato.descricao : ""}`]);
-  aoa.push([`Período: ${input.periodoInicio.slice(0, 7)} a ${input.periodoFim.slice(0, 7)}`]);
+  aoa.push([`Período: ${exibirCompetencia(input.periodoInicio)} a ${exibirCompetencia(input.periodoFim)}`]);
   aoa.push([]);
   aoa.push(HEADERS);
   rows.forEach((r) => {

@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { Requisicao } from "@/contexts/RequisicaoContext";
 import { Badge } from "@/components/ui/badge";
+import { exibirData } from "@/lib/exibirData";
 
 const v = (x?: string | string[] | null) => {
   const t = Array.isArray(x) ? x.filter(Boolean).join(", ") : (x ?? "").toString().trim();
@@ -76,7 +77,7 @@ export default function RequisicaoTicket({ req }: { req: Requisicao }) {
             <Campo label="Matrícula" valor={req.matricula} />
             <Campo label="Cargo do substituído" valor={req.cargoSubstituido} />
             <Campo label="Salário do substituído" valor={req.salarioSubstituido} />
-            <Campo label="Data de desligamento" valor={req.dataDesligamento} />
+            <Campo label="Data de desligamento" valor={exibirData(req.dataDesligamento, "")} />
           </>
         ) : null}
       </Secao>

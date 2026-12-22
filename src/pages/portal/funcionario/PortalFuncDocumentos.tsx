@@ -3,6 +3,7 @@ import PortalLayout from "@/components/portal/PortalLayout";
 import { portalCall } from "@/lib/portalClient";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "sonner";
+import { exibirData } from "@/lib/exibirData";
 
 export default function PortalFuncDocumentos() {
   const [data, setData] = useState<any>(null);
@@ -25,7 +26,7 @@ export default function PortalFuncDocumentos() {
         <CardHeader><CardTitle>Dados Cadastrais</CardTitle></CardHeader>
         <CardContent className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4">
           <Field l="Nome" v={f.nome} /><Field l="CPF" v={f.cpf} /><Field l="RG" v={f.rg} />
-          <Field l="Data Nasc." v={f.data_nascimento} /><Field l="Admissão" v={f.data_admissao} />
+          <Field l="Data Nasc." v={exibirData(f.data_nascimento, "")} /><Field l="Admissão" v={exibirData(f.data_admissao, "")} />
           <Field l="Cargo" v={f.cargo_id} /><Field l="E-mail" v={f.email} /><Field l="Telefone" v={f.telefone} />
           <Field l="Endereço" v={`${f.logradouro || ""}, ${f.numero || ""} - ${f.bairro || ""} - ${f.cidade || ""}/${f.uf || ""}`} />
         </CardContent>
@@ -54,7 +55,7 @@ export default function PortalFuncDocumentos() {
               <div key={e.id} className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
                 <div>
                   <div className="text-sm font-medium">{e.tipo_exame ?? e.tipo}</div>
-                  <div className="text-xs text-muted-foreground">Data: {e.data_exame} • Validade: {e.validade}</div>
+                  <div className="text-xs text-muted-foreground">Data: {exibirData(e.data_exame)} • Validade: {exibirData(e.validade)}</div>
                 </div>
                 <span className="text-xs px-2 py-1 rounded bg-muted">{e.resultado ?? e.status ?? "—"}</span>
               </div>

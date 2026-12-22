@@ -32,6 +32,7 @@ import { useMateriaisServicos } from "@/contexts/MateriaisServicosContext";
 import { usePermissao } from "@/hooks/usePermissao";
 import { ContratosTerceirosProvider, useContratosTerceiros } from "@/contexts/ContratosTerceirosContext";
 import { formatNumeroAno } from "@/lib/formatNumero";
+import { exibirData } from "@/lib/exibirData";
 
 const emptyItem = (): ItemServico => ({
   id: crypto.randomUUID(),
@@ -838,7 +839,7 @@ const MedicoesServicos = () => {
                       {detailMedicao.medicoes.map(l => (
                         <TableRow key={l.id}>
                           <TableCell>{l.numero}</TableCell>
-                          <TableCell>{l.data}</TableCell>
+                          <TableCell>{exibirData(l.data)}</TableCell>
                           <TableCell className="capitalize">{l.tipo}</TableCell>
                           <TableCell className="text-right">{fmt(l.valor_total)}</TableCell>
                           <TableCell className="text-right">{fmtPerc(l.percentual_total)}</TableCell>

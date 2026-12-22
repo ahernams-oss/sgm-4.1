@@ -21,6 +21,7 @@ import { usePedidoCompra } from "@/contexts/PedidoCompraContext";
 import { useRequisicaoCompras } from "@/contexts/RequisicaoComprasContext";
 import { useOrdensServico } from "@/contexts/OrdensServicoContext";
 import { useSolicitacoesServicos } from "@/contexts/SolicitacoesServicosContext";
+import { exibirData } from "@/lib/exibirData";
 
 const COLORS = ["#673ab7", "#9575cd", "#5e35b1", "#b39ddb", "#7e57c2", "#4527a0", "#311b92", "#d1c4e9"];
 
@@ -152,7 +153,7 @@ export default function DashboardMultisistemico() {
         actions={
           <DashboardExportButtons
             title="Dashboard Multisistêmico"
-            context={`Período: ${dataIni || "início"} a ${dataFim || "hoje"}`}
+            context={`Período: ${exibirData(dataIni, "início")} a ${exibirData(dataFim, "hoje")}`}
             kpis={() => {
               const out: { grupo: string; label: string; value: string | number }[] = [];
               const push = (grupo: string, itens: [string, string | number][]) =>

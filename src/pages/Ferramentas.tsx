@@ -22,6 +22,7 @@ import { Plus, Pencil, Trash2, Link, Unlink, ArrowRightLeft, Check, X, RotateCcw
 import { downloadPdfTermoResponsabilidade } from "@/lib/gerarPdfTermoResponsabilidade";
 import { usePermissao } from "@/hooks/usePermissao";
 import { toast } from "sonner";
+import { exibirData } from "@/lib/exibirData";
 
 const estadosConservacao = ["Novo", "Bom", "Regular", "Ruim", "Inservível"];
 const statusOptions = ["Disponível", "Em Uso", "Emprestada", "Manutenção", "Baixada"];
@@ -269,8 +270,8 @@ export default function FerramentasPage() {
                     </TableCell>
                     <TableCell className="text-sm font-medium">{v.ferramentasIds.length || 1}</TableCell>
                     <TableCell className="text-sm">{v.funcionarioNome}</TableCell>
-                    <TableCell className="text-sm">{v.dataVinculo}</TableCell>
-                    <TableCell className="text-sm">{v.dataDevolucao || "-"}</TableCell>
+                    <TableCell className="text-sm">{exibirData(v.dataVinculo)}</TableCell>
+                    <TableCell className="text-sm">{exibirData(v.dataDevolucao)}</TableCell>
                     <TableCell><Badge variant="outline" className={v.status === "Ativo" ? "bg-emerald-100 text-emerald-800" : "bg-muted"}>{v.status}</Badge></TableCell>
                     <TableCell className="text-right">
                       <div className="flex gap-1 justify-end">
@@ -317,8 +318,8 @@ export default function FerramentasPage() {
                     <TableCell className="text-sm">{e.centroCustoOrigemNome}</TableCell>
                     <TableCell className="text-sm">{e.centroCustoDestinoNome}</TableCell>
                     <TableCell className="text-sm">{e.solicitante}</TableCell>
-                    <TableCell className="text-sm">{e.dataSolicitacao}</TableCell>
-                    <TableCell className="text-sm">{e.dataDevolucaoPrevista || "-"}</TableCell>
+                    <TableCell className="text-sm">{exibirData(e.dataSolicitacao)}</TableCell>
+                    <TableCell className="text-sm">{exibirData(e.dataDevolucaoPrevista)}</TableCell>
                     <TableCell><Badge variant="outline" className={empStatusColor(e.status)}>{e.status}</Badge></TableCell>
                     <TableCell className="text-right">
                       <div className="flex gap-1 justify-end">
@@ -360,7 +361,7 @@ export default function FerramentasPage() {
                 )}
                 {paginate(historico, pageHist, pageSize).paginated.map(h => (
                   <TableRow key={h.id}>
-                    <TableCell className="text-sm">{h.dataEvento}</TableCell>
+                    <TableCell className="text-sm">{exibirData(h.dataEvento)}</TableCell>
                     <TableCell className="text-sm">{h.ferramentaDescricao}</TableCell>
                     <TableCell><Badge variant="outline">{h.tipo}</Badge></TableCell>
                     <TableCell className="text-sm">{h.descricao}</TableCell>
@@ -539,7 +540,7 @@ export default function FerramentasPage() {
               )}
               {historicoFerramenta.map(h => (
                 <TableRow key={h.id}>
-                  <TableCell className="text-sm">{h.dataEvento}</TableCell>
+                  <TableCell className="text-sm">{exibirData(h.dataEvento)}</TableCell>
                   <TableCell><Badge variant="outline">{h.tipo}</Badge></TableCell>
                   <TableCell className="text-sm">{h.descricao}</TableCell>
                   <TableCell className="text-sm">{h.usuario || "-"}</TableCell>

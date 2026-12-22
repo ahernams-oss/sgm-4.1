@@ -65,6 +65,7 @@ import { isValidCPF } from "@/lib/validators";
 import ProcessoSeletivoKPIs from "@/components/ProcessoSeletivoKPIs";
 import { statusProcessoSeletivo } from "@/lib/statusProcessoSeletivo";
 import { confirmarEnvioWhatsapp } from "@/lib/confirmacaoEnvioWhatsapp";
+import { exibirData } from "@/lib/exibirData";
 
 // Debounced Input to avoid saving on every keystroke
 function DebouncedInput({ value: externalValue, onChange, delay = 800, ...props }: React.ComponentProps<"input"> & { delay?: number; onChange: (e: React.ChangeEvent<HTMLInputElement>) => void }) {
@@ -854,7 +855,7 @@ const ProcessoSeletivoPage = () => {
                                   {isAfterReprovado ? (
                                     <span className="text-[10px] text-red-400">Encerrado</span>
                                   ) : dates[idx] ? (
-                                    <span className="text-[10px] text-muted-foreground">{dates[idx]}</span>
+                                    <span className="text-[10px] text-muted-foreground">{exibirData(dates[idx])}</span>
                                   ) : (
                                     <span className="text-[10px] text-muted-foreground/40">—</span>
                                   )}

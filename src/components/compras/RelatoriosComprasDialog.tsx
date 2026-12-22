@@ -13,6 +13,7 @@ import { useRequisicaoCompras } from "@/contexts/RequisicaoComprasContext";
 import { useMateriaisServicos } from "@/contexts/MateriaisServicosContext";
 import { useEmpresa } from "@/contexts/EmpresaContext";
 import { gerarPdfFinanceiro, gerarExcelFinanceiro, FinReport } from "@/lib/gerarRelatoriosFinanceiros";
+import { exibirData } from "@/lib/exibirData";
 
 interface Props {
   open: boolean;
@@ -139,7 +140,7 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
 
   const filtrosLabel = useMemo(() => {
     const parts: string[] = [];
-    if (dataIni || dataFim) parts.push(`Período: ${dataIni || "—"} a ${dataFim || "—"}`);
+    if (dataIni || dataFim) parts.push(`Período: ${exibirData(dataIni, "—")} a ${exibirData(dataFim, "—")}`);
     if (fornecedorFiltro !== "todos") parts.push(`Fornecedor: ${fornecedorOptions.find(f => f.id === fornecedorFiltro)?.nome}`);
     if (centroCustoFiltro !== "todos") parts.push(`Centro: ${centroCustoOptions.find(c => c.id === centroCustoFiltro)?.nome}`);
     if (tipoFiltro !== "todos") parts.push(`Tipo: ${tipoFiltro}`);

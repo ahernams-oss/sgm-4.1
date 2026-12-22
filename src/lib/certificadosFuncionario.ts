@@ -3,6 +3,9 @@ export const BUCKET_CERTIFICADOS = "funcionarios-certificados";
 export const TAMANHO_MAXIMO_CERTIFICADO = 5 * 1024 * 1024;
 export const TIPOS_CERTIFICADO = ["application/pdf", "image/jpeg", "image/png", "image/webp"] as const;
 
+/** Depois de enviado, o certificado só é excluído pela gestão, no cadastro do funcionário. */
+export const MSG_EXCLUSAO_SO_GESTAO = "Certificados enviados só podem ser excluídos pelo RH.";
+
 export interface CertificadoFuncionario {
   id: string;
   titulo: string;

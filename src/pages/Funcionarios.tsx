@@ -1495,7 +1495,7 @@ const Funcionarios = () => {
               {/* CERTIFICADOS (enviados pelo funcionário no Portal de RH) */}
               {podeAcessarAbaFuncionario(tem, "certificados") && (
                 <TabsContent value="certificados">
-                  <CertificadosFuncionarioTab funcionarioId={editingId || undefined} />
+                  <CertificadosFuncionarioTab funcionarioId={editingId || undefined} podeExcluir={podeEditar} />
                 </TabsContent>
               )}
 

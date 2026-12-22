@@ -6,11 +6,10 @@ import { dataCertificado, erroEnvioCertificado, type CertificadoFuncionario } fr
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
-import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { Label } from "@/components/ui/label";
 import { Input } from "@/components/ui/input";
 import { toast } from "sonner";
-import { Award, Eye, Plus, Trash2 } from "lucide-react";
+import { Award, Eye, Plus } from "lucide-react";
 
 export default function PortalFuncCertificados() {
   const [lista, setLista] = useState<CertificadoFuncionario[]>([]);
@@ -22,7 +21,6 @@ export default function PortalFuncCertificados() {
   const [cargaHoraria, setCargaHoraria] = useState("");
   const [dataConclusao, setDataConclusao] = useState("");
   const [salvando, setSalvando] = useState(false);
-  const [excluir, setExcluir] = useState<CertificadoFuncionario | null>(null);
   const arquivoRef = useRef<HTMLInputElement>(null);
 
   const carregar = () => {
@@ -72,23 +70,14 @@ export default function PortalFuncCertificados() {
     }
   };
 
-  const confirmarExclusao = async () => {
-    if (!excluir) return;
-    try {
-      await portalCall("func-certificado-excluir", { id: excluir.id });
-      toast.success("Certificado excluído.");
-      carregar();
-    } catch (e) {
-      toast.error(e instanceof Error ? e.message : "Não foi possível excluir o certificado.");
-    } finally { setExcluir(null); }
-  };
-
   return (
     <PortalLayout requireTipo="funcionario">
       <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
         <h1 className="text-xl sm:text-2xl font-semibold">Meus Certificados</h1>
         <Button onClick={() => setAberto(true)}><Plus className="w-4 h-4 mr-1" />Anexar certificado</Button>
       </div>
+
+      <p className="text-sm text-muted-foreground mb-3">Depois de enviado, o certificado não pode ser excluído por aqui. Para remover um envio, procure o RH.</p>
 
       {carregando && <p className="text-sm text-muted-foreground">Carregando...</p>}
       {falha && (
@@ -121,9 +110,6 @@ export default function PortalFuncCertificados() {
               </div>
               <div className="flex items-center gap-1 shrink-0">
                 <Button size="sm" variant="outline" onClick={() => ver(c)}><Eye className="w-4 h-4 mr-1" />Ver</Button>
-                <Button size="icon" variant="ghost" onClick={() => setExcluir(c)} aria-label={`Excluir certificado ${c.titulo}`}>
-                  <Trash2 className="w-4 h-4 text-destructive" />
-                </Button>
               </div>
             </CardContent>
           </Card>
@@ -144,6 +130,7 @@ export default function PortalFuncCertificados() {
               <Label htmlFor="cert-arquivo">Arquivo do certificado *</Label>
               <Input id="cert-arquivo" type="file" ref={arquivoRef} accept="application/pdf,image/jpeg,image/png,image/webp" />
               <p className="text-xs text-muted-foreground mt-1">PDF ou imagem (JPG, PNG, WebP), até 5 MB.</p>
+              <p className="text-xs text-muted-foreground mt-1">Confira antes de enviar: depois do envio, só o RH pode excluir.</p>
             </div>
           </div>
           <DialogFooter>
@@ -153,18 +140,6 @@ export default function PortalFuncCertificados() {
         </DialogContent>
       </Dialog>
 
-      <AlertDialog open={!!excluir} onOpenChange={(v) => { if (!v) setExcluir(null); }}>
-        <AlertDialogContent>
-          <AlertDialogHeader>
-            <AlertDialogTitle>Excluir certificado?</AlertDialogTitle>
-            <AlertDialogDescription>"{excluir?.titulo}" será removido do seu cadastro. Esta ação não pode ser desfeita.</AlertDialogDescription>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel>Cancelar</AlertDialogCancel>
-            <AlertDialogAction onClick={confirmarExclusao}>Excluir</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
     </PortalLayout>
   );
 }

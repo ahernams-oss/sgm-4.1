@@ -1,6 +1,8 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Award, Eye, Download } from "lucide-react";
+import { Award, Eye, Download, Trash2 } from "lucide-react";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
+import { registrarAuditoria } from "@/lib/auditoria";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -9,8 +11,10 @@ import { abrirArquivoPrivado } from "@/lib/arquivoPrivado";
 import { BUCKET_CERTIFICADOS, dataCertificado, type CertificadoFuncionario } from "@/lib/certificadosFuncionario";
 
 /** Certificados que o funcionário anexou no Portal de RH; aqui são apenas consultados. */
-export function CertificadosFuncionarioTab({ funcionarioId }: { funcionarioId?: string | undefined }) {
+export function CertificadosFuncionarioTab({ funcionarioId, podeExcluir = false }: { funcionarioId?: string | undefined; podeExcluir?: boolean }) {
   const [abrindo, setAbrindo] = useState<string | null>(null);
+  const [excluir, setExcluir] = useState<CertificadoFuncionario | null>(null);
+  const [excluindo, setExcluindo] = useState(false);
   const { data: certificados = [], isLoading, isError, refetch } = useQuery({
     enabled: !!funcionarioId,
     queryKey: ["funcionarios_certificados", funcionarioId],
@@ -32,6 +36,20 @@ export function CertificadosFuncionarioTab({ funcionarioId }: { funcionarioId?: 
     } finally { setAbrindo(null); }
   };
 
+  const confirmarExclusao = async () => {
+    if (!excluir) return;
+    setExcluindo(true);
+    try {
+      // O registro sai primeiro; sem linha excluída (sem permissão), o arquivo é preservado.
+      const { data, error } = await (supabase as any).from("funcionarios_certificados").delete().eq("id", excluir.id).select("id");
+      if (error || !data?.length) { toast.error("Não foi possível excluir o certificado. Verifique sua permissão."); return; }
+      if (excluir.arquivo_path) await supabase.storage.from(BUCKET_CERTIFICADOS).remove([excluir.arquivo_path]);
+      registrarAuditoria({ modulo: "funcionarios_certificados", acao: "delete", entidadeId: excluir.id, dadosAntes: { titulo: excluir.titulo, arquivo_nome: excluir.arquivo_nome, funcionario_id: funcionarioId } });
+      toast.success("Certificado excluído.");
+      refetch();
+    } finally { setExcluindo(false); setExcluir(null); }
+  };
+
   if (!funcionarioId) {
     return <p className="py-6 text-sm text-muted-foreground">Os certificados aparecem aqui depois que o funcionário é cadastrado e os anexa no Portal de RH.</p>;
   }
@@ -41,7 +59,7 @@ export function CertificadosFuncionarioTab({ funcionarioId }: { funcionarioId?: 
       <div className="flex items-center gap-2">
         <Award className="h-4 w-4 text-primary" />
         <h3 className="font-semibold">Certificados de cursos</h3>
-        <span className="text-xs text-muted-foreground">Anexados pelo funcionário no Portal de RH</span>
+        <span className="text-xs text-muted-foreground">Anexados pelo funcionário no Portal de RH; a exclusão é feita somente aqui</span>
       </div>
       {isLoading && <p className="text-sm text-muted-foreground">Carregando...</p>}
       {isError && (
@@ -83,6 +101,11 @@ export function CertificadosFuncionarioTab({ funcionarioId }: { funcionarioId?: 
                     <Button type="button" size="icon" variant="ghost" disabled={abrindo === c.id} onClick={() => abrir(c, true)} title="Baixar" aria-label={`Baixar ${c.arquivo_nome}`}>
                       <Download className="h-4 w-4" />
                     </Button>
+                    {podeExcluir && (
+                      <Button type="button" size="icon" variant="ghost" onClick={() => setExcluir(c)} title="Excluir" aria-label={`Excluir certificado ${c.titulo}`}>
+                        <Trash2 className="h-4 w-4 text-destructive" />
+                      </Button>
+                    )}
                   </TableCell>
                 </TableRow>
               ))}
@@ -90,6 +113,18 @@ export function CertificadosFuncionarioTab({ funcionarioId }: { funcionarioId?: 
           </Table>
         </div>
       )}
+      <AlertDialog open={!!excluir} onOpenChange={(v) => { if (!v && !excluindo) setExcluir(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Excluir certificado?</AlertDialogTitle>
+            <AlertDialogDescription>"{excluir?.titulo}" e o arquivo anexado serão removidos do cadastro do funcionário. Esta ação não pode ser desfeita.</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={excluindo}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction disabled={excluindo} onClick={(e) => { e.preventDefault(); void confirmarExclusao(); }}>{excluindo ? "Excluindo..." : "Excluir"}</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

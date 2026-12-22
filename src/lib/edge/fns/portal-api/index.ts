@@ -9,7 +9,7 @@ import { exigirAcesso, pode, podeModulo } from "@/lib/edge/permissao";
 import { MSG_SENHA_VAZADA, senhaVazada } from "../_shared/senha-vazada.ts";
 import { arquivoEmBase64 } from "../_shared/arquivo-base64.ts";
 import { mensagemDocumentosPortal } from "@/lib/documentosPortal";
-import { BUCKET_CERTIFICADOS, TAMANHO_MAXIMO_CERTIFICADO, erroEnvioCertificado } from "@/lib/certificadosFuncionario";
+import { BUCKET_CERTIFICADOS, MSG_EXCLUSAO_SO_GESTAO, TAMANHO_MAXIMO_CERTIFICADO, erroEnvioCertificado } from "@/lib/certificadosFuncionario";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -703,21 +703,18 @@ Deno.serve(async (req) => {
       await log(cred.cpf, cred.id, "certificado-enviado", true, { titulo }, req);
       return json({ ok: true });
     }
-    if (action === "func-certificado-arquivo" || action === "func-certificado-excluir") {
+    // Certificado enviado não é mais excluído pelo funcionário: só a gestão exclui, pelo SGM.
+    if (action === "func-certificado-excluir") {
+      return json({ error: MSG_EXCLUSAO_SO_GESTAO }, 403);
+    }
+    if (action === "func-certificado-arquivo") {
       if (cred.tipo_acesso !== "funcionario") return json({ error: "Acesso negado." }, 403);
       const { data: c } = await sb.from("funcionarios_certificados").select("id, funcionario_id, arquivo_path, arquivo_nome, titulo")
         .eq("id", String(body.id || "")).maybeSingle();
       if (!c || c.funcionario_id !== cred.funcionario_id) return json({ error: "Certificado não encontrado." }, 404);
-      if (action === "func-certificado-arquivo") {
-        const arquivo = await arquivoEmBase64(sb, BUCKET_CERTIFICADOS, c.arquivo_path);
-        if (!arquivo) return json({ error: "Arquivo não disponível." }, 404);
-        return json({ base64: arquivo.base64, nome: c.arquivo_nome });
-      }
-      const { error } = await sb.from("funcionarios_certificados").delete().eq("id", c.id).eq("funcionario_id", cred.funcionario_id);
-      if (error) return json({ error: "Não foi possível excluir o certificado." }, 500);
-      await sb.storage.from(BUCKET_CERTIFICADOS).remove([c.arquivo_path]);
-      await log(cred.cpf, cred.id, "certificado-excluido", true, { titulo: c.titulo }, req);
-      return json({ ok: true });
+      const arquivo = await arquivoEmBase64(sb, BUCKET_CERTIFICADOS, c.arquivo_path);
+      if (!arquivo) return json({ error: "Arquivo não disponível." }, 404);
+      return json({ base64: arquivo.base64, nome: c.arquivo_nome });
     }
 
     // ---- FÉRIAS (funcionário) ----

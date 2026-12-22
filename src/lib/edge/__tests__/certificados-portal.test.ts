@@ -66,17 +66,17 @@ describe("certificados no Portal de RH", () => {
     expect(r.status).toBe(400);
     expect(estado.uploads).toHaveLength(0);
   });
-  it("não abre nem exclui certificado de outro funcionário", async () => {
+  it("não abre certificado de outro funcionário", async () => {
     estado.certificado = { id: "c1", funcionario_id: "func-2", arquivo_path: "func-2/a.pdf", arquivo_nome: "a.pdf", titulo: "X" };
     expect((await chamar({ action: "func-certificado-arquivo", id: "c1" })).status).toBe(404);
-    expect((await chamar({ action: "func-certificado-excluir", id: "c1" })).status).toBe(404);
+  });
+  it("depois de enviado, o funcionário não exclui nem o próprio certificado", async () => {
+    estado.certificado = { id: "c1", funcionario_id: "func-1", arquivo_path: "func-1/a.pdf", arquivo_nome: "a.pdf", titulo: "X" };
+    const r = await chamar({ action: "func-certificado-excluir", id: "c1" });
+    expect(r.status).toBe(403);
+    expect((await r.json()).error).toMatch(/só podem ser excluídos pelo RH/);
     expect(estado.excluidos).toBe(0);
     expect(estado.removidos).toHaveLength(0);
-  });
-  it("exclui o próprio certificado e o arquivo", async () => {
-    estado.certificado = { id: "c1", funcionario_id: "func-1", arquivo_path: "func-1/a.pdf", arquivo_nome: "a.pdf", titulo: "X" };
-    expect((await chamar({ action: "func-certificado-excluir", id: "c1" })).status).toBe(200);
-    expect(estado.removidos).toEqual(["func-1/a.pdf"]);
   });
   it("candidato não acessa certificados", async () => {
     estado.tipoAcesso = "candidato";

@@ -5,7 +5,7 @@ import { fetchAll, insertRow, updateRow } from "@/lib/supabaseHelper";
 import { useProviderGate, useActivateProvider } from "@/lib/providerGate";
 import { useAuth } from "@/contexts/AuthContext";
 import { useRequisicaoCompras } from "@/contexts/RequisicaoComprasContext";
-import { statusRequisicaoDaCotacao } from "@/lib/statusCotacaoRequisicao";
+import { cotacaoVigenteDaRequisicao, statusRequisicaoDaCotacao } from "@/lib/statusCotacaoRequisicao";
 import { lerSolicitacaoRetorno, observacaoRetorno, STATUS_DESTINO_RETORNO, type SolicitacaoRetorno } from "@/lib/retornoCotacao";
 import { subtotalItensProposta } from "@/lib/itensPropostaCotacao";
 
@@ -202,7 +202,8 @@ export function CotacaoComprasProvider({ children }: { children: ReactNode }) {
       observacaoRetorno(c.numero, motivo, c.retornoSolicitacao ?? null));
   };
 
-  const getCotacaoByRequisicao = (requisicaoId: string) => cotacoes.find(c => c.requisicaoId === requisicaoId);
+  const getCotacaoByRequisicao = (requisicaoId: string) =>
+    cotacaoVigenteDaRequisicao(cotacoes, requisicaoId) ?? cotacoes.find(c => c.requisicaoId === requisicaoId);
 
   return (
     <CotacaoComprasContext.Provider value={{ cotacoes, addCotacao, addProposta, updateProposta, removeProposta, submeterAprovacao, aprovarCotacao, finalizarCotacao, concluirRevisaoConfirmacao, cancelarCotacao, solicitarRetornoAprovacao, registrarRetornoAprovacao, getCotacaoByRequisicao }}>

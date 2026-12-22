@@ -13,3 +13,14 @@ const STATUS_REQUISICAO_POR_COTACAO = {
 export function statusRequisicaoDaCotacao(status: StatusCotacao): StatusRequisicaoCompras {
   return STATUS_REQUISICAO_POR_COTACAO[status];
 }
+
+/**
+ * Cotação que ainda vale para a requisição. Uma cotação cancelada fica só no histórico
+ * e não impede abrir outra para a mesma RCS.
+ */
+export function cotacaoVigenteDaRequisicao<T extends { requisicaoId: string; status: StatusCotacao }>(
+  cotacoes: T[],
+  requisicaoId: string,
+): T | undefined {
+  return cotacoes.find(c => c.requisicaoId === requisicaoId && c.status !== "Cancelada");
+}

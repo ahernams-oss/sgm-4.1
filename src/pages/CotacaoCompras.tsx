@@ -55,6 +55,7 @@ import RetornoAprovacaoDialog from "@/components/compras/RetornoAprovacaoDialog"
 import { acaoRetornoCotacao, PERMISSAO_RETORNO_APROVACAO } from "@/lib/retornoCotacao";
 import { useQuery } from "@tanstack/react-query";
 import { itemIndisponivel, normalizarItensProposta, propostaTemItemIndisponivel, subtotalItensProposta, validarItensProposta } from "@/lib/itensPropostaCotacao";
+import { cotacaoVigenteDaRequisicao } from "@/lib/statusCotacaoRequisicao";
 
 interface GrupoEmissao {
   fornecedorId: string;
@@ -188,7 +189,7 @@ export default function CotacaoComprasPage() {
     if (!cotacaoId && !rcsId) return;
     const alvo = cotacaoId
       ? cotacoes.find(c => c.id === cotacaoId)
-      : cotacoes.find(c => c.requisicaoId === rcsId);
+      : (cotacaoVigenteDaRequisicao(cotacoes, rcsId ?? "") ?? cotacoes.find(c => c.requisicaoId === rcsId));
     const limparParams = () => {
       const limpo = new URLSearchParams(searchParams);
       limpo.delete("cotacaoId");

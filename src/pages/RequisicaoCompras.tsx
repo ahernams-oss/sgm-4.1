@@ -46,6 +46,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { enviarWhatsApp } from "@/lib/whatsapp";
 import { avisarSolicitacaoCompraAberta } from "@/lib/emailCompras";
 import { notificarCompras, formatarPrioridade, formatarDataHora, formatarData, formatarPedido } from "@/lib/notificacoesCompras";
+import { cotacaoVigenteDaRequisicao } from "@/lib/statusCotacaoRequisicao";
 
 const statusColors: Record<StatusRequisicaoCompras, string> = {
   Rascunho: "bg-muted text-muted-foreground",
@@ -733,7 +734,8 @@ export default function RequisicaoComprasPage() {
               <TableRow><TableCell colSpan={colOrder.length + 1} className="text-center text-muted-foreground py-8">Nenhuma requisição encontrada</TableCell></TableRow>
             ) : paginate(filtered, pageReq, 7).paginated.map((r, idx) => {
               const cotacoesDaReq = cotacoes.filter(c => c.requisicaoId === r.id);
-              const cotacaoExist = cotacoesDaReq[0];
+              // Cotação cancelada fica no histórico e não conta como cotação da requisição.
+              const cotacaoExist = cotacaoVigenteDaRequisicao(cotacoesDaReq, r.id);
               const pedidosDaReq = pedidos.filter(p => p.requisicaoId === r.id || cotacoesDaReq.some(c => p.cotacaoId === c.id));
 
               const horasDesdeCriacao = (Date.now() - new Date(r.dataCriacao).getTime()) / 3600000;
@@ -841,7 +843,7 @@ export default function RequisicaoComprasPage() {
                       )}
                       {podeIniciarCotacao && (
                         <DropdownMenuItem onClick={async () => {
-                          const existente = cotacoes.find(c => c.requisicaoId === r.id);
+                          const existente = cotacaoVigenteDaRequisicao(cotacoes, r.id);
                           if (existente) {
                             toast({ title: "Cotação já existente", description: `Cotação Nº ${String(existente.numero).padStart(4, "0")} vinculada a esta RCS.` });
                           } else {

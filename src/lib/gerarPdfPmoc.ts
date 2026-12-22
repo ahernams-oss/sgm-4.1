@@ -284,7 +284,7 @@ export async function downloadPdfPmocQuadroAtividades(plano: PmocPlano, atividad
     const inicio = doc.getNumberOfPages();
     autoTable(doc, {
       startY: TOPO,
-      head: [[titulo, "S", "Q", "M", "B", "T", "S", "A"]],
+      head: [[titulo, "S", "Q", "M", "B", "T", "SM", "A"]],
       body: g.atividades.map(a => {
         const i = indicePeriodicidade(a.periodicidade);
         return [a.descricao || "-", ...QUADRO_PERIODOS.map((_, k) => (k === i ? "X" : ""))];
@@ -301,7 +301,7 @@ export async function downloadPdfPmocQuadroAtividades(plano: PmocPlano, atividad
     doc.setFontSize(7.5);
     doc.setFont("helvetica", "normal");
     doc.setTextColor(90, 90, 90);
-    doc.text("Legenda: S = Semanal · Q = Quinzenal · M = Mensal · B = Bimestral · T = Trimestral · S = Semestral · A = Anual", 14, y);
+    doc.text("Legenda: S = Semanal · Q = Quinzenal · M = Mensal · B = Bimestral · T = Trimestral · SM = Semestral · A = Anual", 14, y);
     if (semPer) doc.text(`${semPer} atividade(s) com periodicidade fora do quadro aparecem ao final, sem marcação.`, 14, y + 5);
     marcar(`${g.tipo} — ${g.atividades.length} atividade(s)`, inicio);
   });

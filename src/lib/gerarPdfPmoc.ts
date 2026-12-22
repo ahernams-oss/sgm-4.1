@@ -542,6 +542,37 @@ export async function gerarPdfPmocBiblioteca(biblioteca: PmocBibliotecaRotina[])
   return doc;
 }
 
+// ====================== Descrição das Rotinas ======================
+export const SEM_DESCRICAO_ROTINA = "Sem descrição cadastrada.";
+/** Linhas do relatório: uma faixa com o título e os dados da rotina, seguida da descrição completa. */
+export function linhasDescricaoRotinas(biblioteca: Pick<PmocBibliotecaRotina, "titulo" | "tipoEquipamento" | "tipoAtividade" | "periodicidadeSugerida" | "duracaoEstimada" | "descricao">[]) {
+  return biblioteca.map(b => ({
+    titulo: b.titulo,
+    dados: [b.tipoEquipamento, b.tipoAtividade, b.periodicidadeSugerida, b.duracaoEstimada ? `Duração: ${b.duracaoEstimada}` : ""].filter(Boolean).join("  |  "),
+    descricao: (b.descricao ?? "").trim() || SEM_DESCRICAO_ROTINA,
+  }));
+}
+
+export async function gerarPdfPmocDescricaoRotinas(biblioteca: PmocBibliotecaRotina[]): Promise<jsPDF> {
+  const doc = new (await getJsPDF())({ compress: true });
+  const body: any[] = [];
+  for (const l of linhasDescricaoRotinas(biblioteca)) {
+    body.push([{ content: l.dados ? `${l.titulo}\n${l.dados}` : l.titulo, styles: { fillColor: [226, 232, 242], textColor: [30, 58, 107], fontStyle: "bold" } }]);
+    body.push([{ content: l.descricao, styles: l.descricao === SEM_DESCRICAO_ROTINA ? { textColor: [130, 130, 130], fontStyle: "italic" } : {} }]);
+  }
+  (await getAutoTable())(doc, {
+    startY: 46,
+    body,
+    theme: "grid",
+    styles: { fontSize: 9, cellPadding: 3, overflow: "linebreak", textColor: [30, 30, 30] },
+    margin: { left: 14, right: 14, top: 46, bottom: 26 },
+    rowPageBreak: "auto",
+    didDrawPage: () => header(doc, "Descrição das Rotinas PMOC", `${biblioteca.length} rotina(s)`),
+  });
+  footer(doc);
+  return doc;
+}
+
 // ====================== Helpers de download ======================
 const ts = () => new Date().toLocaleDateString("pt-BR").replace(/\//g, "-");
 export const downloadPdfPmocPlanos = async (planos: PmocPlano[], atividades: PmocAtividade[], filtroCliente?: string) =>
@@ -554,3 +585,5 @@ export const downloadPdfPmocInconformidades = async (inc: PmocInconformidade[]) 
   (await gerarPdfPmocInconformidades(inc)).save(`PMOC_Inconformidades_${ts()}.pdf`);
 export const downloadPdfPmocBiblioteca = async (bib: PmocBibliotecaRotina[]) =>
   (await gerarPdfPmocBiblioteca(bib)).save(`PMOC_Biblioteca_${ts()}.pdf`);
+export const downloadPdfPmocDescricaoRotinas = async (bib: PmocBibliotecaRotina[]) =>
+  (await gerarPdfPmocDescricaoRotinas(bib)).save(`PMOC_Descricao_Rotinas_${ts()}.pdf`);

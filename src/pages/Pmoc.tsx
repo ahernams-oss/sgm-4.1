@@ -10,7 +10,7 @@ import PaginationControls, { paginate } from "@/components/PaginationControls";
 import { supabase } from "@/integrations/supabase/client";
 import {
   downloadPdfPmoc, downloadPdfPmocPlanos, downloadPdfPmocOS,
-  downloadPdfPmocQualidadeAr, downloadPdfPmocInconformidades, downloadPdfPmocBiblioteca, downloadPdfPmocQuadroAtividades,
+  downloadPdfPmocQualidadeAr, downloadPdfPmocInconformidades, downloadPdfPmocBiblioteca, downloadPdfPmocDescricaoRotinas, downloadPdfPmocQuadroAtividades,
 } from "@/lib/gerarPdfPmoc";
 import { downloadExcelPmoc } from "@/lib/gerarExcelPmoc";
 import { Printer } from "lucide-react";
@@ -1561,6 +1561,7 @@ function BibliotecaTab() {
         <h3 className="text-lg font-semibold">Biblioteca de Rotinas e Modelos</h3>
         <div className="flex gap-2">
           <Button variant="outline" onClick={() => downloadPdfPmocBiblioteca(rotinasFiltradas)}><Printer className="mr-2 h-4 w-4" />Imprimir</Button>
+          <Button variant="outline" disabled={rotinasFiltradas.length === 0} onClick={() => downloadPdfPmocDescricaoRotinas(rotinasFiltradas)} data-testid="imprimir-descricoes-rotinas"><FileText className="mr-2 h-4 w-4" />Imprimir descrições</Button>
           <Button onClick={openNew}><Plus className="mr-2 h-4 w-4" />Nova Rotina</Button>
         </div>
       </div>
@@ -1589,7 +1590,7 @@ function BibliotecaTab() {
       {temFiltro && <p className="text-sm text-muted-foreground" role="status">{rotinasFiltradas.length} de {biblioteca.length} rotinas</p>}
       <div className="border rounded-lg">
         <Table>
-          <TableHeader><TableRow><TableHead>Título</TableHead><TableHead>Tipo Equipamento</TableHead><TableHead>Tipo Atividade</TableHead><TableHead>Periodicidade</TableHead><TableHead>Duração</TableHead><TableHead>Versão</TableHead><TableHead className="w-24">Ações</TableHead></TableRow></TableHeader>
+          <TableHeader><TableRow><TableHead>Título</TableHead><TableHead>Tipo Equipamento</TableHead><TableHead>Tipo Atividade</TableHead><TableHead>Periodicidade</TableHead><TableHead>Duração</TableHead><TableHead>Versão</TableHead><TableHead className="w-32">Ações</TableHead></TableRow></TableHeader>
           <TableBody>
             {paginate(rotinasFiltradas, page, pageSize).paginated.length === 0 ? (
               <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">{temFiltro ? "Nenhuma rotina encontrada com esses filtros" : "Nenhuma rotina"}</TableCell></TableRow>
@@ -1603,6 +1604,7 @@ function BibliotecaTab() {
                 <TableCell>{b.versao}</TableCell>
                 <TableCell>
                   <div className="flex gap-1">
+                    <Button variant="ghost" size="icon" title="Imprimir descrição desta rotina" aria-label={`Imprimir descrição de ${b.titulo}`} onClick={() => downloadPdfPmocDescricaoRotinas([b])}><Printer className="h-4 w-4" /></Button>
                     <Button variant="ghost" size="icon" onClick={() => openEdit(b)}><Pencil className="h-4 w-4" /></Button>
                     {podeExcluir && <Button variant="ghost" size="icon" onClick={() => requestDelete(b.id)}><Trash2 className="h-4 w-4 text-destructive" /></Button>}
                   </div>

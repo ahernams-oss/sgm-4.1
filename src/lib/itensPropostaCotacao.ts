@@ -35,3 +35,48 @@ export function validarItensProposta(itens: ItemComDisponibilidade[]): string | 
   }
   return null;
 }
+
+interface LinhaProposta extends ItemComDisponibilidade { itemId: string }
+interface PropostaComItens { fornecedorId: string; itens: LinhaProposta[] }
+
+/** O fornecedor ofertou o item: tem a linha, não marcou "Não tem" e informou preço. */
+export function fornecedorOfertaItem(proposta: PropostaComItens | undefined, itemId: string): boolean {
+  const linha = proposta?.itens.find(i => i.itemId === itemId);
+  return !!linha && !itemIndisponivel(linha) && linha.precoUnitario > 0;
+}
+
+/** Itens da requisição que nenhum fornecedor ofertou: ficam fora da aprovação e da Ordem de Compra. */
+export function itensSemOferta<T extends { id: string }>(itens: T[], propostas: PropostaComItens[]): T[] {
+  return itens.filter(item => !propostas.some(p => fornecedorOfertaItem(p, item.id)));
+}
+
+export interface VencedoresAprovacao<T> {
+  /** itemId -> fornecedorId, apenas dos itens que serão comprados. */
+  vencedores: Record<string, string>;
+  /** Item ofertado por alguém, mas sem fornecedor válido escolhido: impede a aprovação. */
+  pendente: T | null;
+  semOferta: T[];
+}
+
+/**
+ * Confere a escolha de fornecedores de uma aprovação. Item que ninguém ofertou não bloqueia;
+ * item ofertado precisa de um fornecedor escolhido que realmente o forneça.
+ */
+export function vencedoresDaAprovacao<T extends { id: string }>(
+  itens: T[], propostas: PropostaComItens[], escolhidos: Record<string, string | undefined>,
+): VencedoresAprovacao<T> {
+  const semOferta = itensSemOferta(itens, propostas);
+  const fora = new Set(semOferta.map(i => i.id));
+  const vencedores: Record<string, string> = {};
+  let pendente: T | null = null;
+  for (const item of itens) {
+    if (fora.has(item.id)) continue;
+    const fornecedorId = escolhidos[item.id];
+    if (fornecedorId && fornecedorOfertaItem(propostas.find(p => p.fornecedorId === fornecedorId), item.id)) {
+      vencedores[item.id] = fornecedorId;
+    } else if (!pendente) {
+      pendente = item;
+    }
+  }
+  return { vencedores, pendente, semOferta };
+}

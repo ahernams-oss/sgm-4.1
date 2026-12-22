@@ -185,7 +185,7 @@ export function useAprovarCotacoesMenorPreco({ justificativa, origem, permissaoE
         const req = requisicoes.find(r => r.id === cot.requisicaoId);
         if (!req) continue;
 
-        const itensVencedores: ItemVencedor[] = prev.itens.map(i => ({
+        const itensVencedores: ItemVencedor[] = prev.itens.filter(i => i.fornecedorId).map(i => ({
           itemId: i.itemId, fornecedorId: i.fornecedorId, fornecedorNome: i.fornecedorNome,
         }));
         const fornIds = [...new Set(itensVencedores.map(iv => iv.fornecedorId))];

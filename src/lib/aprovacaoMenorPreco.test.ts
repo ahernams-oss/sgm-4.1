@@ -23,13 +23,15 @@ describe("menor preço por item", () => {
     expect(p.possivel).toBe(true);
   });
 
-  it("item marcado como Não tem não concorre e bloqueia quando ninguém oferta", () => {
+  it("item que ninguém oferta fica fora e não impede aprovar os demais", () => {
     const parcial = previaMenorPreco({ requisicaoNumero: 12, propostas: [proposta("x", 5, 1, true), proposta("y", 6, 40)] }, req);
     expect(parcial.itens[1]?.fornecedorId).toBe("y");
-    expect(parcial.possivel).toBe(true);
+    expect(parcial).toMatchObject({ possivel: true, semOferta: 0 });
     const semOferta = previaMenorPreco({ requisicaoNumero: 12, propostas: [proposta("x", 5, 0, true)] }, req);
-    expect(semOferta.possivel).toBe(false);
-    expect(semOferta.motivo).toBe("Nem todos os itens têm preço ofertado");
+    expect(semOferta).toMatchObject({ possivel: true, semOferta: 1, totalCotacao: 50 });
+    expect(semOferta.porFornecedor).toEqual([{ fornecedorId: "x", fornecedorNome: "Fornecedor x", total: 50, qtdItens: 1 }]);
+    const nada = previaMenorPreco({ requisicaoNumero: 12, propostas: [] }, req);
+    expect(nada).toMatchObject({ possivel: false, motivo: "Nenhum item tem preço ofertado" });
   });
 
   it("sem a requisição não permite aprovar", () => {

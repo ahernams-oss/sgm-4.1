@@ -168,6 +168,10 @@ export default function AprovacaoSmart() {
             <span className="text-xl font-bold text-primary">{brl(alvo.totalCotacao)}</span>
           </div>
 
+          {alvo.possivel && alvo.semOferta > 0 && <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+            {alvo.semOferta} item(ns) sem oferta de nenhum fornecedor ficam fora desta aprovação e da Ordem de Compra.
+          </p>}
+
           {!alvo.possivel && <p role="alert" className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive">
             {alvo.motivo}. Use a tela Cotações para aprovar por item ou completar as propostas.
           </p>}

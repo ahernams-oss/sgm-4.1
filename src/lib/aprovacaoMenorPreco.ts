@@ -23,14 +23,16 @@ export interface PreviaMenorPreco<C extends CotacaoBase = CotacaoBase> {
   itens: ItemMenorPreco[];
   porFornecedor: FornecedorMenorPreco[];
   totalCotacao: number;
-  /** Só é possível aprovar quando todos os itens têm preço ofertado. */
+  /** Itens que nenhum fornecedor ofertou: ficam fora da aprovação e da Ordem de Compra. */
+  semOferta: number;
+  /** Só é possível aprovar quando ao menos um item tem preço ofertado. */
   possivel: boolean;
   motivo?: string;
 }
 
 export function previaMenorPreco<C extends CotacaoBase>(cotacao: C, req: RequisicaoBase | undefined): PreviaMenorPreco<C> {
   if (!req) {
-    return { cotacao, reqNumero: cotacao.requisicaoNumero, centroCusto: "", centroCustoNome: "", itens: [], porFornecedor: [], totalCotacao: 0, possivel: false, motivo: "RCS não encontrada" };
+    return { cotacao, reqNumero: cotacao.requisicaoNumero, centroCusto: "", centroCustoNome: "", itens: [], porFornecedor: [], totalCotacao: 0, semOferta: 0, possivel: false, motivo: "RCS não encontrada" };
   }
   const itens: ItemMenorPreco[] = req.itens.map(item => {
     let melhor: { fornecedorId: string; fornecedorNome: string; precoUnitario: number } | null = null;
@@ -46,7 +48,7 @@ export function previaMenorPreco<C extends CotacaoBase>(cotacao: C, req: Requisi
       ? { itemId: item.id, descricao: item.descricao, quantidade: item.quantidade, ...melhor, total: melhor.precoUnitario * item.quantidade }
       : { itemId: item.id, descricao: item.descricao, quantidade: item.quantidade, fornecedorId: "", fornecedorNome: "—", precoUnitario: 0, total: 0 };
   });
-  const cobertos = itens.length > 0 && itens.every(i => i.fornecedorId);
+  const cobertos = itens.some(i => i.fornecedorId);
   const mapa = new Map<string, { fornecedorNome: string; total: number; qtdItens: number }>();
   for (const i of itens) {
     if (!i.fornecedorId) continue;
@@ -62,7 +64,8 @@ export function previaMenorPreco<C extends CotacaoBase>(cotacao: C, req: Requisi
     itens,
     porFornecedor: Array.from(mapa.entries()).map(([fornecedorId, v]) => ({ fornecedorId, ...v })),
     totalCotacao: itens.reduce((s, i) => s + i.total, 0),
+    semOferta: itens.filter(i => !i.fornecedorId).length,
     possivel: cobertos,
-    ...(cobertos ? {} : { motivo: "Nem todos os itens têm preço ofertado" }),
+    ...(cobertos ? {} : { motivo: "Nenhum item tem preço ofertado" }),
   };
 }

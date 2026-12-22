@@ -54,7 +54,7 @@ import { ArrowRightLeft, Undo2 } from "lucide-react";
 import RetornoAprovacaoDialog from "@/components/compras/RetornoAprovacaoDialog";
 import { acaoRetornoCotacao, PERMISSAO_RETORNO_APROVACAO } from "@/lib/retornoCotacao";
 import { useQuery } from "@tanstack/react-query";
-import { itemIndisponivel, normalizarItensProposta, propostaTemItemIndisponivel, subtotalItensProposta, validarItensProposta } from "@/lib/itensPropostaCotacao";
+import { itemIndisponivel, itensSemOferta, normalizarItensProposta, propostaTemItemIndisponivel, vencedoresDaAprovacao, subtotalItensProposta, validarItensProposta } from "@/lib/itensPropostaCotacao";
 import { cotacaoVigenteDaRequisicao } from "@/lib/statusCotacaoRequisicao";
 
 interface GrupoEmissao {
@@ -619,24 +619,37 @@ export default function CotacaoComprasPage() {
 
     let plano: PlanoEmissao;
 
-    if (finModoItemizado) {
-      const itemSemFornecedor = req.itens.find(item => {
-        const fornId = finItensVencedores[item.id];
-        const proposta = cot.propostas.find(p => p.fornecedorId === fornId);
-        const itemProposta = proposta?.itens.find(i => i.itemId === item.id);
-        return !itemProposta || itemProposta.naoTem === true || itemProposta.precoUnitario <= 0;
-      });
-      if (itemSemFornecedor) {
-        toast({
+    // Item que nenhum fornecedor ofertou fica fora da aprovação; os demais precisam de fornecedor válido.
+    const propostaUnica = finModoItemizado ? undefined : cot.propostas.find(p => p.fornecedorId === finVencedorId);
+    if (!finModoItemizado && !finVencedorId) { toast({ title: "Selecione o fornecedor vencedor", variant: "destructive" }); return; }
+    if (!finModoItemizado && !propostaUnica) return;
+    const escolha = vencedoresDaAprovacao(
+      req.itens,
+      cot.propostas,
+      finModoItemizado ? finItensVencedores : Object.fromEntries(req.itens.map(i => [i.id, finVencedorId])),
+    );
+    if (escolha.pendente) {
+      toast(finModoItemizado
+        ? {
           title: "Selecione um fornecedor disponível para cada item",
-          description: `Não há fornecedor válido selecionado para “${itemSemFornecedor.descricao}”.`,
+          description: `Não há fornecedor válido selecionado para “${escolha.pendente.descricao}”.`,
+          variant: "destructive",
+        }
+        : {
+          title: "Esta proposta não inclui todos os itens",
+          description: "Ative “Aprovar por item” e escolha outro fornecedor para os itens marcados como “Não tem”.",
           variant: "destructive",
         });
-        return;
-      }
+      return;
+    }
+    if (Object.keys(escolha.vencedores).length === 0) {
+      toast({ title: "Nenhum item foi ofertado pelos fornecedores", description: "Não há o que aprovar nesta cotação.", variant: "destructive" });
+      return;
+    }
 
-      const itensVencedores: ItemVencedor[] = req.itens.map(i => {
-        const fornId = finItensVencedores[i.id];
+    if (finModoItemizado || escolha.semOferta.length > 0) {
+      const itensVencedores: ItemVencedor[] = req.itens.filter(i => escolha.vencedores[i.id]).map(i => {
+        const fornId = escolha.vencedores[i.id]!;
         const prop = cot.propostas.find(p => p.fornecedorId === fornId);
         return { itemId: i.id, fornecedorId: fornId, fornecedorNome: prop?.fornecedorNome || "" };
       });
@@ -668,17 +681,8 @@ export default function CotacaoComprasPage() {
         }).filter(g => g.itens.length > 0),
       };
     } else {
-      if (!finVencedorId) { toast({ title: "Selecione o fornecedor vencedor", variant: "destructive" }); return; }
-      const prop = cot.propostas.find(p => p.fornecedorId === finVencedorId);
+      const prop = propostaUnica;
       if (!prop) return;
-      if (propostaTemItemIndisponivel(prop.itens)) {
-        toast({
-          title: "Esta proposta não inclui todos os itens",
-          description: "Ative “Aprovar por item” e escolha outro fornecedor para os itens marcados como “Não tem”.",
-          variant: "destructive",
-        });
-        return;
-      }
       plano = {
         cotacaoId: cot.id,
         requisicaoId: cot.requisicaoId,
@@ -710,7 +714,12 @@ export default function CotacaoComprasPage() {
     notificarStatusReq(plano.requisicaoId, "APROVADA - AGUARDANDO CONFIRMAÇÃO DE VALORES", "Data da aprovação");
 
     setAprovarDialogOpen(false);
-    toast({ title: "Cotação aprovada!", description: "O Time de Compras deve confirmar os valores para emitir a Ordem de Compra." });
+    toast({
+      title: "Cotação aprovada!",
+      description: escolha.semOferta.length > 0
+        ? `${escolha.semOferta.length} item(ns) sem oferta de nenhum fornecedor ficaram fora. O Time de Compras deve confirmar os valores para emitir a Ordem de Compra.`
+        : "O Time de Compras deve confirmar os valores para emitir a Ordem de Compra.",
+    });
   };
 
   /** Reconstrói o plano de emissão de uma cotação já aprovada (uso do Time de Compras). */
@@ -2449,6 +2458,18 @@ export default function CotacaoComprasPage() {
                     <span>{formatCurrency(Object.values(groups).reduce((s, g) => s + g.total, 0))}</span>
                   </div>
                 </div>
+              );
+            })()}
+
+            {(() => {
+              const cot = cotacoes.find(c => c.id === aprovarCotacaoId);
+              const req = cot && requisicoes.find(r => r.id === cot.requisicaoId);
+              const fora = cot && req ? itensSemOferta(req.itens, cot.propostas) : [];
+              if (fora.length === 0) return null;
+              return (
+                <p role="status" className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900">
+                  Nenhum fornecedor ofertou: {fora.map(i => i.descricao).join("; ")}. A cotação pode ser aprovada sem {fora.length === 1 ? "esse item, que fica" : "esses itens, que ficam"} fora da Ordem de Compra.
+                </p>
               );
             })()}
 

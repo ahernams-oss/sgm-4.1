@@ -42,3 +42,26 @@ describe("itens indisponíveis na proposta da cotação", () => {
     expect(validarItensProposta([{ quantidade: 0, precoUnitario: 0 }])).not.toBeNull();
   });
 });
+
+import { vencedoresDaAprovacao } from "../itensPropostaCotacao";
+
+describe("aprovação com item que ninguém ofertou", () => {
+  const itens = [{ id: "filtro" }, { id: "vareta" }, { id: "fita" }];
+  const linha = (itemId: string, precoUnitario: number, naoTem = false) => ({ itemId, quantidade: naoTem ? 0 : 5, precoUnitario, naoTem });
+  const propostas = [
+    { fornecedorId: "jcm", itens: [linha("filtro", 0, true), linha("vareta", 182.98), linha("fita", 3.07)] },
+    { fornecedorId: "lle", itens: [linha("filtro", 0, true), linha("vareta", 0, true), linha("fita", 10)] },
+  ];
+
+  it("aprova os itens ofertados e deixa de fora o que ninguém tem", () => {
+    const r = vencedoresDaAprovacao(itens, propostas, { vareta: "jcm", fita: "jcm" });
+    expect(r.pendente).toBeNull();
+    expect(r.vencedores).toEqual({ vareta: "jcm", fita: "jcm" });
+    expect(r.semOferta.map(i => i.id)).toEqual(["filtro"]);
+  });
+
+  it("continua exigindo fornecedor válido para item que alguém ofertou", () => {
+    expect(vencedoresDaAprovacao(itens, propostas, { fita: "jcm" }).pendente?.id).toBe("vareta");
+    expect(vencedoresDaAprovacao(itens, propostas, { vareta: "lle", fita: "lle" }).pendente?.id).toBe("vareta");
+  });
+});

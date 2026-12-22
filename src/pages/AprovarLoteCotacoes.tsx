@@ -239,7 +239,7 @@ export default function AprovarLoteCotacoesPage() {
                 <TableCell className="text-right font-semibold">{brl(p.totalCotacao)}</TableCell>
                 <TableCell className="text-center">
                   {p.possivel ? (
-                    <Badge className="bg-green-100 text-green-800 border-green-300">Pronta</Badge>
+                    <Badge className="bg-green-100 text-green-800 border-green-300">{p.semOferta > 0 ? `Pronta · ${p.semOferta} sem oferta` : "Pronta"}</Badge>
                   ) : (
                     <Badge variant="destructive" className="gap-1"><AlertTriangle className="h-3 w-3" /> {p.motivo}</Badge>
                   )}

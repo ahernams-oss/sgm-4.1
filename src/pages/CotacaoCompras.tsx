@@ -54,7 +54,7 @@ import { ArrowRightLeft, Undo2 } from "lucide-react";
 import RetornoAprovacaoDialog from "@/components/compras/RetornoAprovacaoDialog";
 import { acaoRetornoCotacao, PERMISSAO_RETORNO_APROVACAO } from "@/lib/retornoCotacao";
 import { useQuery } from "@tanstack/react-query";
-import { propostaTemItemIndisponivel, subtotalItensProposta, validarItensProposta } from "@/lib/itensPropostaCotacao";
+import { itemIndisponivel, normalizarItensProposta, propostaTemItemIndisponivel, subtotalItensProposta, validarItensProposta } from "@/lib/itensPropostaCotacao";
 
 interface GrupoEmissao {
   fornecedorId: string;
@@ -550,7 +550,7 @@ export default function CotacaoComprasPage() {
       valorFrete: Number(propFrete) || 0,
       valorOperacao: Number(propOperacao) || 0,
       valorSeguro: Number(propSeguro) || 0,
-      itens: propItens,
+      itens: normalizarItensProposta(propItens),
     };
     if (editingPropostaId) {
       updateProposta(propostaCotacaoId, editingPropostaId, propostaData);
@@ -2079,15 +2079,25 @@ export default function CotacaoComprasPage() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {propItens.map((item, idx) => (
-                      <TableRow key={item.itemId} className={item.naoTem ? "bg-muted/30" : ""}>
+                    {propItens.map((item, idx) => {
+                      const indisponivel = itemIndisponivel(item);
+                      return (
+                      <TableRow key={item.itemId} className={indisponivel ? "bg-muted/30" : ""}>
                         <TableCell className="text-center">
                           <Checkbox
-                            checked={item.naoTem === true}
+                            checked={indisponivel}
                             onCheckedChange={(checked) => {
                               const naoTem = checked === true;
+                              // Ao desmarcar um item zerado, volta a quantidade pedida na requisição.
+                              const qtdPedida = requisicoes.find(r => r.id === cotPropostaAtual?.requisicaoId)
+                                ?.itens.find(ri => ri.id === item.itemId)?.quantidade ?? 0;
                               setPropItens(prev => prev.map((it, i) => i === idx
-                                ? { ...it, naoTem, precoUnitario: naoTem ? 0 : it.precoUnitario }
+                                ? {
+                                    ...it,
+                                    naoTem,
+                                    precoUnitario: naoTem ? 0 : it.precoUnitario,
+                                    quantidade: !naoTem && !(it.quantidade > 0) ? qtdPedida : it.quantidade,
+                                  }
                                 : it));
                             }}
                             aria-label={`Não tem ${item.descricao}`}
@@ -2098,8 +2108,11 @@ export default function CotacaoComprasPage() {
                           {podeAlterarQtd ? (
                             <Input type="number" min="0" step="0.01" value={item.quantidade || ""} onChange={e => {
                               const val = Number(e.target.value);
-                              setPropItens(prev => prev.map((it, i) => i === idx ? { ...it, quantidade: val } : it));
-                            }} className="h-8 w-24" />
+                              // Quantidade zerada vale como "Não tem": sem preço e fora do subtotal.
+                              setPropItens(prev => prev.map((it, i) => i === idx
+                                ? (val > 0 ? { ...it, quantidade: val, naoTem: false } : { ...it, quantidade: val, naoTem: true, precoUnitario: 0 })
+                                : it));
+                            }} className="h-8 w-24" aria-label={`Quantidade de ${item.descricao}`} />
                           ) : item.quantidade}
                         </TableCell>
                         <TableCell>
@@ -2122,7 +2135,7 @@ export default function CotacaoComprasPage() {
                         </TableCell>
                         <TableCell>{item.unidadeMedida}</TableCell>
                         <TableCell>
-                          {item.naoTem ? (
+                          {indisponivel ? (
                             <span className="text-xs italic text-muted-foreground">Item não fornecido</span>
                           ) : (
                             <Input type="number" min="0" step="0.01" value={item.precoUnitario || ""} onChange={e => {
@@ -2131,9 +2144,10 @@ export default function CotacaoComprasPage() {
                             }} className="h-8" aria-label={`Preço unitário de ${item.descricao}`} />
                           )}
                         </TableCell>
-                        <TableCell className="font-medium">{item.naoTem ? "—" : formatCurrency(item.precoUnitario * item.quantidade)}</TableCell>
+                        <TableCell className="font-medium">{indisponivel ? "—" : formatCurrency(item.precoUnitario * item.quantidade)}</TableCell>
                       </TableRow>
-                    ))}
+                      );
+                    })}
                   </TableBody>
                 </Table>
                 <div className="text-right mt-2 space-y-1">

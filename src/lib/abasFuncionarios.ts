@@ -13,6 +13,7 @@ export const ABAS_FUNCIONARIOS = [
   { value: "ferias", label: "Férias" },
   { value: "promocoes", label: "Promoções" },
   { value: "anexos_docs", label: "Anexos" },
+  { value: "certificados", label: "Certificados" },
   { value: "pensao", label: "Pensão / Emergência" },
   { value: "observacoes", label: "Observações" },
 ] as const;

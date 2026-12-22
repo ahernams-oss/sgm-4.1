@@ -4247,6 +4247,49 @@ export type Database = {
         }
         Relationships: []
       }
+      funcionarios_certificados: {
+        Row: {
+          arquivo_nome: string
+          arquivo_path: string
+          arquivo_tipo: string
+          carga_horaria: string | null
+          created_at: string
+          data_conclusao: string | null
+          enviado_por: string
+          funcionario_id: string
+          id: string
+          instituicao: string | null
+          titulo: string
+        }
+        ComputedFields: never
+        Insert: {
+          arquivo_nome: string
+          arquivo_path: string
+          arquivo_tipo: string
+          carga_horaria?: string | null
+          created_at?: string
+          data_conclusao?: string | null
+          enviado_por?: string
+          funcionario_id: string
+          id?: string
+          instituicao?: string | null
+          titulo: string
+        }
+        Update: {
+          arquivo_nome?: string
+          arquivo_path?: string
+          arquivo_tipo?: string
+          carga_horaria?: string | null
+          created_at?: string
+          data_conclusao?: string | null
+          enviado_por?: string
+          funcionario_id?: string
+          id?: string
+          instituicao?: string | null
+          titulo?: string
+        }
+        Relationships: []
+      }
       i0_items: {
         Row: {
           ano: number

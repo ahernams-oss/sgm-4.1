@@ -9,6 +9,7 @@ import { exigirAcesso, pode, podeModulo } from "@/lib/edge/permissao";
 import { MSG_SENHA_VAZADA, senhaVazada } from "../_shared/senha-vazada.ts";
 import { arquivoEmBase64 } from "../_shared/arquivo-base64.ts";
 import { mensagemDocumentosPortal } from "@/lib/documentosPortal";
+import { BUCKET_CERTIFICADOS, TAMANHO_MAXIMO_CERTIFICADO, erroEnvioCertificado } from "@/lib/certificadosFuncionario";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -658,6 +659,64 @@ Deno.serve(async (req) => {
           concluido_em: new Date().toISOString(), status: "concluido", nota: body.nota ?? null,
         }).eq("id", id).eq("cpf", cred.cpf);
       }
+      return json({ ok: true });
+    }
+
+    // ---- CERTIFICADOS (funcionário): o dono é sempre o funcionário da credencial conferida ----
+    if (action === "func-certificados-list") {
+      if (cred.tipo_acesso !== "funcionario") return json({ error: "Acesso negado." }, 403);
+      const { data } = await sb.from("funcionarios_certificados")
+        .select("id, titulo, instituicao, carga_horaria, data_conclusao, arquivo_nome, enviado_por, created_at")
+        .eq("funcionario_id", cred.funcionario_id).order("created_at", { ascending: false });
+      return json({ certificados: data ?? [] });
+    }
+    if (action === "func-certificado-enviar") {
+      if (cred.tipo_acesso !== "funcionario") return json({ error: "Acesso negado." }, 403);
+      const titulo = String(body.titulo || "").trim().slice(0, 200);
+      const b64 = String(body.arquivo_base64 || "");
+      if (b64.length > TAMANHO_MAXIMO_CERTIFICADO * 1.4) return json({ error: "O certificado deve ter no máximo 5 MB." }, 400);
+      let bin: Uint8Array;
+      try { bin = Uint8Array.from(atob(b64.split(",").pop() || ""), (c) => c.charCodeAt(0)); }
+      catch { return json({ error: "Arquivo inválido." }, 400); }
+      // O tipo vem do conteúdo do arquivo, nunca do que o navegador informa.
+      const tipo = bin.length ? tipoAnexo(bin) : null;
+      const erro = erroEnvioCertificado({ titulo, arquivo: bin.length ? { tamanho: bin.length, tipo: tipo ?? "" } : null });
+      if (erro || !tipo) return json({ error: erro || "Arquivo inválido." }, 400);
+      const data = String(body.data_conclusao || "");
+      const dataConclusao = /^\d{4}-\d{2}-\d{2}$/.test(data) ? data : null;
+      const nome = String(body.nome_arquivo || "certificado").slice(0, 150);
+      const seguro = nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9._-]+/g, "_") || "certificado";
+      const path = `${cred.funcionario_id}/${crypto.randomUUID()}-${seguro}`;
+      const { error: upErr } = await sb.storage.from(BUCKET_CERTIFICADOS).upload(path, bin, { contentType: tipo, upsert: false });
+      if (upErr) return json({ error: "Não foi possível guardar o arquivo." }, 500);
+      const { error } = await sb.from("funcionarios_certificados").insert({
+        funcionario_id: cred.funcionario_id, titulo,
+        instituicao: String(body.instituicao || "").trim().slice(0, 200) || null,
+        carga_horaria: String(body.carga_horaria || "").trim().slice(0, 40) || null,
+        data_conclusao: dataConclusao,
+        arquivo_path: path, arquivo_nome: nome, arquivo_tipo: tipo, enviado_por: "funcionario",
+      });
+      if (error) {
+        await sb.storage.from(BUCKET_CERTIFICADOS).remove([path]);
+        return json({ error: "Não foi possível salvar o certificado." }, 500);
+      }
+      await log(cred.cpf, cred.id, "certificado-enviado", true, { titulo }, req);
+      return json({ ok: true });
+    }
+    if (action === "func-certificado-arquivo" || action === "func-certificado-excluir") {
+      if (cred.tipo_acesso !== "funcionario") return json({ error: "Acesso negado." }, 403);
+      const { data: c } = await sb.from("funcionarios_certificados").select("id, funcionario_id, arquivo_path, arquivo_nome, titulo")
+        .eq("id", String(body.id || "")).maybeSingle();
+      if (!c || c.funcionario_id !== cred.funcionario_id) return json({ error: "Certificado não encontrado." }, 404);
+      if (action === "func-certificado-arquivo") {
+        const arquivo = await arquivoEmBase64(sb, BUCKET_CERTIFICADOS, c.arquivo_path);
+        if (!arquivo) return json({ error: "Arquivo não disponível." }, 404);
+        return json({ base64: arquivo.base64, nome: c.arquivo_nome });
+      }
+      const { error } = await sb.from("funcionarios_certificados").delete().eq("id", c.id).eq("funcionario_id", cred.funcionario_id);
+      if (error) return json({ error: "Não foi possível excluir o certificado." }, 500);
+      await sb.storage.from(BUCKET_CERTIFICADOS).remove([c.arquivo_path]);
+      await log(cred.cpf, cred.id, "certificado-excluido", true, { titulo: c.titulo }, req);
       return json({ ok: true });
     }
 

@@ -5,7 +5,7 @@ import { portalCall } from "@/lib/portalClient";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   FileText, Shield, FolderOpen, UserCog,
-  CalendarDays, GraduationCap, MessageSquare, Megaphone, Gift,
+  CalendarDays, GraduationCap, Award, MessageSquare, Megaphone, Gift,
 } from "lucide-react";
 
 const items = [
@@ -14,6 +14,7 @@ const items = [
   { to: "/portal/funcionario/documentos", label: "Meus Documentos", icon: FolderOpen },
   { to: "/portal/funcionario/epis", label: "Confirmar EPIs (Facial)", icon: Shield },
   { to: "/portal/funcionario/treinamentos", label: "Treinamentos", icon: GraduationCap },
+  { to: "/portal/funcionario/certificados", label: "Meus Certificados", icon: Award },
   { to: "/portal/funcionario/solicitacoes", label: "Solicitações ao RH", icon: MessageSquare },
   { to: "/portal/funcionario/avisos", label: "Avisos", icon: Megaphone },
   { to: "/portal/funcionario/campanha", label: "Campanha", icon: Gift },

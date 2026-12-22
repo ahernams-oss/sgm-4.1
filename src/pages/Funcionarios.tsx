@@ -48,6 +48,7 @@ import { ExamesPeriodicosTab } from "@/components/ExamesPeriodicosTab";
 import { PromocoesTab } from "@/components/PromocoesTab";
 import { NRsFuncionarioTab } from "@/components/NRsFuncionarioTab";
 import { FeriasTab } from "@/components/FeriasTab";
+import { CertificadosFuncionarioTab } from "@/components/CertificadosFuncionarioTab";
 import { usePermissao } from "@/hooks/usePermissao";
 import { ABAS_FUNCIONARIOS, podeAcessarAbaFuncionario } from "@/lib/abasFuncionarios";
 import RelatoriosFuncionariosDialog from "@/components/RelatoriosFuncionariosDialog";
@@ -1490,6 +1491,13 @@ const Funcionarios = () => {
                   }}
                 />
               </AbaFuncionarioContent>
+
+              {/* CERTIFICADOS (enviados pelo funcionário no Portal de RH) */}
+              {podeAcessarAbaFuncionario(tem, "certificados") && (
+                <TabsContent value="certificados">
+                  <CertificadosFuncionarioTab funcionarioId={editingId || undefined} />
+                </TabsContent>
+              )}
 
               {/* ANEXOS DOCUMENTOS */}
               <AbaFuncionarioContent value="anexos_docs" allowed={podeAcessarAbaFuncionario(tem, "anexos_docs")} readOnly={editingId ? !podeEditar : !podeCriar}>

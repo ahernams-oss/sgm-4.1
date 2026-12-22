@@ -43,3 +43,21 @@ export function opcoesDaBiblioteca<T extends RotinaFiltravel>(rotinas: T[], camp
   }
   return [...vistos.values()].sort((a, b) => a.localeCompare(b, "pt-BR"));
 }
+
+export interface AtividadePlanoFiltravel { descricao?: string | null; equipamentoNome?: string | null; tipo?: string | null; periodicidade?: string | null; }
+export interface FiltrosAtividadesPlano { busca: string; tipo: string; periodicidade: string; }
+export const FILTROS_ATIVIDADES_VAZIOS: FiltrosAtividadesPlano = { busca: "", tipo: "", periodicidade: "" };
+
+/** Busca livre (descrição, equipamento, tipo e periodicidade) e filtros das atividades de um plano; apenas apresentação. */
+export function filtrarAtividadesPlano<T extends AtividadePlanoFiltravel>(atividades: T[], filtros: FiltrosAtividadesPlano): T[] {
+  const termos = norm(filtros.busca).split(/\s+/).filter(Boolean);
+  const tipo = norm(filtros.tipo);
+  const period = norm(filtros.periodicidade);
+  return atividades.filter(a => {
+    if (tipo && norm(a.tipo) !== tipo) return false;
+    if (period && norm(a.periodicidade) !== period) return false;
+    if (termos.length === 0) return true;
+    const texto = norm([a.descricao, a.equipamentoNome, a.tipo, a.periodicidade].filter(Boolean).join(" "));
+    return termos.every(t => texto.includes(t));
+  });
+}

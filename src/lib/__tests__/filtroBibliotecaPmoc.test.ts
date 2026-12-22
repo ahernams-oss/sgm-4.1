@@ -33,3 +33,24 @@ describe("opcoesDaBiblioteca", () => {
     expect(opcoesDaBiblioteca(rotinas, "periodicidadeSugerida")).toEqual(["Anual", "Mensal", "Trimestral"]);
   });
 });
+
+import { FILTROS_ATIVIDADES_VAZIOS, filtrarAtividadesPlano } from "../filtroBibliotecaPmoc";
+
+describe("filtrarAtividadesPlano", () => {
+  const ativs = [
+    { descricao: "ACJ - 2A - SISTEMA DE FILTRAGEM - MENSAL", equipamentoNome: "", tipo: "Preventiva", periodicidade: "Mensal" },
+    { descricao: "ACJ - 3A - SERPENTINAS - TRIMESTRAL", equipamentoNome: "Split sala 2", tipo: "Preventiva", periodicidade: "Trimestral" },
+    { descricao: "Troca de compressor", equipamentoNome: null, tipo: "Corretiva", periodicidade: "Anual" },
+  ];
+  const g = (p: Partial<typeof FILTROS_ATIVIDADES_VAZIOS>) => filtrarAtividadesPlano(ativs, { ...FILTROS_ATIVIDADES_VAZIOS, ...p }).map(a => a.descricao);
+  it("sem filtros devolve todas", () => { expect(g({})).toHaveLength(3); });
+  it("busca livre ignora acentos e acha por descrição ou equipamento", () => {
+    expect(g({ busca: "filtragem acj" })).toEqual(["ACJ - 2A - SISTEMA DE FILTRAGEM - MENSAL"]);
+    expect(g({ busca: "SALA 2" })).toEqual(["ACJ - 3A - SERPENTINAS - TRIMESTRAL"]);
+  });
+  it("combina busca, tipo e periodicidade", () => {
+    expect(g({ periodicidade: "Mensal" })).toEqual(["ACJ - 2A - SISTEMA DE FILTRAGEM - MENSAL"]);
+    expect(g({ tipo: "Corretiva" })).toEqual(["Troca de compressor"]);
+    expect(g({ busca: "acj", tipo: "Preventiva", periodicidade: "Anual" })).toEqual([]);
+  });
+});

@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { usePmoc } from "@/contexts/PmocContext";
 import BuscaSelect from "@/components/BuscaSelect";
-import { FILTROS_BIBLIOTECA_VAZIOS, filtrarRotinasBiblioteca, opcoesDaBiblioteca, type FiltrosBibliotecaPmoc } from "@/lib/filtroBibliotecaPmoc";
+import { FILTROS_ATIVIDADES_VAZIOS, filtrarAtividadesPlano, FILTROS_BIBLIOTECA_VAZIOS, filtrarRotinasBiblioteca, opcoesDaBiblioteca, type FiltrosBibliotecaPmoc } from "@/lib/filtroBibliotecaPmoc";
 import { useClientes } from "@/contexts/ClientesContext";
 import { useEquipamentos } from "@/contexts/EquipamentosContext";
 
@@ -79,6 +79,8 @@ function PlanosTab() {
   const [manageTab, setManageTab] = useState<"atividades" | "equipamentos">("atividades");
   const ATIVIDADES_POR_PAGINA = 10;
   const [ativPage, setAtivPage] = useState(1);
+  const [ativFiltros, setAtivFiltros] = useState(FILTROS_ATIVIDADES_VAZIOS);
+  const mudarAtivFiltro = (p: Partial<typeof FILTROS_ATIVIDADES_VAZIOS>) => { setAtivFiltros(f => ({ ...f, ...p })); setAtivPage(1); };
   const [ativEditing, setAtivEditing] = useState<string | null>(null);
   const [ativForm, setAtivForm] = useState({
     equipamento_id: "", equipamento_nome: "", descricao: "",
@@ -193,6 +195,15 @@ function PlanosTab() {
       return ia - ib;
     });
   }, [ativsDoPlano]);
+  const ativsFiltradas = useMemo(() => filtrarAtividadesPlano(ativsDoPlanoOrdenadas, ativFiltros), [ativsDoPlanoOrdenadas, ativFiltros]);
+  const temAtivFiltro = !!(ativFiltros.busca.trim() || ativFiltros.tipo || ativFiltros.periodicidade);
+  const opcoesAtivFiltro = useMemo(() => {
+    const distintos = (campo: "tipo" | "periodicidade") => [...new Set(ativsDoPlano.map(a => (a[campo] || "").trim()).filter(Boolean))];
+    return {
+      tipo: [{ id: "", descricao: "Todos os tipos" }, ...distintos("tipo").sort((a, b) => a.localeCompare(b, "pt-BR")).map(v => ({ id: v, descricao: v }))],
+      periodicidade: [{ id: "", descricao: "Todas as periodicidades" }, ...PERIODICIDADES.filter(p => distintos("periodicidade").includes(p)).concat(distintos("periodicidade").filter(p => !PERIODICIDADES.includes(p))).map(v => ({ id: v, descricao: v }))],
+    };
+  }, [ativsDoPlano]);
 
   const equipsDoCliente = managePlano ? equipamentos.filter(e => e.clienteId === managePlano.clienteId) : [];
 
@@ -298,7 +309,7 @@ function PlanosTab() {
                 <TableCell className="text-xs">{p.responsavelTecnicoNome || "-"}</TableCell>
                 <TableCell>
                   <div className="flex gap-1">
-                    <Button variant="outline" size="sm" onClick={() => { setManagePlano(p); setManageTab("atividades"); setAtivPage(1); resetAtivForm(); }}>
+                    <Button variant="outline" size="sm" onClick={() => { setManagePlano(p); setManageTab("atividades"); setAtivPage(1); setAtivFiltros(FILTROS_ATIVIDADES_VAZIOS); resetAtivForm(); }}>
                       <ClipboardList className="h-3.5 w-3.5 mr-1" />Gerir
                     </Button>
                     <Button variant="ghost" size="icon" title="Quadro de atividades (PDF)" onClick={() => downloadPdfPmocQuadroAtividades(p, atividades, biblioteca)}><Printer className="h-4 w-4" /></Button>
@@ -461,6 +472,27 @@ function PlanosTab() {
                 </div>
               </div>
 
+              {/* Busca e filtros das atividades */}
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-[minmax(0,2fr)_minmax(0,1fr)_minmax(0,1fr)_auto] sm:items-end" data-testid="filtros-atividades-plano">
+                <div>
+                  <Label htmlFor="busca-atividades-plano" className="text-xs">Busca livre</Label>
+                  <div className="relative">
+                    <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
+                    <Input id="busca-atividades-plano" placeholder="Descrição, equipamento, tipo..." value={ativFiltros.busca} onChange={e => mudarAtivFiltro({ busca: e.target.value })} className="pl-9" />
+                  </div>
+                </div>
+                <div>
+                  <Label className="text-xs">Tipo</Label>
+                  <BuscaSelect label="Filtrar atividades por tipo" value={ativFiltros.tipo} onValueChange={v => mudarAtivFiltro({ tipo: v })} options={opcoesAtivFiltro.tipo} placeholder="Todos os tipos" />
+                </div>
+                <div>
+                  <Label className="text-xs">Periodicidade</Label>
+                  <BuscaSelect label="Filtrar atividades por periodicidade" value={ativFiltros.periodicidade} onValueChange={v => mudarAtivFiltro({ periodicidade: v })} options={opcoesAtivFiltro.periodicidade} placeholder="Todas as periodicidades" />
+                </div>
+                <Button variant="ghost" disabled={!temAtivFiltro} onClick={() => mudarAtivFiltro(FILTROS_ATIVIDADES_VAZIOS)}>Limpar filtros</Button>
+              </div>
+              {temAtivFiltro && <p className="text-sm text-muted-foreground" role="status">{ativsFiltradas.length} de {ativsDoPlano.length} atividades</p>}
+
               {/* Lista de atividades */}
               <div className="border rounded-lg">
                 <Table>
@@ -474,9 +506,9 @@ function PlanosTab() {
                     </TableRow>
                   </TableHeader>
                   <TableBody>
-                    {ativsDoPlanoOrdenadas.length === 0 ? (
-                      <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-6">Nenhuma atividade no plano</TableCell></TableRow>
-                    ) : paginate(ativsDoPlanoOrdenadas, ativPage, ATIVIDADES_POR_PAGINA).paginated.map(a => (
+                    {ativsFiltradas.length === 0 ? (
+                      <TableRow><TableCell colSpan={5} className="text-center text-muted-foreground py-6">{temAtivFiltro ? "Nenhuma atividade encontrada com esses filtros" : "Nenhuma atividade no plano"}</TableCell></TableRow>
+                    ) : paginate(ativsFiltradas, ativPage, ATIVIDADES_POR_PAGINA).paginated.map(a => (
                       <TableRow key={a.id}>
                         <TableCell className="font-medium">{a.descricao}</TableCell>
                         <TableCell className="text-xs">{a.equipamentoNome || "—"}</TableCell>
@@ -493,7 +525,7 @@ function PlanosTab() {
                   </TableBody>
                 </Table>
               </div>
-              <PaginationControls currentPage={ativPage} totalItems={ativsDoPlanoOrdenadas.length} onPageChange={setAtivPage} pageSize={ATIVIDADES_POR_PAGINA} />
+              <PaginationControls currentPage={ativPage} totalItems={ativsFiltradas.length} onPageChange={setAtivPage} pageSize={ATIVIDADES_POR_PAGINA} />
             </TabsContent>
 
             <TabsContent value="equipamentos" className="space-y-3">

@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from "react";
 import { usePmoc } from "@/contexts/PmocContext";
 import BuscaSelect from "@/components/BuscaSelect";
+import { dataPmoc, periodoPmoc } from "@/lib/dataPmoc";
 import { FILTROS_ATIVIDADES_VAZIOS, filtrarAtividadesPlano, FILTROS_BIBLIOTECA_VAZIOS, filtrarRotinasBiblioteca, opcoesDaBiblioteca, type FiltrosBibliotecaPmoc } from "@/lib/filtroBibliotecaPmoc";
 import { useClientes } from "@/contexts/ClientesContext";
 import { useEquipamentos } from "@/contexts/EquipamentosContext";
@@ -302,7 +303,7 @@ function PlanosTab() {
               <TableRow key={p.id}>
                 <TableCell className="font-medium">{p.titulo}</TableCell>
                 <TableCell>{p.clienteNome || "-"}</TableCell>
-                <TableCell className="text-xs">{p.vigenciaInicio && p.vigenciaFim ? `${p.vigenciaInicio} a ${p.vigenciaFim}` : "-"}</TableCell>
+                <TableCell className="text-xs">{periodoPmoc(p.vigenciaInicio, p.vigenciaFim)}</TableCell>
                 <TableCell className="text-center"><Badge variant="secondary">{countAtiv(p.id)}</Badge></TableCell>
                 <TableCell className="text-center"><Badge variant="secondary">{countEquip(p.id)}</Badge></TableCell>
                 <TableCell><Badge variant={statusColor(p.status)}>{p.status}</Badge></TableCell>
@@ -760,7 +761,7 @@ function AtividadesTab() {
                 <TableCell><Badge variant="outline">{a.tipo}</Badge></TableCell>
                 <TableCell>{a.periodicidade}</TableCell>
                 <TableCell><Badge variant={a.prioridade === "Urgente" || a.prioridade === "Alta" ? "destructive" : "secondary"}>{a.prioridade}</Badge></TableCell>
-                <TableCell>{a.proximaExecucao || "-"}</TableCell>
+                <TableCell>{dataPmoc(a.proximaExecucao)}</TableCell>
                 <TableCell>
                   <div className="flex gap-1">
                     <Button variant="ghost" size="icon" onClick={() => openEdit(a)}><Pencil className="h-4 w-4" /></Button>
@@ -928,7 +929,7 @@ function OrdensServicoTab() {
                 <TableCell><Badge variant="outline">{o.tipo}</Badge></TableCell>
                 <TableCell><Badge variant={o.prioridade === "Urgente" || o.prioridade === "Alta" ? "destructive" : "secondary"}>{o.prioridade}</Badge></TableCell>
                 <TableCell><Badge variant={statusColor(o.status) as any}>{o.status}</Badge></TableCell>
-                <TableCell>{o.dataPrazo || "-"}</TableCell>
+                <TableCell>{dataPmoc(o.dataPrazo)}</TableCell>
                 <TableCell>{o.tecnicoResponsavel || "-"}</TableCell>
                 <TableCell>
                   <div className="flex gap-1">
@@ -1063,7 +1064,7 @@ function ResponsaveisTecnicosTab() {
               <AlertTriangle className="h-4 w-4" />Documentos próximos do vencimento
             </div>
             {alertasVencimento.map(rt => (
-              <p key={rt.id} className="text-sm text-amber-600 dark:text-amber-500">• {rt.nome} - ART/RRT vence em {rt.vigenciaFim}</p>
+              <p key={rt.id} className="text-sm text-amber-600 dark:text-amber-500">• {rt.nome} - ART/RRT vence em {dataPmoc(rt.vigenciaFim)}</p>
             ))}
           </CardContent>
         </Card>
@@ -1096,7 +1097,7 @@ function ResponsaveisTecnicosTab() {
                 <TableCell className="font-mono">{rt.registroProfissional || "-"}</TableCell>
                 <TableCell>{rt.tipoRegistro}</TableCell>
                 <TableCell>{rt.especialidade || "-"}</TableCell>
-                <TableCell className="text-xs">{rt.vigenciaInicio && rt.vigenciaFim ? `${rt.vigenciaInicio} a ${rt.vigenciaFim}` : "-"}</TableCell>
+                <TableCell className="text-xs">{periodoPmoc(rt.vigenciaInicio, rt.vigenciaFim)}</TableCell>
                 <TableCell><Badge variant={rt.status === "Ativo" ? "default" : "destructive"}>{rt.status}</Badge></TableCell>
                 <TableCell>
                   <div className="flex gap-1">
@@ -1285,7 +1286,7 @@ function QualidadeArTab() {
                   <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-8">Nenhuma medição</TableCell></TableRow>
                 ) : paginate(medicoesQA, page, pageSize).paginated.map(m => (
                   <TableRow key={m.id}>
-                    <TableCell>{m.dataMedicao}</TableCell>
+                    <TableCell>{dataPmoc(m.dataMedicao)}</TableCell>
                     <TableCell>{m.pontoDescricao || "-"}</TableCell>
                     <TableCell>{m.temperatura ?? "-"}</TableCell>
                     <TableCell>{m.umidade ?? "-"}</TableCell>

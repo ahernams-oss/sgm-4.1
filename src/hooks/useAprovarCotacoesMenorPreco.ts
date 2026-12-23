@@ -114,6 +114,8 @@ export function useAprovarCotacoesMenorPreco({ justificativa, origem, permissaoE
       empresa,
       fornecedor: clientes.find(c => c.id === pedido.fornecedorId) || null,
       autorizadoPor: usuarioLogado?.nome || "",
+      // Nesta tela quem aprova a cotação é quem emite a ordem.
+      aprovacao: usuarioLogado?.nome ? { nome: usuarioLogado.nome, em: new Date().toISOString() } : null,
     });
   };
 

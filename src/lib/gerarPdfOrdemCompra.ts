@@ -3,6 +3,7 @@ import { PedidoCompra } from "@/contexts/PedidoCompraContext";
 import { Cliente } from "@/contexts/ClientesContext";
 import { Empresa } from "@/contexts/EmpresaContext";
 import type { PcAssinatura } from "@/contexts/PcAssinaturasContext";
+import { papelAssinaturaOrdem, textoAprovacaoOrdem, type AprovacaoOrdem } from "@/lib/aprovadorOrdem";
 import { format } from "date-fns";
 
 import type { jsPDF } from "jspdf";
@@ -15,6 +16,8 @@ interface OrdemCompraData {
   fornecedor: Cliente | null;
   autorizadoPor: string;
   assinatura?: PcAssinatura | null;
+  /** Quem aprovou a cotação de origem; aparece na ordem como "Aprovado por". */
+  aprovacao?: AprovacaoOrdem | null;
 }
 
 // ── helpers ──────────────────────────────────────────────
@@ -82,7 +85,7 @@ function fieldRow(
 
 // ── main generator (async for logo) ─────────────────────
 export async function gerarPdfOrdemCompraAsync(data: OrdemCompraData): Promise<jsPDF> {
-  const { pedido, empresa, fornecedor, autorizadoPor, assinatura } = data;
+  const { pedido, empresa, fornecedor, autorizadoPor, assinatura, aprovacao = null } = data;
   const doc = new (await getJsPDF())({ compress: true });
   const pw = doc.internal.pageSize.getWidth();
   const ph = doc.internal.pageSize.getHeight();
@@ -242,8 +245,25 @@ export async function gerarPdfOrdemCompraAsync(data: OrdemCompraData): Promise<j
   doc.setTextColor(0, 0, 0);
   y += 15;
 
+  // ────────── APROVAÇÃO DA COTAÇÃO ──────────
+  if (aprovacao) {
+    doc.setFillColor(240, 240, 240);
+    doc.setDrawColor(BORDER.r, BORDER.g, BORDER.b);
+    doc.setLineWidth(0.3);
+    doc.rect(ml, y, fullW, 7, "FD");
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8);
+    doc.setTextColor(30, 30, 30);
+    doc.text("APROVADO POR:", ml + 3, y + 4.7);
+    doc.setFont("helvetica", "normal");
+    doc.text(textoAprovacaoOrdem(aprovacao), ml + 30, y + 4.7);
+    doc.setTextColor(0, 0, 0);
+    y += 9;
+  }
+
   // ────────── AUTORIZAÇÃO / ASSINATURA ELETRÔNICA ──────────
   if (assinatura) {
+    const papel = papelAssinaturaOrdem(assinatura.signatario_nome, aprovacao);
     // Cabeçalho
     doc.setFillColor(240, 240, 240);
     doc.setDrawColor(BORDER.r, BORDER.g, BORDER.b);
@@ -252,7 +272,7 @@ export async function gerarPdfOrdemCompraAsync(data: OrdemCompraData): Promise<j
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8);
     doc.setTextColor(30, 30, 30);
-    doc.text("ASSINATURA ELETRÔNICA — APROVADOR", ml + fullW / 2, y + 4.2, { align: "center" });
+    doc.text(`ASSINATURA ELETRÔNICA — ${papel.toUpperCase()}`, ml + fullW / 2, y + 4.2, { align: "center" });
     y += 6;
 
     const blockH = 32;
@@ -273,7 +293,7 @@ export async function gerarPdfOrdemCompraAsync(data: OrdemCompraData): Promise<j
     let ty = y + 5;
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8.5);
-    doc.text("Aprovador — Assinado Eletronicamente", tx, ty);
+    doc.text(`${papel} — Assinado Eletronicamente`, tx, ty);
     ty += 4;
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7.5);
@@ -299,7 +319,7 @@ export async function gerarPdfOrdemCompraAsync(data: OrdemCompraData): Promise<j
     doc.line(sigX, y + 12, sigX + sigW, y + 12);
     doc.setFontSize(9);
     doc.setFont("helvetica", "bold");
-    doc.text(autorizadoPor || "Responsável", ml + fullW / 2, y + 18, { align: "center" });
+    doc.text(aprovacao?.nome || autorizadoPor || "Responsável", ml + fullW / 2, y + 18, { align: "center" });
     doc.setFontSize(7);
     doc.setFont("helvetica", "normal");
     doc.text("Autorizado por", ml + fullW / 2, y + 23, { align: "center" });

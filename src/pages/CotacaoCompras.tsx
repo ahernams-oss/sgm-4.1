@@ -36,6 +36,7 @@ import { Plus, Search, Eye, Trophy, XCircle, BarChart3, Trash2, MoreHorizontal, 
 import { enviarWhatsApp } from "@/lib/whatsapp";
 import { notificarCompras, formatarPrioridade, formatarDataHora, formatarData, formatarPedido } from "@/lib/notificacoesCompras";
 import { notificarPedidoGrupo } from "@/lib/notificacaoPedidoCompra";
+import { aprovacaoDaOrdem } from "@/lib/aprovadorOrdem";
 import { Checkbox } from "@/components/ui/checkbox";
 import { downloadPdfCotacao } from "@/lib/gerarPdfCotacao";
 import { downloadPdfPedidoCotacaoTodos, gerarBlobPedidoCotacao } from "@/lib/gerarPdfPedidoCotacao";
@@ -157,8 +158,9 @@ export default function CotacaoComprasPage() {
       empresa,
       fornecedor: clientes.find(c => c.id === pedido.fornecedorId) || null,
       autorizadoPor: usuarioLogado?.nome || "",
+      aprovacao: aprovacaoDaOrdem(cotacoes.find(c => c.id === pedido.cotacaoId)),
     });
-  }, [requisicoes, clientes, empresa, usuarioLogado]);
+  }, [requisicoes, clientes, empresa, usuarioLogado, cotacoes]);
 
   const todosFornecedores = useMemo(() => clientes.filter(c => c.tipo === "Fornecedor"), [clientes]);
   // Fornecedores suspensos ficam fora de qualquer seleção de cotação.

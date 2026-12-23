@@ -35,6 +35,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { enviarEmailCompras } from "@/lib/emailCompras";
 import { useColumnOrder } from "@/hooks/useColumnOrder";
 import { useCotacaoCompras } from "@/contexts/CotacaoComprasContext";
+import { aprovacaoDaOrdem, papelAssinaturaOrdem, textoAprovacaoOrdem } from "@/lib/aprovadorOrdem";
 import { SortableHeaderRow, SortableTableHead } from "@/components/SortableTableHead";
 import type { ReactNode } from "react";
 import { usePermissao } from "@/hooks/usePermissao";
@@ -222,6 +223,9 @@ export default function PedidoCompraPage() {
 
   const getFornecedor = (fornecedorId: string) => clientes.find(c => c.id === fornecedorId) || null;
 
+  const aprovacaoDoPedido = (pedido: PedidoCompra) =>
+    aprovacaoDaOrdem(pedido.cotacaoId ? cotacoes.find(c => c.id === pedido.cotacaoId) : undefined);
+
   const handleDownloadPdf = async (pedido: PedidoCompra) => {
     const assinatura = assinaturasPorPedido(pedido.id).find(a => a.papel === "aprovador") || null;
     await downloadPdfOrdemCompra({
@@ -230,6 +234,7 @@ export default function PedidoCompraPage() {
       fornecedor: getFornecedor(pedido.fornecedorId),
       autorizadoPor: usuarioLogado?.nome || "Usuário",
       assinatura,
+      aprovacao: aprovacaoDoPedido(pedido),
     });
     toast({ title: "PDF da Ordem de Compra baixado com sucesso" });
   };
@@ -254,6 +259,7 @@ export default function PedidoCompraPage() {
       fornecedor: getFornecedor(sendPedido.fornecedorId),
       autorizadoPor: usuarioLogado?.nome || "Usuário",
       assinatura,
+      aprovacao: aprovacaoDoPedido(sendPedido),
     };
 
     try {
@@ -420,6 +426,7 @@ export default function PedidoCompraPage() {
         fornecedor: getFornecedor(p.fornecedorId),
         autorizadoPor: usuarioLogado?.nome || "Usuário",
         assinatura,
+        aprovacao: aprovacaoDoPedido(p),
       });
     }
     toast({ title: `${lista.length} PDF${lista.length > 1 ? "s gerados" : " gerado"} com sucesso` });
@@ -444,6 +451,7 @@ export default function PedidoCompraPage() {
           fornecedor,
           autorizadoPor: usuarioLogado?.nome || "Usuário",
           assinatura,
+          aprovacao: aprovacaoDoPedido(p),
         });
         const pcNum = `OC-${String(p.numero).padStart(4, "0")}`;
         if (batchMethod === "email") {
@@ -685,7 +693,7 @@ export default function PedidoCompraPage() {
                           <Button variant="ghost" size="icon" title="Enviar ao Fornecedor" onClick={() => openSendDialog(p)}><Send className="h-4 w-4" /></Button>
                           <Button variant="ghost" size="icon" title="Gerar Financeiro (Contas a Pagar)" onClick={() => gerarContasPagarDePC(p)}><Wallet className="h-4 w-4" /></Button>
                           {assinatura ? (
-                            <span title={`Assinado por ${assinatura.signatario_nome} em ${format(new Date(assinatura.signed_at), "dd/MM/yyyy HH:mm")}`}>
+                            <span title={`${aprovacaoDoPedido(p) ? `Aprovado por ${textoAprovacaoOrdem(aprovacaoDoPedido(p)!)}. ` : ""}Assinado por ${assinatura.signatario_nome} em ${format(new Date(assinatura.signed_at), "dd/MM/yyyy HH:mm")}`}>
                               <ShieldCheck className="h-4 w-4 text-green-600" />
                             </span>
                           ) : (
@@ -787,13 +795,22 @@ export default function PedidoCompraPage() {
               {viewPedido.observacoes && <div><span className="text-muted-foreground text-sm">Observações:</span><p className="text-sm">{viewPedido.observacoes}</p></div>}
 
               {(() => {
+                const aprovacao = aprovacaoDoPedido(viewPedido);
+                return aprovacao ? (
+                  <div className="rounded-lg border bg-muted/40 p-3 text-sm" data-testid="aprovador-da-oc">
+                    <strong>Aprovado por:</strong> {textoAprovacaoOrdem(aprovacao)}
+                  </div>
+                ) : null;
+              })()}
+
+              {(() => {
                 const a = assinaturasPorPedido(viewPedido.id).find(x => x.papel === "aprovador");
                 if (!a) return null;
                 return (
                   <div className="border-2 border-primary/30 bg-primary/5 rounded-lg p-3 text-sm space-y-1">
                     <div className="flex items-center gap-2 font-semibold">
                       <ShieldCheck className="h-4 w-4 text-primary" />
-                      Aprovador — Assinado Eletronicamente
+                      {papelAssinaturaOrdem(a.signatario_nome, aprovacaoDoPedido(viewPedido))} — Assinado Eletronicamente
                     </div>
                     <p><strong>Signatário:</strong> {a.signatario_nome}</p>
                     {a.signatario_cargo && <p><strong>Cargo:</strong> {a.signatario_cargo}</p>}

@@ -3,6 +3,7 @@ import { uploadPdfOrdemCompra } from "./gerarPdfOrdemCompra";
 import type { PedidoCompra } from "@/contexts/PedidoCompraContext";
 import type { Cliente } from "@/contexts/ClientesContext";
 import type { Empresa } from "@/contexts/EmpresaContext";
+import type { AprovacaoOrdem } from "./aprovadorOrdem";
 
 const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
@@ -13,6 +14,8 @@ export interface NotificarPedidoGrupoInput {
   empresa: Empresa | null;
   fornecedor: Cliente | null;
   autorizadoPor: string;
+  /** Quem aprovou a cotação de origem. */
+  aprovacao?: AprovacaoOrdem | null;
 }
 
 /**
@@ -36,6 +39,7 @@ export async function notificarPedidoGrupo(input: NotificarPedidoGrupoInput): Pr
   if (pedido.prazoEntrega) linhas.push(`Prazo de Entrega: ${pedido.prazoEntrega}`, "");
   if (pedido.localEntrega) linhas.push(`Local de Entrega: ${pedido.localEntrega}`, "");
   linhas.push(`Comprador: ${pedido.comprador}`);
+  if (input.aprovacao?.nome) linhas.push("", `Aprovado por: ${input.aprovacao.nome}`);
 
   try {
     const documentUrl = await uploadPdfOrdemCompra({
@@ -43,6 +47,7 @@ export async function notificarPedidoGrupo(input: NotificarPedidoGrupoInput): Pr
       empresa: input.empresa,
       fornecedor: input.fornecedor,
       autorizadoPor: input.autorizadoPor,
+      aprovacao: input.aprovacao ?? null,
     });
     await enviarWhatsAppComDocumento({
       telefone: jid,

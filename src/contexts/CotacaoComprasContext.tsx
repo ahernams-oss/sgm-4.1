@@ -32,6 +32,9 @@ export interface CotacaoCompras {
   justificativaEscolha: string; itensVencedores: ItemVencedor[];
   /** Pedido pendente de retorno para Aguardando Aprovação, feito por quem não tem a permissão. */
   retornoSolicitacao?: SolicitacaoRetorno | null;
+  /** Quem aprovou a cotação e quando; gravado pelo banco na aprovação, somente leitura na tela. */
+  aprovadoPor?: string | null;
+  aprovadoEm?: string | null;
 }
 
 interface CotacaoComprasContextType {
@@ -62,6 +65,7 @@ const rowToCotacao = (r: any): CotacaoCompras => ({
   fornecedorVencedorId: r.fornecedor_vencedor_id ?? "",
   justificativaEscolha: r.justificativa_escolha ?? "", itensVencedores: r.itens_vencedores ?? [],
   retornoSolicitacao: lerSolicitacaoRetorno(r.retorno_solicitacao),
+  aprovadoPor: r.aprovado_por ?? null, aprovadoEm: r.aprovado_em ?? null,
 });
 
 const cotacaoToRow = (c: CotacaoCompras) => ({

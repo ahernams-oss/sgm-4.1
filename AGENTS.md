@@ -57,3 +57,4 @@
 
 - Phone app lives in `expo/` on the SGM's own Supabase (same users, permissions, data); no separate backend, so web and phone agree.
 - Phone screens read and write only through operations in `src/routes/api/public/app/` (schemas in `src/lib/api-schemas/sgm-app.ts`), run with the caller's session so RLS and profile permissions match the site; sign-in reuses the `auth-login` function so lockout and login audit stay in one place.
+- Employee re-registration reuses the portal-api token flow for uploads and plain RLS for SGM actions; the lock rule lives in recadastramentoFuncionarios (motivoBloqueioEnvio) and is enforced server-side on every portal write, so the portal UI never decides whether sending is open.

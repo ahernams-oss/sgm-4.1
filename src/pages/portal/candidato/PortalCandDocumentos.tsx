@@ -6,12 +6,9 @@ import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Upload, Plus, Trash2, Camera, CheckCircle2 } from "lucide-react";
 import { toast } from "sonner";
+import { TIPOS_DOCUMENTO_ADMISSAO } from "@/lib/documentosAdmissao";
 
-const TIPOS = [
-  "RG", "CPF", "CTPS", "CNH", "Título de Eleitor", "Reservista", "Comprovante de Residência",
-  "Comprovante Escolaridade", "Certidão de Nascimento/Casamento", "Certidão de Nascimento/Filho",
-  "Cartão de vacinação filhos", "Carteira do Conselho de Classe", "Outros",
-];
+const TIPOS = TIPOS_DOCUMENTO_ADMISSAO;
 
 type FilaItem = { id: string; tipo: string; file: File };
 

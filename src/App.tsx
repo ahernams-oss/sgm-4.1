@@ -146,6 +146,7 @@ const PortalPerfil = lazy(() => import("./pages/portal/funcionario/PortalPerfil"
 const PortalFuncFerias = lazy(() => import("./pages/portal/funcionario/PortalFuncFerias"));
 const PortalFuncTreinamentos = lazy(() => import("./pages/portal/funcionario/PortalFuncTreinamentos"));
 const PortalFuncCertificados = lazy(() => import("./pages/portal/funcionario/PortalFuncCertificados"));
+const PortalFuncRecadastramento = lazy(() => import("./pages/portal/funcionario/PortalFuncRecadastramento"));
 const PortalFuncSolicitacoes = lazy(() => import("./pages/portal/funcionario/PortalFuncSolicitacoes"));
 const PortalFuncAvisos = lazy(() => import("./pages/portal/funcionario/PortalFuncAvisos"));
 const PortalFuncCampanha = lazy(() => import("./components/portal/PortalFuncCampanha"));
@@ -686,6 +687,7 @@ const App = ({ children }: { children?: ReactNode }) => (
           <Route path="/portal/funcionario/ferias" element={<PortalFuncFerias />} />
           <Route path="/portal/funcionario/treinamentos" element={<PortalFuncTreinamentos />} />
           <Route path="/portal/funcionario/certificados" element={<PortalFuncCertificados />} />
+          <Route path="/portal/funcionario/recadastramento" element={<PortalFuncRecadastramento />} />
           <Route path="/portal/funcionario/solicitacoes" element={<PortalFuncSolicitacoes />} />
           <Route path="/portal/funcionario/avisos" element={<PortalFuncAvisos />} />
           <Route path="/portal/funcionario/campanha" element={<PortalFuncCampanha />} />

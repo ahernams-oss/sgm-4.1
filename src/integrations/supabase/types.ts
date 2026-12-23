@@ -4290,6 +4290,142 @@ export type Database = {
         }
         Relationships: []
       }
+      funcionarios_recadastramento: {
+        Row: {
+          aberta_em: string
+          aberta_por: string | null
+          created_at: string
+          encerrada_em: string | null
+          encerrada_por: string | null
+          id: string
+          prazo: string | null
+          status: string
+          titulo: string
+        }
+        ComputedFields: never
+        Insert: {
+          aberta_em?: string
+          aberta_por?: string | null
+          created_at?: string
+          encerrada_em?: string | null
+          encerrada_por?: string | null
+          id?: string
+          prazo?: string | null
+          status?: string
+          titulo: string
+        }
+        Update: {
+          aberta_em?: string
+          aberta_por?: string | null
+          created_at?: string
+          encerrada_em?: string | null
+          encerrada_por?: string | null
+          id?: string
+          prazo?: string | null
+          status?: string
+          titulo?: string
+        }
+        Relationships: []
+      }
+      funcionarios_recadastramento_documentos: {
+        Row: {
+          arquivo_nome: string
+          arquivo_path: string
+          arquivo_tipo: string
+          campanha_id: string
+          created_at: string
+          funcionario_id: string
+          id: string
+          observacao: string | null
+          revisado_em: string | null
+          revisado_por: string | null
+          status: string
+          tipo_documento: string
+        }
+        ComputedFields: never
+        Insert: {
+          arquivo_nome: string
+          arquivo_path: string
+          arquivo_tipo: string
+          campanha_id: string
+          created_at?: string
+          funcionario_id: string
+          id?: string
+          observacao?: string | null
+          revisado_em?: string | null
+          revisado_por?: string | null
+          status?: string
+          tipo_documento: string
+        }
+        Update: {
+          arquivo_nome?: string
+          arquivo_path?: string
+          arquivo_tipo?: string
+          campanha_id?: string
+          created_at?: string
+          funcionario_id?: string
+          id?: string
+          observacao?: string | null
+          revisado_em?: string | null
+          revisado_por?: string | null
+          status?: string
+          tipo_documento?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "funcionarios_recadastramento_documentos_campanha_id_fkey"
+            columns: ["campanha_id"]
+            isOneToOne: false
+            referencedRelation: "funcionarios_recadastramento"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      funcionarios_recadastramento_envios: {
+        Row: {
+          campanha_id: string
+          concluido_em: string | null
+          created_at: string
+          funcionario_id: string
+          id: string
+          reaberto_em: string | null
+          reaberto_por: string | null
+          status: string
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          campanha_id: string
+          concluido_em?: string | null
+          created_at?: string
+          funcionario_id: string
+          id?: string
+          reaberto_em?: string | null
+          reaberto_por?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Update: {
+          campanha_id?: string
+          concluido_em?: string | null
+          created_at?: string
+          funcionario_id?: string
+          id?: string
+          reaberto_em?: string | null
+          reaberto_por?: string | null
+          status?: string
+          updated_at?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "funcionarios_recadastramento_envios_campanha_id_fkey"
+            columns: ["campanha_id"]
+            isOneToOne: false
+            referencedRelation: "funcionarios_recadastramento"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       i0_items: {
         Row: {
           ano: number
@@ -10358,6 +10494,7 @@ export type Database = {
           requisicao_id: string
         }[]
       }
+      recad_resumo: { Args: { _campanha: string }; Returns: Json }
       refresh_usuario_senha_status: {
         Args: { _usuario_id: string }
         Returns: undefined

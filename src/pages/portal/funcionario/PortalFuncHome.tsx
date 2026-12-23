@@ -5,7 +5,7 @@ import { portalCall } from "@/lib/portalClient";
 import { Card, CardContent } from "@/components/ui/card";
 import {
   FileText, Shield, FolderOpen, UserCog,
-  CalendarDays, GraduationCap, Award, MessageSquare, Megaphone, Gift,
+  CalendarDays, GraduationCap, Award, MessageSquare, Megaphone, Gift, FileCheck2,
 } from "lucide-react";
 
 const items = [
@@ -15,6 +15,7 @@ const items = [
   { to: "/portal/funcionario/epis", label: "Confirmar EPIs (Facial)", icon: Shield },
   { to: "/portal/funcionario/treinamentos", label: "Treinamentos", icon: GraduationCap },
   { to: "/portal/funcionario/certificados", label: "Meus Certificados", icon: Award },
+  { to: "/portal/funcionario/recadastramento", label: "Recadastramento", icon: FileCheck2 },
   { to: "/portal/funcionario/solicitacoes", label: "Solicitações ao RH", icon: MessageSquare },
   { to: "/portal/funcionario/avisos", label: "Avisos", icon: Megaphone },
   { to: "/portal/funcionario/campanha", label: "Campanha", icon: Gift },
@@ -29,14 +30,30 @@ interface Resumo {
 
 export default function PortalFuncHome() {
   const [resumo, setResumo] = useState<Resumo | null>(null);
+  const [recadPendente, setRecadPendente] = useState(false);
 
   useEffect(() => {
     portalCall<Resumo>("func-home-resumo").then(setResumo).catch(() => {});
+    portalCall<{ bloqueio: string | null }>("func-recad-status").then((r) => setRecadPendente(!r.bloqueio)).catch(() => {});
   }, []);
 
   return (
     <PortalLayout requireTipo="funcionario">
       <h1 className="text-xl sm:text-2xl font-semibold mb-6">Bem-vindo</h1>
+
+      {recadPendente && (
+        <Link to="/portal/funcionario/recadastramento">
+          <Card className="mb-6 border-primary bg-primary/5 hover:shadow-md transition">
+            <CardContent className="p-4 flex items-center gap-3">
+              <FileCheck2 className="w-6 h-6 shrink-0 text-primary" />
+              <div className="min-w-0">
+                <div className="font-medium">Recadastramento aberto</div>
+                <div className="text-sm text-muted-foreground">Envie seus documentos atualizados e conclua o envio.</div>
+              </div>
+            </CardContent>
+          </Card>
+        </Link>
+      )}
 
       {resumo && (
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-6">

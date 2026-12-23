@@ -173,4 +173,4 @@ Limite da verificação: fluxo autenticado de aceitar e salvar uma O.S. não tes
 - [ ] Publicar o site antes de gerar a versão das lojas; envio à App Store e ao Google Play aguarda as contas de desenvolvedor.
 
 ## Recadastramento de funcionários
-- [ ] Campanha única para todos os ativos, aberta/encerrada por permissão própria do perfil; envio pelo Portal do Colaborador com a lista de documentos da admissão; funcionário conclui e trava; RH aprova ou recusa cada documento (recusado volta para reenvio); acompanhamento no menu Funcionários e documentos na ficha.
+- [x] Campanha única para todos os ativos, aberta/encerrada pela permissão "Pode Liberar/Encerrar Recadastramento"; envio pelo Portal do Colaborador com a lista de documentos da admissão; funcionário conclui e trava; RH aprova ou recusa cada documento (recusado volta para reenvio); painel no menu Funcionários e aba Recadastramento no cadastro. 10 testes das travas passaram; não testei com login nem no portal.

@@ -12,6 +12,6 @@ describe("acesso por aba de Funcionários", () => {
   });
   it("não aceita abas desconhecidas mesmo com acesso total", () => {
     expect(podeAcessarAbaFuncionario(() => true, "inexistente")).toBe(false);
-    expect(ABAS_FUNCIONARIOS.filter(aba => podeAcessarAbaFuncionario(() => true, aba.value))).toHaveLength(17);
+    expect(ABAS_FUNCIONARIOS.filter(aba => podeAcessarAbaFuncionario(() => true, aba.value))).toHaveLength(18);
   });
 });

@@ -6,7 +6,7 @@ import { supabase } from "@/integrations/supabase/client";
 import promocaoPendenteIcon from "@/assets/promocao-pendente.png";
 import { DoubleConfirmDelete, useDoubleConfirmDelete } from "@/components/DoubleConfirmDelete";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
-import { UserCheck, Trash2, Pencil, Search, Plus, ChevronDown, ChevronUp, Bus, Paperclip, Users, FileDown, FileSpreadsheet, HardHat, Stethoscope, TrendingUp, Clock, MoreHorizontal, ArrowRightLeft, FileClock, KeyRound } from "lucide-react";
+import { UserCheck, Trash2, Pencil, Search, Plus, ChevronDown, ChevronUp, Bus, Paperclip, Users, FileDown, FileSpreadsheet, HardHat, Stethoscope, TrendingUp, Clock, MoreHorizontal, ArrowRightLeft, FileClock, KeyRound, FileCheck2 } from "lucide-react";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger, DropdownMenuSeparator } from "@/components/ui/dropdown-menu";
 import TransferirClienteDialog from "@/components/TransferirClienteDialog";
 import SolicitarPromocaoDialog from "@/components/SolicitarPromocaoDialog";
@@ -49,6 +49,9 @@ import { PromocoesTab } from "@/components/PromocoesTab";
 import { NRsFuncionarioTab } from "@/components/NRsFuncionarioTab";
 import { FeriasTab } from "@/components/FeriasTab";
 import { CertificadosFuncionarioTab } from "@/components/CertificadosFuncionarioTab";
+import RecadastramentoDialog from "@/components/recadastramento/RecadastramentoDialog";
+import { RecadastramentoDocumentos } from "@/components/recadastramento/RecadastramentoDocumentos";
+import { PERMISSAO_RECADASTRAMENTO } from "@/lib/recadastramentoFuncionarios";
 import { usePermissao } from "@/hooks/usePermissao";
 import { ABAS_FUNCIONARIOS, podeAcessarAbaFuncionario } from "@/lib/abasFuncionarios";
 import RelatoriosFuncionariosDialog from "@/components/RelatoriosFuncionariosDialog";
@@ -799,6 +802,10 @@ const Funcionarios = () => {
   const podeExportarPdf = tem("funcionarios.exportar_pdf");
   const podeExportarExcel = tem("funcionarios.exportar_excel");
   const podeTransferirCliente = tem("funcionarios.transferir_cliente");
+  const podeGerenciarRecadastramento = tem(PERMISSAO_RECADASTRAMENTO);
+  const { usuarioLogado: usuarioSessao } = useAuth();
+  const usuarioRecadastramento = usuarioSessao?.nome || "";
+  const [showRecadastramento, setShowRecadastramento] = useState(false);
   const abasPermitidas = ABAS_FUNCIONARIOS.filter(aba => podeAcessarAbaFuncionario(tem, aba.value));
   const [abaSelecionada, setAbaSelecionada] = useState<string>("pessoal");
   const abaAtiva = abasPermitidas.some(aba => aba.value === abaSelecionada) ? abaSelecionada : (abasPermitidas[0]?.value ?? "");
@@ -1037,6 +1044,11 @@ const Funcionarios = () => {
                     <FileSpreadsheet className="h-4 w-4 mr-2" /> Relatórios Excel
                   </Button>
                 </>
+              )}
+              {!showForm && (
+                <Button type="button" variant="outline" onClick={() => setShowRecadastramento(true)}>
+                  <FileCheck2 className="h-4 w-4 mr-2" /> Recadastramento
+                </Button>
               )}
               {!showForm && podeCriar && abasPermitidas.length > 0 && (
                 <Button onClick={() => setShowForm(true)} className="shadow-md">
@@ -1500,6 +1512,13 @@ const Funcionarios = () => {
                 </TabsContent>
               )}
 
+              {/* RECADASTRAMENTO (documentos enviados pelo funcionário no Portal) */}
+              {podeAcessarAbaFuncionario(tem, "recadastramento") && (
+                <TabsContent value="recadastramento">
+                  <RecadastramentoDocumentos funcionarioId={editingId || undefined} podeConferir={podeEditar} revisor={usuarioRecadastramento} />
+                </TabsContent>
+              )}
+
               {/* ANEXOS DOCUMENTOS */}
               <AbaFuncionarioContent value="anexos_docs" allowed={podeAcessarAbaFuncionario(tem, "anexos_docs")} readOnly={editingId ? !podeEditar : !podeCriar}>
                 <AnexosDocumentosTab
@@ -1791,6 +1810,15 @@ const Funcionarios = () => {
         />
       )}
       <RedefinirSenhaPortalDialog funcionario={senhaPortalAlvo} onClose={() => setSenhaPortalAlvo(null)} />
+      <RecadastramentoDialog
+        open={showRecadastramento}
+        onOpenChange={setShowRecadastramento}
+        funcionarios={funcionarios}
+        clientes={clientes}
+        podeGerenciar={podeGerenciarRecadastramento}
+        podeConferir={podeEditar}
+        usuarioNome={usuarioRecadastramento}
+      />
       {promocaoAlvo && (
         <SolicitarPromocaoDialog
           open={!!promocaoAlvo}

@@ -9,6 +9,7 @@ import { exigirAcesso, pode, podeModulo } from "@/lib/edge/permissao";
 import { MSG_SENHA_VAZADA, senhaVazada } from "../_shared/senha-vazada.ts";
 import { arquivoEmBase64 } from "../_shared/arquivo-base64.ts";
 import { mensagemDocumentosPortal } from "@/lib/documentosPortal";
+import { BUCKET_RECADASTRAMENTO, TAMANHO_MAXIMO_RECADASTRAMENTO, erroConclusaoRecadastramento, hojeBrasil, motivoBloqueioEnvio } from "@/lib/recadastramentoFuncionarios";
 import { BUCKET_CERTIFICADOS, MSG_EXCLUSAO_SO_GESTAO, TAMANHO_MAXIMO_CERTIFICADO, erroEnvioCertificado } from "@/lib/certificadosFuncionario";
 
 const corsHeaders = {
@@ -715,6 +716,88 @@ Deno.serve(async (req) => {
       const arquivo = await arquivoEmBase64(sb, BUCKET_CERTIFICADOS, c.arquivo_path);
       if (!arquivo) return json({ error: "Arquivo não disponível." }, 404);
       return json({ base64: arquivo.base64, nome: c.arquivo_nome });
+    }
+
+    // ---- RECADASTRAMENTO (funcionário): envio liberado só com a campanha aberta, no prazo e antes de concluir ----
+    if (action.startsWith("func-recad-")) {
+      if (cred.tipo_acesso !== "funcionario" || !cred.funcionario_id) return json({ error: "Acesso negado." }, 403);
+      const funcionarioId = cred.funcionario_id as string;
+      const { data: campanha } = await sb.from("funcionarios_recadastramento")
+        .select("id, titulo, prazo, status").order("aberta_em", { ascending: false }).limit(1).maybeSingle();
+      const [{ data: envio }, { data: documentos }] = campanha ? await Promise.all([
+        sb.from("funcionarios_recadastramento_envios").select("id, status, concluido_em")
+          .eq("campanha_id", campanha.id).eq("funcionario_id", funcionarioId).maybeSingle(),
+        sb.from("funcionarios_recadastramento_documentos")
+          .select("id, tipo_documento, arquivo_nome, arquivo_path, status, observacao, created_at")
+          .eq("campanha_id", campanha.id).eq("funcionario_id", funcionarioId).order("created_at", { ascending: false }),
+      ]) : [{ data: null }, { data: [] }];
+      const docs = (documentos ?? []) as any[];
+      const bloqueio = motivoBloqueioEnvio(campanha, envio?.status ?? null, hojeBrasil());
+
+      if (action === "func-recad-status") {
+        return json({
+          campanha, envio: envio ?? null, bloqueio,
+          documentos: docs.map(({ arquivo_path: _p, ...d }) => d),
+        });
+      }
+      if (action === "func-recad-arquivo") {
+        const d = docs.find((x) => x.id === String(body.id || ""));
+        if (!d) return json({ error: "Documento não encontrado." }, 404);
+        const arquivo = await arquivoEmBase64(sb, BUCKET_RECADASTRAMENTO, d.arquivo_path);
+        if (!arquivo) return json({ error: "Arquivo não disponível." }, 404);
+        return json({ base64: arquivo.base64, nome: d.arquivo_nome });
+      }
+      if (bloqueio || !campanha) return json({ error: bloqueio || "Não há recadastramento aberto no momento." }, 403);
+
+      if (action === "func-recad-enviar") {
+        const tipoDoc = String(body.tipo_documento || "").trim().slice(0, 120);
+        const b64 = String(body.arquivo_base64 || "");
+        if (!tipoDoc) return json({ error: "Informe o tipo do documento." }, 400);
+        if (b64.length > TAMANHO_MAXIMO_RECADASTRAMENTO * 1.4) return json({ error: "Arquivo muito grande (máx. 10 MB)." }, 400);
+        let bin: Uint8Array;
+        try { bin = Uint8Array.from(atob(b64.split(",").pop() || ""), (c) => c.charCodeAt(0)); }
+        catch { return json({ error: "Arquivo inválido." }, 400); }
+        // O tipo vem do conteúdo do arquivo, nunca do que o navegador informa.
+        const mime = tipoAnexo(bin);
+        if (!mime) return json({ error: "Envie PDF ou imagem (JPG, PNG, WebP) de até 10 MB." }, 400);
+        const nome = String(body.nome_arquivo || "documento").slice(0, 150);
+        const seguro = nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-zA-Z0-9._-]+/g, "_") || "documento";
+        const path = `${funcionarioId}/${campanha.id}/${crypto.randomUUID()}-${seguro}`;
+        const { error: upErr } = await sb.storage.from(BUCKET_RECADASTRAMENTO).upload(path, bin, { contentType: mime, upsert: false });
+        if (upErr) return json({ error: "Não foi possível guardar o arquivo." }, 500);
+        const desfazer = async () => { await sb.storage.from(BUCKET_RECADASTRAMENTO).remove([path]); };
+        if (!envio) {
+          const { error: erroEnvio } = await sb.from("funcionarios_recadastramento_envios")
+            .upsert({ campanha_id: campanha.id, funcionario_id: funcionarioId }, { onConflict: "campanha_id,funcionario_id", ignoreDuplicates: true });
+          if (erroEnvio) { await desfazer(); return json({ error: "Não foi possível registrar o envio." }, 500); }
+        }
+        const { error } = await sb.from("funcionarios_recadastramento_documentos").insert({
+          campanha_id: campanha.id, funcionario_id: funcionarioId, tipo_documento: tipoDoc,
+          arquivo_path: path, arquivo_nome: nome, arquivo_tipo: mime,
+        });
+        if (error) { await desfazer(); return json({ error: "Não foi possível salvar o documento." }, 500); }
+        await log(cred.cpf, cred.id, "recadastramento-documento", true, { tipo: tipoDoc }, req);
+        return json({ ok: true });
+      }
+      if (action === "func-recad-excluir") {
+        const d = docs.find((x) => x.id === String(body.id || ""));
+        if (!d) return json({ error: "Documento não encontrado." }, 404);
+        if (d.status !== "pendente") return json({ error: "Documento já conferido pelo RH não pode ser excluído." }, 403);
+        const { error } = await sb.from("funcionarios_recadastramento_documentos").delete().eq("id", d.id).eq("funcionario_id", funcionarioId);
+        if (error) return json({ error: "Não foi possível excluir o documento." }, 500);
+        await sb.storage.from(BUCKET_RECADASTRAMENTO).remove([d.arquivo_path]);
+        return json({ ok: true });
+      }
+      if (action === "func-recad-concluir") {
+        const erro = erroConclusaoRecadastramento(docs);
+        if (erro || !envio) return json({ error: erro || "Envie ao menos um documento antes de concluir." }, 400);
+        const { error } = await sb.from("funcionarios_recadastramento_envios")
+          .update({ status: "concluido", concluido_em: new Date().toISOString(), updated_at: new Date().toISOString() }).eq("id", envio.id);
+        if (error) return json({ error: "Não foi possível concluir o envio." }, 500);
+        await log(cred.cpf, cred.id, "recadastramento-concluido", true, { documentos: docs.length }, req);
+        return json({ ok: true });
+      }
+      return json({ error: "Ação inválida." }, 400);
     }
 
     // ---- FÉRIAS (funcionário) ----

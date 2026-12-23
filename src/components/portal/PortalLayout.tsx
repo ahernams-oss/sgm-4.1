@@ -56,6 +56,7 @@ export default function PortalLayout({ children, requireTipo }: Props) {
     { to: "/portal/funcionario/epis", label: "EPIs" },
     { to: "/portal/funcionario/treinamentos", label: "Treinamentos" },
     { to: "/portal/funcionario/certificados", label: "Certificados" },
+    { to: "/portal/funcionario/recadastramento", label: "Recadastramento" },
     { to: "/portal/funcionario/solicitacoes", label: "Solicitações RH" },
     { to: "/portal/funcionario/avisos", label: "Avisos" },
     { to: "/portal/funcionario/campanha", label: "Campanha" },

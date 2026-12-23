@@ -37,6 +37,8 @@ import { downloadPdfDashboardSSOS, downloadExcelDashboardSSOS } from "@/lib/gera
 import { downloadRelatorioOrcamentosPDF } from "@/lib/gerarRelatorioOrcamentos";
 import { ChartPngExportButton } from "@/components/ChartPngExportButton";
 import PaginationControls from "@/components/PaginationControls";
+import RelatorioRankingFuncionariosDialog from "@/components/dashboard/RelatorioRankingFuncionariosDialog";
+import { calcularRankingFuncionarios } from "@/lib/rankingFuncionariosOs";
 
 const CHART_COLORS = ["#3b82f6", "#10b981", "#f59e0b", "#ef4444", "#8b5cf6", "#ec4899", "#06b6d4", "#84cc16"];
 
@@ -197,64 +199,11 @@ export default function DashboardSSOS() {
     return Object.values(counts).sort((a, b) => b.total - a.total).slice(0, 10);
   }, [ssFiltradas, osFiltradas]);
 
-  // === Ranking de Funcionários (por OS) ===
-  // Pontuação por Complexidade da OS: Baixa = 1pt | Média = 3pts | Alta = 5pts
-  const pontosOS = (complexidade?: string): { pontos: number; nivel: "Baixa" | "Média" | "Alta" } => {
-    const c = (complexidade || "").toLowerCase();
-    if (c.startsWith("a")) return { pontos: 5, nivel: "Alta" };
-    if (c.startsWith("m") || c.startsWith("mé") || c.startsWith("me")) return { pontos: 3, nivel: "Média" };
-    return { pontos: 1, nivel: "Baixa" };
-  };
+  // === Ranking de Funcionários (por OS) — regra em rankingFuncionariosOs ===
+  const rankingFuncionarios = useMemo(() => calcularRankingFuncionarios(osFiltradas, "pontos").slice(0, 10), [osFiltradas]);
+  const rankingFuncionariosQtd = useMemo(() => calcularRankingFuncionarios(osFiltradas, "quantidade").slice(0, 10), [osFiltradas]);
 
-  const rankingFuncionarios = useMemo(() => {
-    const map: Record<string, {
-      nome: string; cargo: string; total: number; concluidas: number; abertas: number;
-      pontos: number; baixa: number; media: number; alta: number;
-    }> = {};
-    osFiltradas.forEach(o => {
-      const profs = o.profissionais || [];
-      const { pontos, nivel } = pontosOS((o as any).complexidade);
-      profs.forEach((p: any) => {
-        const id = p.funcionarioId || p.id || p.nome;
-        if (!id) return;
-        if (!map[id]) map[id] = { nome: p.nome || "Sem nome", cargo: p.cargo || "-", total: 0, concluidas: 0, abertas: 0, pontos: 0, baixa: 0, media: 0, alta: 0 };
-        map[id].total += 1;
-        map[id].pontos += pontos;
-        if (nivel === "Baixa") map[id].baixa += 1;
-        else if (nivel === "Média") map[id].media += 1;
-        else map[id].alta += 1;
-        if (o.situacao === "Validada" || o.situacao === "Executada" || o.situacao === "Serviço Confirmado") {
-          map[id].concluidas += 1;
-        } else {
-          map[id].abertas += 1;
-        }
-      });
-    });
-    return Object.values(map).sort((a, b) => b.pontos - a.pontos || b.concluidas - a.concluidas).slice(0, 10);
-  }, [osFiltradas]);
-
-  // === Ranking de Funcionários por Quantidade de OS ===
-  const rankingFuncionariosQtd = useMemo(() => {
-    const map: Record<string, {
-      id: string; nome: string; cargo: string; total: number; concluidas: number; abertas: number;
-    }> = {};
-    osFiltradas.forEach(o => {
-      const profs = o.profissionais || [];
-      profs.forEach((p: any) => {
-        const id = p.funcionarioId || p.id || p.nome;
-        if (!id) return;
-        if (!map[id]) map[id] = { id, nome: p.nome || "Sem nome", cargo: p.cargo || "-", total: 0, concluidas: 0, abertas: 0 };
-        map[id].total += 1;
-        if (o.situacao === "Validada" || o.situacao === "Executada" || o.situacao === "Serviço Confirmado") {
-          map[id].concluidas += 1;
-        } else {
-          map[id].abertas += 1;
-        }
-      });
-    });
-    return Object.values(map).sort((a, b) => b.total - a.total || b.concluidas - a.concluidas).slice(0, 10);
-  }, [osFiltradas]);
-
+  const [relatorioRankingOpen, setRelatorioRankingOpen] = useState(false);
   const [funcionarioRankingTab, setFuncionarioRankingTab] = useState<"pontos" | "quantidade">("pontos");
   const [osDetalheFuncionario, setOsDetalheFuncionario] = useState<{ id: string; nome: string; cargo: string } | null>(null);
 
@@ -499,6 +448,9 @@ export default function DashboardSSOS() {
                 { grupo: "Orçamentos", label: "Ticket médio", value: fmtBRL(orcTicketMedio) },
               ]}
             />
+            <Button variant="secondary" size="sm" onClick={() => setRelatorioRankingOpen(true)} className="h-9 bg-white/15 hover:bg-white/25 text-white border-white/20 backdrop-blur-sm">
+              <Trophy className="mr-2 h-4 w-4" /> Ranking de Funcionários
+            </Button>
             <Button variant="secondary" size="sm" onClick={() => downloadPdfDashboardSSOS(buildReportData())} className="h-9 bg-white/15 hover:bg-white/25 text-white border-white/20 backdrop-blur-sm">
               <FileDown className="mr-2 h-4 w-4" /> Exportar PDF
             </Button>
@@ -1819,6 +1771,14 @@ export default function DashboardSSOS() {
       </Tabs>
 
       {/* Modal: OS do funcionário no período */}
+      <RelatorioRankingFuncionariosDialog
+        open={relatorioRankingOpen}
+        onOpenChange={setRelatorioRankingOpen}
+        ordens={osFiltradas}
+        periodoLabel={buildReportData().periodoLabel}
+        filtroLabel={buildReportData().filtroLabel}
+      />
+
       <Dialog open={!!osDetalheFuncionario} onOpenChange={(o) => !o && setOsDetalheFuncionario(null)}>
         <DialogContent className="max-w-4xl max-h-[85vh] overflow-hidden flex flex-col">
           <DialogHeader>

@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { AprovadorSolicitacaoDestaque } from "@/components/AprovadorSolicitacaoDestaque";
 import { loadPersistedFilters, usePersistFilters } from "@/lib/persistedFilters";
 import { useSolicitacoesServicos, SolicitacaoServico, HistoricoEntry } from "@/contexts/SolicitacoesServicosContext";
 import { useClientes } from "@/contexts/ClientesContext";
@@ -376,6 +377,7 @@ export default function AprovarLoteSS() {
             ];
             return (
               <div className="space-y-6 py-2">
+                <AprovadorSolicitacaoDestaque historico={viewSSTarget.historico} />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="text-xs text-muted-foreground">Data/Hora</Label>

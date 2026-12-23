@@ -1,4 +1,5 @@
 import { useState, useMemo, useRef, useEffect, type ReactNode } from "react";
+import { AprovadorSolicitacaoDestaque } from "@/components/AprovadorSolicitacaoDestaque";
 import TomadorSelect from "@/components/financeiro/TomadorSelect";
 import ProgramacaoSolicitacao from "@/components/ProgramacaoSolicitacao";
 import AlertaSonoroSolicitacoes from "@/components/AlertaSonoroSolicitacoes";
@@ -1918,6 +1919,7 @@ export default function SolicitacaoServicosPage() {
             return (
               <div className="space-y-6 py-2">
                 {/* Info geral */}
+                <AprovadorSolicitacaoDestaque historico={viewTarget.historico} />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="text-xs text-muted-foreground">Data/Hora</Label>
@@ -1928,15 +1930,6 @@ export default function SolicitacaoServicosPage() {
                   <div>
                     <Label className="text-xs text-muted-foreground">Solicitante</Label>
                     <p className="text-sm font-medium">{viewTarget.solicitanteNome || "-"}</p>
-                    {(() => {
-                      const aprov = [...(viewTarget.historico || [])].reverse().find(h => h.situacao === "Aprovada");
-                      return aprov?.usuario ? (
-                        <>
-                          <Label className="text-xs text-muted-foreground mt-2 block">Aprovador</Label>
-                          <p className="text-sm font-medium">{aprov.usuario}</p>
-                        </>
-                      ) : null;
-                    })()}
                   </div>
                   <div>
                     <Label className="text-xs text-muted-foreground">Tipo</Label>

@@ -1,4 +1,5 @@
 import BuscaSelect from "@/components/BuscaSelect";
+import { AprovadorSolicitacaoDestaque } from "@/components/AprovadorSolicitacaoDestaque";
 import { useState, useMemo, useCallback, useRef, useEffect, type ReactNode } from "react"; // OS page
 import GradeRequerFiltro from "@/components/GradeRequerFiltro";
 import CongelarPrimeiraColuna, { useCongelarPrimeiraColuna } from "@/components/CongelarPrimeiraColuna";
@@ -3430,6 +3431,7 @@ export default function OrdensServicoPage() {
             ];
             return (
               <div className="space-y-6 py-2">
+                <AprovadorSolicitacaoDestaque historico={viewSSTarget.historico} />
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label className="text-xs text-muted-foreground">Data/Hora</Label>

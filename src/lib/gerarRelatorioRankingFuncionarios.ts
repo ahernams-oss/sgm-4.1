@@ -1,4 +1,4 @@
-import { addHeader } from "@/lib/cabecalhoRelatoriosOs";
+import { addHeader, addFooter } from "@/lib/gerarRelatorioEstoque";
 import { deliverFile } from "@/lib/downloadArquivo";
 import type { CriterioRanking, LinhaRankingFuncionario } from "@/lib/rankingFuncionariosOs";
 
@@ -14,6 +14,7 @@ const TITULOS: Record<CriterioRanking, string> = {
   pontos: "Ranking de Funcionários — Por Pontos",
   quantidade: "Ranking de Funcionários — Por Quantidade de OS",
 };
+const SUBTITULOS: Record<CriterioRanking, string> = { pontos: "Por Pontos", quantidade: "Por Quantidade de OS" };
 export const LEGENDA_PONTOS = "Pontuação por complexidade da OS: Baixa = 1 pt · Média = 3 pts · Alta = 5 pts";
 
 /** Cabeçalho e linhas da tabela, iguais no PDF e no Excel. */
@@ -37,15 +38,18 @@ export async function downloadPdfRankingFuncionarios(r: RelatorioRankingFunciona
   const { jsPDF } = await import("jspdf");
   const autoTable = (await import("jspdf-autotable")).default;
   const doc = new jsPDF({ compress: true });
-  const subtitulo = `${r.linhas.length} funcionário(s) · ${r.totalOs} OS no período`;
-  const filtros = `${r.periodoLabel} | ${r.filtroLabel}`;
-  let y = addHeader(doc, TITULOS[r.criterio], subtitulo, filtros);
-  const topo = y;
+  const pw = doc.internal.pageSize.getWidth();
+  // Cabeçalho padrão Lasant (logo + faixa azul), igual aos demais relatórios.
+  const filtros = `${r.periodoLabel} | ${r.filtroLabel}\n${r.linhas.length} funcionário(s) · ${r.totalOs} OS no período`;
+  doc.setFont("helvetica", "normal");
+  doc.setFontSize(8);
+  const linhasFiltro = (doc.splitTextToSize(filtros, pw - 28) as string[]).length;
+  const topo = 44 + linhasFiltro * 4;
+  let y = topo;
   if (r.criterio === "pontos") {
-    doc.setFontSize(8);
     doc.setTextColor(90, 90, 90);
-    doc.text(LEGENDA_PONTOS, 14, y + 2);
-    y += 6;
+    doc.text(LEGENDA_PONTOS, 14, y);
+    y += 4;
   }
   const { head, body } = tabelaRanking(r.criterio, r.linhas);
   const numericas = Object.fromEntries(head.map((_, i) => [i, { halign: i === 1 || i === 2 ? "left" : "center" }])) as Record<number, { halign: "left" | "center" }>;
@@ -58,17 +62,13 @@ export async function downloadPdfRankingFuncionarios(r: RelatorioRankingFunciona
     alternateRowStyles: { fillColor: [245, 247, 250] },
     columnStyles: { ...numericas, [head.length - (r.criterio === "pontos" ? 1 : 4)]: { halign: "center", fontStyle: "bold" } },
     margin: { top: topo, left: 14, right: 14, bottom: 18 },
-    didDrawPage: (d) => {
-      if (d.pageNumber > 1) addHeader(doc, TITULOS[r.criterio], subtitulo, filtros);
-    },
   });
   const paginas = doc.getNumberOfPages();
   for (let i = 1; i <= paginas; i++) {
     doc.setPage(i);
-    doc.setFontSize(7);
-    doc.setTextColor(150, 150, 150);
-    doc.text(`Página ${i} de ${paginas}`, doc.internal.pageSize.getWidth() / 2, doc.internal.pageSize.getHeight() - 8, { align: "center" });
+    await addHeader(doc, { title: "Ranking de Funcionários", subtitle: SUBTITULOS[r.criterio], filters: filtros });
   }
+  addFooter(doc);
   await deliverFile(doc.output("blob"), nomeArquivo(r.criterio, "pdf"));
 }
 

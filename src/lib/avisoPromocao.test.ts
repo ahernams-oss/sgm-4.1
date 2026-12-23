@@ -28,5 +28,13 @@ describe("mensagemSolicitacaoPromocao", () => {
     expect(msg).not.toContain("alário");
     expect(msg).toContain("Cargo atual: Não informado");
     expect(msg).not.toContain("\n\n\n");
+    expect(msg).toContain("Novo cargo: Líder\nData da promoção: 05/01/2026");
+  });
+
+  it("entende salário com vírgula e com ponto de milhar e de decimal", () => {
+    const base = { funcionario: "A", cargoNovo: "B", dataPromocao: "2027-01-01", justificativa: "x" };
+    expect(mensagemSolicitacaoPromocao({ ...base, salarioAtual: "2620,00", salarioNovo: "9.726.00" }))
+      .toMatch(/Salário atual: R\$\s2\.620,00\nNovo salário: R\$\s9\.726,00/);
+    expect(mensagemSolicitacaoPromocao({ ...base, salarioNovo: "1.234,56" })).toMatch(/Novo salário: R\$\s1\.234,56/);
   });
 });

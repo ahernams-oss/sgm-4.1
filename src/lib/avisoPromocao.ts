@@ -17,7 +17,10 @@ export interface DadosAvisoPromocao {
 function moeda(valor?: string): string {
   const texto = String(valor ?? "").trim();
   if (!texto) return "";
-  const n = Number(texto.includes(",") ? texto.replace(/\./g, "").replace(",", ".") : texto);
+  // Aceita "2620,00", "2620.00" e também "9.726.00" (milhar com ponto e decimal com ponto).
+  const partes = texto.replace(/,/g, ".").split(".");
+  const decimal = partes.length > 1 ? partes.pop() : "";
+  const n = Number(`${partes.join("")}.${decimal || "0"}`);
   if (!Number.isFinite(n) || n <= 0) return "";
   return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
@@ -30,15 +33,15 @@ function dataBr(iso: string): string {
 export function mensagemSolicitacaoPromocao(d: DadosAvisoPromocao): string {
   const atual = moeda(d.salarioAtual);
   const novo = moeda(d.salarioNovo);
-  const linhas = [
+  const linhas: (string | null)[] = [
     "*SOLICITAÇÃO DE PROMOÇÃO DE FUNCIONÁRIO*",
     "",
     `Funcionário: ${d.funcionario}`,
-    d.cliente ? `Cliente: ${d.cliente}` : "",
+    d.cliente ? `Cliente: ${d.cliente}` : null,
     `Cargo atual: ${d.cargoAtual || "Não informado"}`,
     `Novo cargo: ${d.cargoNovo}`,
-    atual ? `Salário atual: ${atual}` : "",
-    novo ? `Novo salário: ${novo}` : "",
+    atual ? `Salário atual: ${atual}` : null,
+    novo ? `Novo salário: ${novo}` : null,
     `Data da promoção: ${dataBr(d.dataPromocao)}`,
     `Solicitado por: ${d.solicitante || "Não identificado"}`,
     "",
@@ -46,5 +49,5 @@ export function mensagemSolicitacaoPromocao(d: DadosAvisoPromocao): string {
     "",
     "Aguardando aprovação no SGM.",
   ];
-  return linhas.filter((l, i) => l !== "" || (i > 0 && linhas[i - 1] !== "")).join("\n");
+  return linhas.filter((l) => l !== null).join("\n");
 }

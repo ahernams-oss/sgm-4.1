@@ -171,3 +171,6 @@ Limite da verificação: fluxo autenticado de aceitar e salvar uma O.S. não tes
 - [ ] Abrir Solicitação de Serviço pelo celular, com fotos tiradas na hora.
 - [ ] Aprovar orçamento de SS (respeitando o limite), cotações e requisições de compra pelo celular.
 - [ ] Publicar o site antes de gerar a versão das lojas; envio à App Store e ao Google Play aguarda as contas de desenvolvedor.
+
+## Recadastramento de funcionários
+- [ ] Campanha única para todos os ativos, aberta/encerrada por permissão própria do perfil; envio pelo Portal do Colaborador com a lista de documentos da admissão; funcionário conclui e trava; RH aprova ou recusa cada documento (recusado volta para reenvio); acompanhamento no menu Funcionários e documentos na ficha.

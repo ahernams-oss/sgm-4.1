@@ -37,7 +37,12 @@ export function filtrarRotinasBiblioteca<T extends RotinaFiltravel>(rotinas: T[]
     if (termos.length === 0) return true;
     const texto = norm([r.titulo, r.descricao, r.tipoEquipamento, r.tipoAtividade, r.periodicidadeSugerida, r.grupoId ? nomesGrupo?.get(r.grupoId) : ""].filter(Boolean).join(" "));
     return termos.every(t => texto.includes(t));
-  });
+  }).sort(compararTitulosRotina);
+}
+
+/** Ordem natural pelo título: 1A, 2A, 3A… 10A, 11A (e não 1A, 10A, 11A… 2A). */
+export function compararTitulosRotina(a: RotinaFiltravel, b: RotinaFiltravel): number {
+  return (a.titulo ?? "").trim().localeCompare((b.titulo ?? "").trim(), "pt-BR", { numeric: true, sensitivity: "base" });
 }
 
 /** Valores distintos de um campo, em ordem alfabética pt-BR, para montar as opções dos filtros. */

@@ -54,3 +54,11 @@ describe("filtrarAtividadesPlano", () => {
     expect(g({ busca: "acj", tipo: "Preventiva", periodicidade: "Anual" })).toEqual([]);
   });
 });
+
+describe("ordem das rotinas da biblioteca", () => {
+  it("segue a numeração 1, 2, 3… e não 1, 10, 11", () => {
+    const lista = ["10A - X", "11B - X", "1B - X", "2A - X", "1A - X", "12A - X", "3A - X"].map(titulo => ({ titulo }));
+    expect(filtrarRotinasBiblioteca(lista, FILTROS_BIBLIOTECA_VAZIOS).map(r => r.titulo))
+      .toEqual(["1A - X", "1B - X", "2A - X", "3A - X", "10A - X", "11B - X", "12A - X"]);
+  });
+});

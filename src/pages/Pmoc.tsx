@@ -3,7 +3,7 @@ import { usePmoc } from "@/contexts/PmocContext";
 import BuscaSelect from "@/components/BuscaSelect";
 import GruposManutencaoDialog, { useGruposManutencaoPmoc } from "@/components/pmoc/GruposManutencaoDialog";
 import { SEM_GRUPO } from "@/lib/gruposManutencaoPmoc";
-import { FILTROS_ATIVIDADES_VAZIOS, filtrarAtividadesPlano, FILTROS_BIBLIOTECA_VAZIOS, filtrarRotinasBiblioteca, opcoesDaBiblioteca, type FiltrosBibliotecaPmoc } from "@/lib/filtroBibliotecaPmoc";
+import { FILTROS_ATIVIDADES_VAZIOS, filtrarAtividadesPlano, FILTROS_BIBLIOTECA_VAZIOS, compararTitulosRotina, filtrarRotinasBiblioteca, opcoesDaBiblioteca, type FiltrosBibliotecaPmoc } from "@/lib/filtroBibliotecaPmoc";
 import { useClientes } from "@/contexts/ClientesContext";
 import { useEquipamentos } from "@/contexts/EquipamentosContext";
 
@@ -104,7 +104,7 @@ function PlanosTab() {
       if (filtroTipo && b.tipoAtividade !== filtroTipo) return false;
       if (filtroPeriodo && b.periodicidadeSugerida !== filtroPeriodo) return false;
       return true;
-    });
+    }).sort(compararTitulosRotina);
   }, [biblioteca, filtroTitulo, filtroTipoEquip, filtroTipo, filtroPeriodo]);
   const [bibPage, setBibPage] = useState(1);
   // Mudar um filtro volta para a primeira página.

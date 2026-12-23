@@ -5,7 +5,7 @@ import type {
 
 import type { jsPDF } from "jspdf";
 import { addHeader as addHeaderPadrao } from "./gerarRelatorioEstoque";
-import { agruparPorTipoEquipamento, indicePeriodicidade, QUADRO_PERIODOS } from "./quadroAtividadesPmoc";
+import { agruparPorTipoEquipamento, indicePeriodicidade, QUADRO_PERIODOS, segmentarPorGrupoManutencao } from "./quadroAtividadesPmoc";
 import { exibirData, exibirPeriodo } from "./exibirData";
 const getJsPDF = async () => (await import("jspdf")).jsPDF;
 const getAutoTable = async () => (await import("jspdf-autotable")).default;
@@ -261,7 +261,7 @@ export async function gerarPdfPmocPlanos(planos: PmocPlano[], atividades: PmocAt
 }
 
 // ====================== Quadro de Atividades por Tipo de Equipamento ======================
-export async function downloadPdfPmocQuadroAtividades(plano: PmocPlano, atividades: PmocAtividade[], biblioteca: PmocBibliotecaRotina[] = []) {
+export async function downloadPdfPmocQuadroAtividades(plano: PmocPlano, atividades: PmocAtividade[], biblioteca: PmocBibliotecaRotina[] = [], nomesGrupo: Map<string, string> = new Map()) {
   const doc = new (await getJsPDF())({ compress: true });
   const autoTable = await getAutoTable();
   const pw = doc.internal.pageSize.getWidth();
@@ -286,10 +286,19 @@ export async function downloadPdfPmocQuadroAtividades(plano: PmocPlano, atividad
     autoTable(doc, {
       startY: TOPO,
       head: [[titulo, "S", "Q", "M", "B", "T", "SM", "A"]],
-      body: g.atividades.map(a => {
-        const i = indicePeriodicidade(a.periodicidade);
-        return [a.descricao || "-", ...QUADRO_PERIODOS.map((_, k) => (k === i ? "X" : ""))];
-      }),
+      body: (() => {
+        const linha = (a: PmocAtividade) => {
+          const i = indicePeriodicidade(a.periodicidade);
+          return [a.descricao || "-", ...QUADRO_PERIODOS.map((_, k) => (k === i ? "X" : ""))];
+        };
+        const segmentos = segmentarPorGrupoManutencao(g.atividades, biblioteca, nomesGrupo);
+        if (!segmentos.length) return g.atividades.map(linha);
+        // Dentro do tipo, uma faixa abre cada grupo de manutenção.
+        return segmentos.flatMap(s => [
+          [{ content: `Grupo de manutenção: ${s.grupo} — ${s.atividades.length} atividade(s)`, colSpan: 8, styles: { fillColor: [232, 237, 246], textColor: [30, 58, 107], fontStyle: "bold", halign: "left" } }],
+          ...s.atividades.map(linha),
+        ]) as any[];
+      })(),
       theme: "grid",
       styles: { fontSize: 8, cellPadding: 1.8, lineColor: [120, 120, 120], lineWidth: 0.2, textColor: [20, 20, 20] },
       headStyles: { fillColor: [30, 58, 107], textColor: [255, 255, 255], fontStyle: "bold", halign: "center" },

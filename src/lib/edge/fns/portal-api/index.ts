@@ -1,3 +1,4 @@
+import { emSegundoPlano } from "@/lib/edge/segundoPlano";
 import { createDenoSlot } from "@/lib/edge/deno-shim";
 const __slot = createDenoSlot();
 const serve = __slot.serve;
@@ -95,6 +96,12 @@ async function notificarPortalRecrutamento(cpf: string, evento: string) {
     console.warn("Avisos do portal RH não enviados.");
     return ["Dados salvos, mas o aviso ao WhatsApp Seleção não foi confirmado."];
   }
+}
+
+// O aviso aguarda o intervalo de segurança do WhatsApp (minutos, com vários destinos); a resposta
+// ao portal não espera por ele, senão o candidato recebe erro 524 com os dados já gravados.
+function avisarRecrutamento(cpf: string, evento: string): void {
+  emSegundoPlano("Aviso do portal RH", () => notificarPortalRecrutamento(cpf, evento));
 }
 
 /** Funcionário inativo (demitido/desligado) perde o acesso ao portal. */
@@ -273,7 +280,7 @@ Deno.serve(async (req) => {
         status, observacao: body.observacao ?? null, revisado_em: new Date().toISOString(),
       }).eq("id", id);
       if (error) return json({ error: error.message }, 500);
-      if (documento && documento.status !== status) await notificarPortalRecrutamento(documento.cpf, `Documento ${status}`);
+      if (documento && documento.status !== status) avisarRecrutamento(documento.cpf, `Documento ${status}`);
       return json({ ok: true });
     }
     if (action === "admin-cand-ficha-status") {
@@ -285,7 +292,7 @@ Deno.serve(async (req) => {
         status, observacoes_rh: body.observacoes_rh ?? null, revisado_em: new Date().toISOString(),
       }).eq("cpf", cpf);
       if (error) return json({ error: error.message }, 500);
-      await notificarPortalRecrutamento(cpf, `Ficha de admissão: ${status}`);
+      avisarRecrutamento(cpf, `Ficha de admissão: ${status}`);
       return json({ ok: true });
     }
 
@@ -571,7 +578,7 @@ Deno.serve(async (req) => {
         const { error } = await sb.from("portal_ficha_admissao").insert(payload);
         if (error) return json({ error: error.message }, 500);
       }
-      if (enviar) await notificarPortalRecrutamento(cred.cpf, "Ficha de admissão enviada");
+      if (enviar) avisarRecrutamento(cred.cpf, "Ficha de admissão enviada");
       await log(cred.cpf, cred.id, "ficha-save", true, { enviar }, req);
       return json({ ok: true });
     }
@@ -600,8 +607,8 @@ Deno.serve(async (req) => {
         tipo_documento: tipo, nome_arquivo: nome, storage_path: path, tamanho_bytes: bin.byteLength,
       });
       if (erroDocumento) return json({ error: erroDocumento.message }, 500);
-      const avisos = await notificarPortalRecrutamento(cred.cpf, `Envio parcial de documentos — ${tipo}`);
-      return json({ ok: true, path, avisos });
+      avisarRecrutamento(cred.cpf, `Envio parcial de documentos — ${tipo}`);
+      return json({ ok: true, path, avisos: [] });
     }
     if (action === "cand-doc-concluir") {
       if (cred.tipo_acesso !== "candidato") return json({ error: "Acesso negado." }, 403);
@@ -609,9 +616,9 @@ Deno.serve(async (req) => {
         .select("id", { count: "exact", head: true }).eq("cpf", cred.cpf);
       if (error) return json({ error: "Não foi possível conferir os documentos enviados." }, 500);
       if (!count) return json({ error: "Envie ao menos um documento antes de concluir." }, 400);
-      const avisos = await notificarPortalRecrutamento(cred.cpf, `Envio de documentos concluído pelo candidato — ${count} documento(s)`);
+      avisarRecrutamento(cred.cpf, `Envio de documentos concluído pelo candidato — ${count} documento(s)`);
       await log(cred.cpf, cred.id, "docs-concluir", true, { quantidade: count }, req);
-      return json({ ok: true, avisos });
+      return json({ ok: true, avisos: [] });
     }
     if (action === "cand-doc-list") {
       if (cred.tipo_acesso !== "candidato") return json({ error: "Acesso negado." }, 403);

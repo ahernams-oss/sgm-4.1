@@ -131,8 +131,8 @@ export function RequisicaoProvider({ children }: { children: ReactNode }) {
     if (!current) return false;
     if (!podeEditarRequisicaoPessoal(current.status, false)) {
       // O banco resolve o cargo pela sessão autenticada; não aceita um cargo informado pela tela.
-      const { data: isDiretor, error } = await supabase.rpc("is_diretor_geral");
-      if (error || !podeEditarRequisicaoPessoal(current.status, isDiretor === true)) return false;
+      const { data: liberado, error } = await supabase.rpc("pode_editar_rp_qualquer_status");
+      if (error || !podeEditarRequisicaoPessoal(current.status, liberado === true)) return false;
     }
     const merged = { ...current, ...data };
     const salvo = await updateRow("requisicoes", id, reqToRow(merged));

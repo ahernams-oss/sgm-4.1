@@ -1,4 +1,4 @@
-/** A exceção de edição é exclusiva do Diretor Geral, não de todo cargo de acesso total. */
-export function podeEditarRequisicaoPessoal(status: string, isDiretor: boolean): boolean {
-  return isDiretor || !["Aprovada", "Reprovada", "Concluída", "Cancelada"].includes(status);
+/** A exceção de edição vale só para Diretor Geral e Coordenador Administrativo, não para todo cargo de acesso total. */
+export function podeEditarRequisicaoPessoal(status: string, editaQualquerStatus: boolean): boolean {
+  return editaQualquerStatus || !["Aprovada", "Reprovada", "Concluída", "Cancelada"].includes(status);
 }

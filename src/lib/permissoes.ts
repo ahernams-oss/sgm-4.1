@@ -27,6 +27,11 @@ export function cargoEhDiretorGeral(nomeCargo: string | null | undefined): boole
   return normalizarCargo(nomeCargo) === CARGO_DIRETOR_GERAL;
 }
 
+// Cargos que editam Requisição de Pessoal em qualquer status (o banco usa a mesma lista em pode_editar_rp_qualquer_status)
+export function cargoEditaRpQualquerStatus(nomeCargo: string | null | undefined): boolean {
+  return [CARGO_DIRETOR_GERAL, "coordenador administrativo lasant"].includes(normalizarCargo(nomeCargo));
+}
+
 export function cargoRestritoAdministracao(nomeCargo: string | null | undefined): boolean {
   return [
     "coordenador técnico lasant", "coordenador tecnico lasant",

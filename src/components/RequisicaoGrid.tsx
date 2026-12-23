@@ -71,7 +71,7 @@ const RequisicaoGrid = () => {
   const { empresa } = useEmpresa();
   const navigate = useNavigate();
   const { processos } = useProcessoSeletivo();
-  const { tem, isDiretor } = usePermissao();
+  const { tem, editaRpQualquerStatus } = usePermissao();
   const podeStatusRP = (s: Requisicao["status"]) => {
     const map: Record<Requisicao["status"], string> = {
       "Pendente": "requisicao_colaboradores.status.pendente",
@@ -142,7 +142,7 @@ const RequisicaoGrid = () => {
     conhecimentoInformatica: "", atividadesCargo: "", salarioVaga: "",
   });
 
-  const canEdit = (req: Requisicao) => podeEditarRequisicaoPessoal(req.status, isDiretor);
+  const canEdit = (req: Requisicao) => podeEditarRequisicaoPessoal(req.status, editaRpQualquerStatus);
 
   const isProcessoLiberado = (reqId: string) => {
     const processo = processos.find(p => p.requisicaoId === reqId);

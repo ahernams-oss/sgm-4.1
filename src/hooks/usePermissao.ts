@@ -3,7 +3,7 @@ import { usePerfisAcesso } from "@/contexts/PerfisAcessoContext";
 import { useCargos } from "@/contexts/CargosContext";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { cargoEhDiretorGeral, cargoTemAcessoTotal, permissoesComTimeCompras, temPermissao, temPermissaoNoModulo } from "@/lib/permissoes";
+import { cargoEditaRpQualquerStatus, cargoEhDiretorGeral, cargoTemAcessoTotal, permissoesComTimeCompras, temPermissao, temPermissaoNoModulo } from "@/lib/permissoes";
 
 export function usePermissao() {
   const { usuarioLogado } = useAuth();
@@ -13,6 +13,7 @@ export function usePermissao() {
   const cargo = cargos.find(c => c.id === usuarioLogado?.cargoId);
   const acessoTotal = cargo ? cargoTemAcessoTotal(cargo.nome) : false;
   const isDiretor = cargoEhDiretorGeral(cargo?.nome);
+  const editaRpQualquerStatus = cargoEditaRpQualquerStatus(cargo?.nome);
 
   const perfil = perfis.find(p => p.id === usuarioLogado?.perfilAcessoId);
 
@@ -45,5 +46,5 @@ export function usePermissao() {
     return temPermissaoNoModulo(acessoTotal, permissoes, prefix, cargo?.nome);
   };
 
-  return { tem, temModulo, acessoTotal, isDiretor, perfil, usuarioLogado };
+  return { tem, temModulo, acessoTotal, isDiretor, editaRpQualquerStatus, perfil, usuarioLogado };
 }

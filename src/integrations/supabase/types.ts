@@ -10483,6 +10483,10 @@ export type Database = {
         }
         Returns: Json
       }
+      pode_editar_rp_qualquer_status: {
+        Args: Record<PropertyKey, never>
+        Returns: boolean
+      }
       processos_seletivos_leves: {
         Args: Record<PropertyKey, never>
         Returns: {

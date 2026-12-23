@@ -13,6 +13,10 @@ import {
 import { toast } from "sonner";
 import { useCargos } from "@/contexts/CargosContext";
 import { useClientes } from "@/contexts/ClientesContext";
+import { useEmpresa } from "@/contexts/EmpresaContext";
+import { useAuth } from "@/contexts/AuthContext";
+import { enviarWhatsApp } from "@/lib/whatsapp";
+import { mensagemSolicitacaoPromocao } from "@/lib/avisoPromocao";
 
 interface Props {
   open: boolean;
@@ -30,6 +34,8 @@ export default function SolicitarPromocaoDialog({
 }: Props) {
   const { cargos } = useCargos();
   const { clientes } = useClientes();
+  const { empresa } = useEmpresa();
+  const { usuarioLogado } = useAuth();
   const [saving, setSaving] = useState(false);
   const [form, setForm] = useState({
     data_promocao: new Date().toISOString().split("T")[0],
@@ -92,6 +98,28 @@ export default function SolicitarPromocaoDialog({
       return;
     }
     toast.success("Solicitação de promoção registrada. Aguardando aprovação.");
+    // Aviso ao grupo da diretoria. Não segura a tela: o envio respeita o intervalo entre
+    // mensagens de WhatsApp e a solicitação já está salva, com ou sem aviso.
+    const grupoDiretoria = (empresa?.whatsappDiretoria || "").trim();
+    if (!grupoDiretoria) {
+      toast.warning("Aviso não enviado: o grupo WhatsApp Diretoria não está cadastrado em Dados da Empresa.");
+    } else {
+      const mensagem = mensagemSolicitacaoPromocao({
+        funcionario: funcionarioNome,
+        cliente: clienteAtual?.nome,
+        cargoAtual: cargoAtual?.nome,
+        cargoNovo: cargoNovo?.nome || "",
+        salarioAtual,
+        salarioNovo: form.salario_novo,
+        dataPromocao: form.data_promocao,
+        justificativa: form.motivo,
+        solicitante: usuarioLogado?.nome,
+      });
+      void enviarWhatsApp(grupoDiretoria, mensagem).then((r) => {
+        if (r.success) toast.success("Diretoria avisada pelo WhatsApp.");
+        else toast.error("Solicitação salva, mas o aviso à Diretoria pelo WhatsApp não foi enviado.");
+      });
+    }
     onOpenChange(false);
   };
 

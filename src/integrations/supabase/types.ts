@@ -1624,6 +1624,8 @@ export type Database = {
       }
       cotacoes_compras: {
         Row: {
+          aprovado_em: string | null
+          aprovado_por: string | null
           comprador: string | null
           created_at: string | null
           data_criacao: string | null
@@ -1640,6 +1642,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          aprovado_em?: string | null
+          aprovado_por?: string | null
           comprador?: string | null
           created_at?: string | null
           data_criacao?: string | null
@@ -1655,6 +1659,8 @@ export type Database = {
           status?: string | null
         }
         Update: {
+          aprovado_em?: string | null
+          aprovado_por?: string | null
           comprador?: string | null
           created_at?: string | null
           data_criacao?: string | null

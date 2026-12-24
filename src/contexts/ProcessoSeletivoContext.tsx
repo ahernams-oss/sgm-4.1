@@ -1,3 +1,4 @@
+import { preservarConteudoAnexos } from "@/lib/anexosCandidato";
 import { contextoEstavel } from "@/lib/contextoEstavel";
 import { createContext, useContext, ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -326,7 +327,10 @@ export function ProcessoSeletivoProvider({ children }: { children: ReactNode }) 
   };
 
   const updateCandidato = async (processoId: string, candidatoId: string, data: Partial<Candidato>) => {
-    await applyPatch(processoId, p => ({ ...p, candidatos: p.candidatos.map(c => c.id === candidatoId ? { ...c, ...data } : c) }));
+    // A tela pode ter só o nome dos anexos (lista leve): o conteúdo vem do registro salvo.
+    await applyPatch(processoId, p => ({ ...p, candidatos: p.candidatos.map(c => c.id === candidatoId
+      ? { ...c, ...data, ...(data.anexos ? { anexos: preservarConteudoAnexos(data.anexos, c.anexos || []) } : {}) }
+      : c) }));
   };
 
   const removeCandidato = async (processoId: string, candidatoId: string) => {

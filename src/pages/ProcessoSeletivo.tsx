@@ -1,6 +1,8 @@
 import { podeReverterCancelarRP } from "@/lib/cargosReversaoRP";
 import LocalEntrevistaSelect from "@/components/LocalEntrevistaSelect";
 import { lerArquivoBase64 } from "@/lib/compressFile";
+import { anexoTemConteudo, localizarAnexoCompleto } from "@/lib/anexosCandidato";
+import { baixarDataUrlComoArquivo, nomeSeguroArquivo } from "@/lib/downloadArquivo";
 import { useParams, useNavigate } from "@/lib/router-compat";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -430,11 +432,20 @@ const ProcessoSeletivoPage = () => {
     if (fileInputRef.current) fileInputRef.current.value = "";
   };
 
-  const handleDownloadAnexo = (anexo: AnexoCandidato) => {
-    const link = document.createElement("a");
-    link.href = anexo.base64;
-    link.download = anexo.nome;
-    link.click();
+  // A lista em cache pode trazer só o nome do anexo; nesse caso o conteúdo é buscado
+  // no processo completo antes de salvar, para nunca baixar um arquivo vazio.
+  const handleDownloadAnexo = async (candidatoId: string, indice: number, anexo: AnexoCandidato) => {
+    try {
+      let completo: AnexoCandidato | null = anexoTemConteudo(anexo) ? anexo : null;
+      if (!completo && processo) {
+        const full = await carregarProcessoCompleto(processo.id);
+        completo = localizarAnexoCompleto(full?.candidatos.find((c) => c.id === candidatoId)?.anexos, indice, anexo.nome);
+      }
+      if (!completo) { toast.error("Não foi possível carregar este arquivo. Atualize a página e tente novamente."); return; }
+      baixarDataUrlComoArquivo(completo.base64, nomeSeguroArquivo(completo.nome, "curriculo"));
+    } catch {
+      toast.error("Não foi possível baixar este arquivo. Tente novamente.");
+    }
   };
 
   const openEditDialog = (c: Candidato) => {
@@ -951,7 +962,7 @@ const ProcessoSeletivoPage = () => {
                           {c.anexos.map((a, i) => (
                             <button
                               key={i}
-                              onClick={() => handleDownloadAnexo(a)}
+                              onClick={() => void handleDownloadAnexo(c.id, i, a)}
                               className="inline-flex items-center gap-1 rounded border px-2 py-1 text-xs text-muted-foreground hover:bg-muted transition-colors"
                             >
                               <FileText className="h-3 w-3" />

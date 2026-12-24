@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
+import { MENSAGEM_PENDENCIA_DOCUMENTOS } from "@/lib/avisoPendenciaDocumentos";
 import { CheckCircle2, XCircle, Clock, Eye, Download, FileText, RefreshCw, ShieldCheck, FileCheck, Archive, MessageCircle } from "lucide-react";
 import { toast } from "sonner";
 import type { Candidato } from "@/contexts/ProcessoSeletivoContext";
@@ -80,6 +82,7 @@ const Row = ({ label, value }: { label: string; value: any }) => (
 );
 
 export default function ValidacaoAdmissao({ candidato, onExameChange, onDadosBancariosPrefill, onValidacaoChange }: Props) {
+  const [cobrando, setCobrando] = useState(false);
   const [loading, setLoading] = useState(false);
   const [docs, setDocs] = useState<DocRow[]>([]);
   const [ficha, setFicha] = useState<FichaRow | null>(null);
@@ -297,6 +300,22 @@ export default function ValidacaoAdmissao({ candidato, onExameChange, onDadosBan
   // on every render and to prevent React "cannot give refs to function components" warnings.
 
 
+  const cobrarDocumentos = async () => {
+    const telefone = (candidato.telefone || "").replace(/\D/g, "");
+    if (telefone.length < 10) { toast.error("Candidato sem telefone válido cadastrado."); return; }
+    setCobrando(true);
+    try {
+      const { enviarWhatsApp } = await import("@/lib/whatsapp");
+      const r = await enviarWhatsApp(telefone, MENSAGEM_PENDENCIA_DOCUMENTOS);
+      if (r.success) toast.success("Aviso de pendência de documentos enviado ao candidato via WhatsApp.");
+      else toast.error("Falha ao enviar WhatsApp: " + (r.error || "erro desconhecido"));
+    } catch (e: any) {
+      toast.error("Erro ao enviar WhatsApp: " + (e?.message || e));
+    } finally {
+      setCobrando(false);
+    }
+  };
+
   return (
     <div className="space-y-6">
       {/* Header + refresh */}
@@ -306,9 +325,31 @@ export default function ValidacaoAdmissao({ candidato, onExameChange, onDadosBan
           Validação de admissão · CPF <span className="font-mono">{candidato.cpf || "—"}</span>
           {ficha && statusBadge(ficha.status)}
         </div>
-        <Button variant="outline" size="sm" onClick={() => carregar(true)} disabled={loading}>
-          <RefreshCw className={`h-3.5 w-3.5 mr-1 ${loading ? "animate-spin" : ""}`} /> Atualizar
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button variant="outline" size="sm" disabled={cobrando} className="border-emerald-600 text-emerald-700 hover:bg-emerald-50 hover:text-emerald-800">
+                <MessageCircle className="h-3.5 w-3.5 mr-1" /> {cobrando ? "Enviando..." : "Cobrar documentos"}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Cobrar documentos pendentes</AlertDialogTitle>
+                <AlertDialogDescription>
+                  {candidato.nome} receberá por WhatsApp{candidato.telefone ? ` (${candidato.telefone})` : ""} o aviso de pendência de documentação admissional.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <pre className="max-h-64 overflow-y-auto whitespace-pre-wrap rounded-md border bg-muted/40 p-3 text-xs font-sans">{MENSAGEM_PENDENCIA_DOCUMENTOS}</pre>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={cobrarDocumentos}>Enviar WhatsApp</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+          <Button variant="outline" size="sm" onClick={() => carregar(true)} disabled={loading}>
+            <RefreshCw className={`h-3.5 w-3.5 mr-1 ${loading ? "animate-spin" : ""}`} /> Atualizar
+          </Button>
+        </div>
       </div>
 
       {/* Termos */}

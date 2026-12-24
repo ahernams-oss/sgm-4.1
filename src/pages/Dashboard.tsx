@@ -2,12 +2,14 @@ import { requisicaoCancelada } from "@/lib/statusProcessoSeletivo";
 import DashboardKpiCard from "@/components/dashboard/DashboardKpiCard";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import DashboardExportButtons from "@/components/dashboard/DashboardExportButtons";
+import BookRelatoriosGestaoPessoasDialog from "@/components/BookRelatoriosGestaoPessoasDialog";
+import { useCargos } from "@/contexts/CargosContext";
 import { useDashboardRefresh } from "@/hooks/useDashboardRefresh";
 import { useState, useMemo, useEffect } from "react";
 import { format, differenceInCalendarDays } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import {
-  LayoutDashboard, CalendarIcon, X, FileDown, Send, MessageSquare, Loader2,
+  BookOpen, LayoutDashboard, CalendarIcon, X, FileDown, Send, MessageSquare, Loader2,
   Users, UserCheck, HardHat, Stethoscope, ClipboardCheck, Clock,
   TrendingUp, ClipboardList, FileText, AlertTriangle, ArrowUpRight, ArrowDownRight,
 } from "lucide-react";
@@ -100,6 +102,8 @@ const Dashboard = () => {
   const { processos } = useProcessoSeletivo();
   const { lancamentos } = useLancamentos();
   const { empresa } = useEmpresa();
+  const { cargos } = useCargos();
+  const [showBook, setShowBook] = useState(false);
   const { toast } = useToast();
   const [filters, setFilters] = useState<DashboardFiltersState>(() => loadDashboardFilters("dashboard:filters"));
   const dateFrom = filters.dateFrom;
@@ -348,6 +352,32 @@ const Dashboard = () => {
   };
 
   const totalReqs = filteredReqs.length;
+
+  // ---- Book de relatórios: mesmos filtros do dashboard ----
+  const dadosBook = useMemo(() => {
+    const porCliente = filters.clienteId !== "todos";
+    const funcs = porCliente ? funcionarios.filter((f) => f.clienteId === filters.clienteId) : funcionarios;
+    const ids = new Set(funcs.map((f) => f.id));
+    return {
+      requisicoes: filteredReqs,
+      processos,
+      funcionarios: funcs,
+      exames: porCliente ? exames.filter((e: any) => ids.has(e.funcionario_id)) : exames,
+      nomeCliente: (id: string) => { const c = clientes.find((x) => x.id === id); return c ? c.nomeFantasia || c.nome : ""; },
+      nomeCargo: (id: string) => cargos.find((c) => c.id === id)?.nome ?? "",
+      inicio: dateFrom,
+      fim: dateTo,
+    };
+  }, [filters.clienteId, funcionarios, filteredReqs, processos, exames, clientes, cargos, dateFrom, dateTo]);
+
+  const filtrosBook = useMemo(() => {
+    const periodo = dateFrom || dateTo
+      ? `Período: ${dateFrom ? format(dateFrom, "dd/MM/yyyy") : "início"} a ${dateTo ? format(dateTo, "dd/MM/yyyy") : "hoje"}`
+      : "Período: todos";
+    const cliente = filters.clienteId === "todos" ? "Todos os clientes" : dadosBook.nomeCliente(filters.clienteId) || "Cliente selecionado";
+    const status = filters.status === "todos" ? "Todos os status" : `Status da requisição: ${filters.status}`;
+    return `${periodo} | Cliente: ${cliente} | ${status}`;
+  }, [dateFrom, dateTo, filters.clienteId, filters.status, dadosBook]);
   
 
   return (
@@ -387,6 +417,9 @@ const Dashboard = () => {
                   { grupo: "Funcionários", label: "Férias", value: funcStats.ferias },
                 ]}
               />
+              <Button variant="secondary" size="sm" onClick={() => setShowBook(true)} className="h-9 text-xs bg-white/15 hover:bg-white/25 text-white border border-white/20 backdrop-blur-sm gap-1.5">
+                <BookOpen className="h-3.5 w-3.5" /> Book de Relatórios
+              </Button>
               <Button variant="secondary" size="sm" onClick={handleDownloadPdf} className="h-9 bg-white/15 hover:bg-white/25 text-white border-white/20 backdrop-blur-sm gap-1.5">
                 <FileDown className="h-3.5 w-3.5" /> Exportar PDF
               </Button>
@@ -397,6 +430,8 @@ const Dashboard = () => {
           }
 
         />
+
+        <BookRelatoriosGestaoPessoasDialog open={showBook} onOpenChange={setShowBook} dados={dadosBook} filtrosLabel={filtrosBook} />
 
         {/* Filtros fora do cabeçalho */}
         <div className="mb-6 flex flex-wrap items-center gap-2">

@@ -17,6 +17,9 @@ import {
 import { Plus, Pencil, Trash2, Search, Upload, Download } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { usePermissao } from "@/hooks/usePermissao";
+import { useFuncionarios } from "@/contexts/FuncionariosContext";
+import { useCargos } from "@/contexts/CargosContext";
+import { cargoDoItemMaoObra, mapaCargoPorNome } from "@/lib/cargoMaoObra";
 
 import type * as XLSXTypes from "xlsx";
 const getXLSX = async () => await import("xlsx");
@@ -24,6 +27,11 @@ const getXLSX = async () => await import("xlsx");
 export default function Sco() {
   const { scos, addSco, updateSco, deleteSco } = useSco();
   const { toast } = useToast();
+  const { funcionarios } = useFuncionarios();
+  const { cargos } = useCargos();
+  const cargoPorNome = mapaCargoPorNome(funcionarios, cargos);
+  const cargoDoItem = (s: { tipo: string; descricaoSco: string }) =>
+    s.tipo === "Mao-de-obra" ? cargoDoItemMaoObra(cargoPorNome, s.descricaoSco) : "";
   const { tem } = usePermissao();
   const podeCriar = tem("sco.criar");
   const podeEditar = tem("sco.editar");
@@ -127,12 +135,17 @@ export default function Sco() {
     return scos.filter((s) => {
       const matchSearch =
         s.codSco.toLowerCase().includes(search.toLowerCase()) ||
-        s.descricaoSco.toLowerCase().includes(search.toLowerCase());
+        s.descricaoSco.toLowerCase().includes(search.toLowerCase()) ||
+        (search.trim() !== "" && cargoDoItem(s).toLowerCase().includes(search.toLowerCase()));
       const matchTipo = filterTipo === "todos" || s.tipo === filterTipo;
       const matchFamilia = filterFamilia === "todas" || s.familia === filterFamilia;
       return matchSearch && matchTipo && matchFamilia;
     });
-  }, [scos, search, filterTipo, filterFamilia]);
+    // cargoDoItem depende dos cadastros de funcionários e cargos carregados
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [scos, search, filterTipo, filterFamilia, funcionarios.length, cargos.length]);
+
+  const mostrarCargo = filtered.some((s) => s.tipo === "Mao-de-obra");
 
   const openNew = () => {
     setForm(emptyScoForm);
@@ -223,7 +236,7 @@ export default function Sco() {
         <div className="relative flex-1">
           <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
           <Input
-            placeholder="Buscar por código ou descrição..."
+            placeholder="Buscar por código, descrição ou cargo..."
             value={search}
             onChange={(e) => { setSearch(e.target.value); setPage(1); }}
             className="pl-9"
@@ -260,6 +273,7 @@ export default function Sco() {
             <TableRow>
               <TableHead>Código</TableHead>
               <TableHead>Descrição</TableHead>
+              {mostrarCargo && <TableHead>Cargo</TableHead>}
               <TableHead>Família</TableHead>
               <TableHead>Unidade</TableHead>
               <TableHead>Tipo</TableHead>
@@ -269,7 +283,7 @@ export default function Sco() {
           <TableBody>
             {filtered.length === 0 ? (
               <TableRow>
-                <TableCell colSpan={6} className="text-center text-muted-foreground py-8">
+                <TableCell colSpan={mostrarCargo ? 7 : 6} className="text-center text-muted-foreground py-8">
                   Nenhum item encontrado
                 </TableCell>
               </TableRow>
@@ -278,6 +292,11 @@ export default function Sco() {
                 <TableRow key={s.id}>
                   <TableCell className="font-mono">{s.codSco}</TableCell>
                   <TableCell>{s.descricaoSco}</TableCell>
+                  {mostrarCargo && (
+                    <TableCell>
+                      {cargoDoItem(s) || <span className="text-xs text-muted-foreground">—</span>}
+                    </TableCell>
+                  )}
                   <TableCell>
                     {s.familia ? (
                       <span className="inline-flex items-center rounded-full bg-secondary px-2.5 py-0.5 text-xs font-medium text-secondary-foreground">

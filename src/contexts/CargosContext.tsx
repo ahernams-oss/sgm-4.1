@@ -15,6 +15,8 @@ export interface Cargo {
   missao: string; responsabilidades: string; perfilCompetencias: string;
   anexos: AnexoCargo[]; nrs: NrCargo[]; episPadrao: EpiPadraoCargo[];
   entrevistadorFuncionarioId?: string; entrevistadorNome?: string;
+  /** false = cargo desabilitado (fora das listas de escolha da Requisição de Pessoal). */
+  ativo?: boolean;
 }
 
 interface CargosContextType {
@@ -32,6 +34,7 @@ const rowToCargo = (r: any): Cargo => ({
   perfilCompetencias: r.perfil_competencias ?? "", anexos: r.anexos ?? [], nrs: r.nrs ?? [],
   episPadrao: r.epis_padrao ?? [],
   entrevistadorFuncionarioId: r.entrevistador_funcionario_id ?? "", entrevistadorNome: r.entrevistador_nome ?? "",
+  ativo: r.ativo !== false,
 });
 
 const cargoToRow = (c: Omit<Cargo, "id">) => ({
@@ -42,6 +45,7 @@ const cargoToRow = (c: Omit<Cargo, "id">) => ({
   epis_padrao: (c.episPadrao ?? []) as any,
   entrevistador_funcionario_id: c.entrevistadorFuncionarioId || null,
   entrevistador_nome: c.entrevistadorFuncionarioId ? (c.entrevistadorNome || null) : null,
+  ativo: c.ativo !== false,
 });
 
 const QK = ["cargos"] as const;

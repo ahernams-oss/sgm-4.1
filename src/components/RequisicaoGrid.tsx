@@ -11,6 +11,7 @@ import { usePermissao } from "@/hooks/usePermissao";
 import { useClientes } from "@/contexts/ClientesContext";
 import TomadorSelect from "@/components/financeiro/TomadorSelect";
 import { useCargos } from "@/contexts/CargosContext";
+import { cargosDisponiveis } from "@/lib/cargosDisponiveis";
 import { useAuth } from "@/contexts/AuthContext";
 import { useProcessoSeletivo } from "@/contexts/ProcessoSeletivoContext";
 import { useEmpresa } from "@/contexts/EmpresaContext";
@@ -627,7 +628,7 @@ const RequisicaoGrid = () => {
                     }}>
                       <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
                       <SelectContent>
-                        {cargos.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}{c.nivel ? ` — Nível ${c.nivel}` : ""}</SelectItem>)}
+                        {cargosDisponiveis(cargos, editingReq?.cargoId).map(c => <SelectItem key={c.id} value={c.id}>{c.nome}{c.nivel ? ` — Nível ${c.nivel}` : ""}{c.ativo === false ? " (desabilitado)" : ""}</SelectItem>)}
                       </SelectContent>
                     </Select>
                   ) : (

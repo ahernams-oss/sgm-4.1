@@ -1,5 +1,5 @@
 import { lerArquivoBase64 } from "@/lib/compressFile";
-import { useState, useRef } from "react";
+import { useMemo, useState, useRef } from "react";
 import { toast } from "sonner";
 import { Plus, Trash2, Paperclip, Send, Check, ChevronsUpDown } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -21,6 +21,7 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useCargos } from "@/contexts/CargosContext";
+import { cargosDisponiveis } from "@/lib/cargosDisponiveis";
 import { useRequisicoes } from "@/contexts/RequisicaoContext";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -49,6 +50,7 @@ const fileToBase64 = (file: File) => lerArquivoBase64(file);
 
 const RequisicaoForm = ({ onSuccess }: { onSuccess?: () => void }) => {
   const { cargos } = useCargos();
+  const cargosLista = useMemo(() => cargosDisponiveis(cargos), [cargos]);
   const { addRequisicao } = useRequisicoes();
   const { clientes: todosClientes } = useClientes();
   const clientes = todosClientes.filter((c) => c.ativo !== false);
@@ -262,7 +264,7 @@ const RequisicaoForm = ({ onSuccess }: { onSuccess?: () => void }) => {
           </div>
           <div>
             <label className="field-label">Cargo</label>
-            {cargos.length > 0 ? (
+            {cargosLista.length > 0 ? (
               <Popover open={cargoOpen} onOpenChange={setCargoOpen}>
                 <PopoverTrigger asChild>
                   <Button
@@ -293,7 +295,7 @@ const RequisicaoForm = ({ onSuccess }: { onSuccess?: () => void }) => {
                     <CommandList className="max-h-72">
                       <CommandEmpty>Nenhum cargo encontrado.</CommandEmpty>
                       <CommandGroup>
-                        {cargos.map((c) => {
+                        {cargosLista.map((c) => {
                           const label = `${c.nome}${c.nivel ? ` — Nível ${c.nivel}` : ""}`;
                           return (
                             <CommandItem

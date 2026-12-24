@@ -2,7 +2,7 @@ import { useState, useMemo, useRef } from "react";
 import { DoubleConfirmDelete, useDoubleConfirmDelete } from "@/components/DoubleConfirmDelete";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
 import { toast } from "sonner";
-import { Briefcase, Plus, Trash2, Search, ChevronDown, ChevronUp, ChevronsUpDown, Pencil, Check, X, Upload, FileText, ExternalLink } from "lucide-react";
+import { Briefcase, Plus, Trash2, Search, ChevronDown, ChevronUp, ChevronsUpDown, Pencil, Check, X, Upload, FileText, ExternalLink, Ban, CheckCircle2 } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { useNrsCatalogo } from "@/contexts/NrsCatalogoContext";
@@ -52,6 +52,7 @@ const Cargos = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
   const [filterNivel, setFilterNivel] = useState<string>("todos");
+  const [filterSituacao, setFilterSituacao] = useState<string>("todos");
   const [expandedCargoId, setExpandedCargoId] = useState<string | null>(null);
   const { deleteId, requestDelete, cancelDelete } = useDoubleConfirmDelete();
 
@@ -120,6 +121,18 @@ const Cargos = () => {
     deleteCargo(id);
     toast.success("Cargo removido.");
     if (editingId === id) resetForm();
+  };
+  const handleToggleAtivo = async (cargo: typeof cargos[0]) => {
+    if (!podeEditar) { toast.error("Você não possui permissão para esta ação."); return; }
+    const habilitar = cargo.ativo === false;
+    try {
+      await updateCargo(cargo.id, { ativo: habilitar });
+      toast.success(habilitar
+        ? "Cargo habilitado. Ele voltou à lista da Requisição de Pessoal."
+        : "Cargo desabilitado. Ele não aparece mais na lista da Requisição de Pessoal.");
+    } catch {
+      toast.error("Não foi possível alterar a situação do cargo.");
+    }
   };
   const handleConfirmDelete = () => { if (deleteId) handleDelete(deleteId); };
 
@@ -338,8 +351,10 @@ const Cargos = () => {
     if (filterNivel !== "todos") {
       result = result.filter((c) => c.nivel === filterNivel);
     }
+    if (filterSituacao === "habilitados") result = result.filter((c) => c.ativo !== false);
+    if (filterSituacao === "desabilitados") result = result.filter((c) => c.ativo === false);
     return result;
-  }, [cargos, search, filterNivel]);
+  }, [cargos, search, filterNivel, filterSituacao]);
 
   return (
     <div className="bg-background">
@@ -452,6 +467,14 @@ const Cargos = () => {
           <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-4">
             <h2 className="section-title mb-0">Cargos Cadastrados</h2>
             <div className="flex items-center gap-2">
+              <Select value={filterSituacao} onValueChange={(v) => { setFilterSituacao(v); resetPage(); }}>
+                <SelectTrigger className="w-[150px]" aria-label="Situação do cargo"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="todos">Todas Situações</SelectItem>
+                  <SelectItem value="habilitados">Habilitados</SelectItem>
+                  <SelectItem value="desabilitados">Desabilitados</SelectItem>
+                </SelectContent>
+              </Select>
               <Select value={filterNivel} onValueChange={(v) => { setFilterNivel(v); resetPage(); }}>
                 <SelectTrigger className="h-9 w-[130px] text-xs">
                   <SelectValue placeholder="Nível" />
@@ -481,7 +504,12 @@ const Cargos = () => {
                   <div key={cargo.id} className="py-3">
                     <div className="flex items-center justify-between gap-4">
                       <div className="min-w-0 flex-1 grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-4 gap-x-4 gap-y-1">
-                        <p className="text-sm font-medium text-foreground truncate">{cargo.nome}</p>
+                        <p className={`text-sm font-medium truncate ${cargo.ativo === false ? "text-muted-foreground" : "text-foreground"}`}>
+                          {cargo.nome}
+                          {cargo.ativo === false && (
+                            <Badge variant="outline" className="ml-2 text-[10px] text-muted-foreground">Desabilitado</Badge>
+                          )}
+                        </p>
                         <div>
                           {cargo.nivel && (
                             <span className="inline-flex items-center rounded-md bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary">
@@ -517,6 +545,19 @@ const Cargos = () => {
                           Salários e EPIs
                         </Button>
                         <Button variant="ghost" size="sm" onClick={() => handleEdit(cargo)} className="text-xs">Editar</Button>
+                        {podeEditar && (
+                          <Button
+                            variant="ghost" size="sm"
+                            onClick={() => handleToggleAtivo(cargo)}
+                            className="text-xs gap-1"
+                            title={cargo.ativo === false
+                              ? "Habilitar: o cargo volta à lista da Requisição de Pessoal"
+                              : "Desabilitar: o cargo sai da lista da Requisição de Pessoal"}
+                          >
+                            {cargo.ativo === false ? <CheckCircle2 className="h-3.5 w-3.5" /> : <Ban className="h-3.5 w-3.5" />}
+                            {cargo.ativo === false ? "Habilitar" : "Desabilitar"}
+                          </Button>
+                        )}
                         <Button variant="ghost" size="sm" onClick={() => requestDelete(cargo.id)} className="text-destructive hover:text-destructive">
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>

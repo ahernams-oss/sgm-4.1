@@ -475,6 +475,7 @@ export type Database = {
       cargos: {
         Row: {
           anexos: Json | null
+          ativo: boolean
           cbo: string | null
           created_at: string | null
           data_base_salario: string | null
@@ -495,6 +496,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           anexos?: Json | null
+          ativo?: boolean
           cbo?: string | null
           created_at?: string | null
           data_base_salario?: string | null
@@ -514,6 +516,7 @@ export type Database = {
         }
         Update: {
           anexos?: Json | null
+          ativo?: boolean
           cbo?: string | null
           created_at?: string | null
           data_base_salario?: string | null

@@ -12,7 +12,7 @@ import { SolicitacaoServico } from "@/contexts/SolicitacoesServicosContext";
 import { useOrcamentos } from "@/contexts/OrcamentosContext";
 import { supabase } from "@/integrations/supabase/client";
 import { formatNumeroAno } from "@/lib/formatNumero";
-import { calcularValorTotalOS } from "@/lib/faturamentoClientes";
+import { bdiEventuaisDoContrato, resumoValoresOs } from "@/lib/valorTotalOs";
 import { useNavigate, useSearchParams, Link } from "@/lib/router-compat";
 import { useOrdensServico, OrdemServico, MaterialOS, ProfissionalOS, AnexoOS, FotoOS, ObservacaoOS, ObservacaoFiscalizacao, TIPOS_OS, TipoOS } from "@/contexts/OrdensServicoContext";
 import { correspondeTipoOs, FILTRO_TIPO_OS_TODOS } from "@/lib/filtroTipoOs";
@@ -959,9 +959,11 @@ export default function OrdensServicoPage() {
   }, [clienteSelecionado]);
 
   // Helper: calc total with BDI
-  const calcTotalComBDI = (matSCO: any[], matEstoque: any[], bdi: number) => {
-    return calcularValorTotalOS({ materiais: matSCO, materiaisEstoque: matEstoque, bdi });
-  };
+  const contratosPorCliente = useMemo(() => new Map(clientes.map(c => [c.id, c.contratos || []])), [clientes]);
+  // Valores da O.S. incluindo serviços eventuais (BDI Serviços do contrato; sem ele, o BDI da O.S.)
+  const resumoOs = (os: { clienteId?: string; materiais?: any[]; materiaisEstoque?: any[]; servicosEventuais?: any[]; bdi?: any }) =>
+    resumoValoresOs(os, bdiEventuaisDoContrato(contratosPorCliente.get(os.clienteId || "") as any, os.bdi));
+  const totalOs = (os: Parameters<typeof resumoOs>[0]) => resumoOs(os).total;
 
   const getI0Valor = (codSco: string) => {
     const contratos = clienteSelecionado?.contratos || [];
@@ -1274,8 +1276,8 @@ export default function OrdensServicoPage() {
           cmp = (a.dataInicio || "").localeCompare(b.dataInicio || "");
           break;
         case "valor": {
-          const totalA = calcTotalComBDI(a.materiais || [], a.materiaisEstoque || [], a.bdi || 0);
-          const totalB = calcTotalComBDI(b.materiais || [], b.materiaisEstoque || [], b.bdi || 0);
+          const totalA = totalOs(a);
+          const totalB = totalOs(b);
           cmp = totalA - totalB;
           break;
         }
@@ -1283,7 +1285,7 @@ export default function OrdensServicoPage() {
       return sortDir === "asc" ? cmp : -cmp;
     });
     return list;
-  }, [ordensFiltradas, sortField, sortDir, calcTotalComBDI]);
+  }, [ordensFiltradas, sortField, sortDir, contratosPorCliente]);
 
   const limparFiltros = () => {
     setBusca(""); setFiltroSituacao("Todas"); setFiltroCliente("Todos"); setClienteTodosEscolhido(false); localStorage.setItem("os_filtroCliente", "Todos");
@@ -1298,10 +1300,9 @@ export default function OrdensServicoPage() {
 
   const totalValorFiltrado = useMemo(() => {
     return ordensFiltradas.reduce((acc, os) => {
-      const bdi = os.bdi || 0;
-      return acc + calcTotalComBDI(os.materiais || [], os.materiaisEstoque || [], bdi);
+      return acc + totalOs(os);
     }, 0);
-  }, [ordensFiltradas]);
+  }, [ordensFiltradas, contratosPorCliente]);
 
   // Saldo VTM (Mensal / Anual) para o cliente selecionado
   const parseBRLNum = (s?: string) => {
@@ -1334,13 +1335,13 @@ export default function OrdensServicoPage() {
       const ref = os.createdAt ? new Date(os.createdAt) : null;
       if (!ref || ref.getFullYear() !== ano || ref.getMonth() !== mes) return acc;
       if (os.situacao !== "Validada") return acc;
-      return acc + calcTotalComBDI(os.materiais || [], os.materiaisEstoque || [], os.bdi || 0);
+      return acc + totalOs(os);
     }, 0);
     const gastoAno = osCliente.reduce((acc, os) => {
       const ref = os.createdAt ? new Date(os.createdAt) : null;
       if (!ref || ref.getFullYear() !== ano) return acc;
       if (os.situacao !== "Validada") return acc;
-      return acc + calcTotalComBDI(os.materiais || [], os.materiaisEstoque || [], os.bdi || 0);
+      return acc + totalOs(os);
     }, 0);
     return {
       vtmMensal, gastoMes, saldoMes: vtmMensal - gastoMes,
@@ -1660,7 +1661,7 @@ export default function OrdensServicoPage() {
               ) : ordensPage.map((os, idx) => {
                 const ass = assinaturasOs.filter(a => a.os_id === os.id);
                 const tooltip = ass.map(a => `${a.papel === "solicitante" ? "Solicitante" : a.papel === "fiscal" ? "Fiscal 1" : a.papel === "fiscal_2" ? "Fiscal 2" : "Fiscal 3"}: ${a.signatario_nome}`).join(" | ");
-                const totalBDI = calcTotalComBDI(os.materiais || [], os.materiaisEstoque || [], os.bdi || 0);
+                const totalBDI = totalOs(os);
                 const cellMap: Record<string, { node: ReactNode; className?: string }> = {
                   numero: {
                     node: (
@@ -2197,14 +2198,15 @@ export default function OrdensServicoPage() {
             )}
 
             {/* Resumo de Valores com BDI */}
-            {clienteId && (
+            {clienteId && (() => {
+              const r = resumoOs({ clienteId, materiais, materiaisEstoque, servicosEventuais, bdi: bdiPercentual });
+              const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+              return (
               <div className="bg-muted/30 border rounded-lg p-4">
                 <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                   <div>
                     <p className="text-xs text-muted-foreground">Valor dos Itens (SCO + Estoque)</p>
-                    <p className="font-bold text-base">
-                      {(materiais.reduce((s, m) => s + (m.valorTotal || 0), 0) + materiaisEstoque.reduce((s, m) => s + (m.valorTotal || 0), 0)).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                    </p>
+                    <p className="font-bold text-base">{brl(r.itens)}</p>
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">BDI (Contrato)</p>
@@ -2212,19 +2214,30 @@ export default function OrdensServicoPage() {
                   </div>
                   <div>
                     <p className="text-xs text-muted-foreground">Valor BDI</p>
-                    <p className="font-bold text-base">
-                      {((materiais.reduce((s, m) => s + (m.valorTotal || 0), 0) + materiaisEstoque.reduce((s, m) => s + (m.valorTotal || 0), 0)) * (bdiPercentual / 100)).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                    </p>
+                    <p className="font-bold text-base">{brl(r.valorBdi)}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground">Valor Total (Itens + BDI)</p>
-                    <p className="font-bold text-base text-primary">
-                      {calcTotalComBDI(materiais, materiaisEstoque, bdiPercentual).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
-                    </p>
+                    <p className="text-xs text-muted-foreground">{r.eventuais > 0 ? "Valor Total (Itens + Eventuais + BDI)" : "Valor Total (Itens + BDI)"}</p>
+                    <p className="font-bold text-base text-primary">{brl(r.total)}</p>
                   </div>
+                  {r.eventuais > 0 && <>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Serviços Eventuais</p>
+                      <p className="font-bold text-base">{brl(r.eventuais)}</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">BDI Serviços (Contrato)</p>
+                      <p className="font-bold text-base">{r.bdiEventuais.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%</p>
+                    </div>
+                    <div>
+                      <p className="text-xs text-muted-foreground">Valor BDI Eventuais</p>
+                      <p className="font-bold text-base">{brl(r.valorBdiEventuais)}</p>
+                    </div>
+                  </>}
                 </div>
               </div>
-            )}
+              );
+            })()}
 
             {/* === ABAS === */}
             <div className="border-t pt-4">
@@ -3033,30 +3046,41 @@ export default function OrdensServicoPage() {
 
               {/* Resumo de Valores */}
               {(() => {
-                const totalItens = (viewOS.materiais || []).reduce((s: number, m: any) => s + (Number(m.valorTotal) || 0), 0)
-                  + (viewOS.materiaisEstoque || []).reduce((s: number, m: any) => s + (Number(m.valorTotal) || 0), 0);
-                const bdi = (() => { const n = Number(String(viewOS.bdi || 0).replace(",", ".")); return isNaN(n) ? 0 : n; })();
-                const valorBDI = totalItens * (bdi / 100);
-                const valorTotal = totalItens + valorBDI;
-                return totalItens > 0 ? (
+                const r = resumoOs(viewOS);
+                const brl = (n: number) => n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+                return r.itens > 0 || r.eventuais > 0 ? (
                   <div className="bg-muted/30 border rounded-lg p-4">
                     <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-4 text-sm">
                       <div>
                         <p className="text-xs text-muted-foreground">Valor dos Itens</p>
-                        <p className="font-bold">{totalItens.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p>
+                        <p className="font-bold">{brl(r.itens)}</p>
                       </div>
                       <div>
                         <p className="text-xs text-muted-foreground">BDI</p>
-                        <p className="font-bold">{bdi}%</p>
+                        <p className="font-bold">{r.bdi}%</p>
                       </div>
                       <div>
                         <p className="text-xs text-muted-foreground">Valor BDI</p>
-                        <p className="font-bold">{valorBDI.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p>
+                        <p className="font-bold">{brl(r.valorBdi)}</p>
                       </div>
                       <div>
                         <p className="text-xs text-muted-foreground">Valor Total</p>
-                        <p className="font-bold text-primary">{valorTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p>
+                        <p className="font-bold text-primary">{brl(r.total)}</p>
                       </div>
+                      {r.eventuais > 0 && <>
+                        <div>
+                          <p className="text-xs text-muted-foreground">Serviços Eventuais</p>
+                          <p className="font-bold">{brl(r.eventuais)}</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">BDI Serviços</p>
+                          <p className="font-bold">{r.bdiEventuais.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%</p>
+                        </div>
+                        <div>
+                          <p className="text-xs text-muted-foreground">Valor BDI Eventuais</p>
+                          <p className="font-bold">{brl(r.valorBdiEventuais)}</p>
+                        </div>
+                      </>}
                     </div>
                   </div>
                 ) : null;

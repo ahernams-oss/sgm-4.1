@@ -37,7 +37,7 @@ export default function LocaisSection({ locais, onChange }: LocaisSectionProps) 
   const [newLocal, setNewLocal] = useState<Omit<LocalCliente, "id">>(emptyLocal);
   const [novoPavimento, setNovoPavimento] = useState<Record<string, string>>({});
   const [novoSetor, setNovoSetor] = useState<Record<string, string>>({});
-  const emptySetorExtras = { ocupantesFixos: "", ocupantesFlutuantes: "", largura: "", comprimento: "", altura: "", critico: false };
+  const emptySetorExtras = { ocupantesFixos: "", ocupantesFlutuantes: "", largura: "", comprimento: "", altura: "", critico: false, capacidade: "", observacao: "" };
   const [novoSetorExtras, setNovoSetorExtras] = useState<Record<string, typeof emptySetorExtras>>({});
   const [expandedPavId, setExpandedPavId] = useState<string | null>(null);
   const [editingPavId, setEditingPavId] = useState<string | null>(null);
@@ -150,12 +150,14 @@ export default function LocaisSection({ locais, onChange }: LocaisSectionProps) 
       comprimento: setor.comprimento || "",
       altura: setor.altura || "",
       critico: setor.critico || false,
+      capacidade: setor.capacidade || "",
+      observacao: setor.observacao || "",
     });
   };
 
   const confirmEditSetor = (localId: string, pavId: string, setorId: string) => {
     if (!editingSetorDesc.trim()) { toast.error("Informe o nome do setor."); return; }
-    updatePavimentos(localId, (pavs) => pavs.map((p) => p.id === pavId ? { ...p, setores: (p.setores || []).map((s) => s.id === setorId ? { ...s, descricao: editingSetorDesc.trim(), ...editingSetorExtras } : s) } : p));
+    updatePavimentos(localId, (pavs) => pavs.map((p) => p.id === pavId ? { ...p, setores: (p.setores || []).map((s) => s.id === setorId ? { ...s, descricao: editingSetorDesc.trim(), ...editingSetorExtras, capacidade: editingSetorExtras.capacidade.trim(), observacao: editingSetorExtras.observacao.trim() } : s) } : p));
     setEditingSetorId(null);
     toast.success("Setor atualizado!");
   };
@@ -526,13 +528,39 @@ export default function LocaisSection({ locais, onChange }: LocaisSectionProps) 
                                     </div>
                                   ))}
                                 </div>
+                                <div className="grid grid-cols-1 md:grid-cols-5 gap-2 mb-2">
+                                  <div className="space-y-0.5">
+                                    <Label className="text-[10px] text-muted-foreground">Capacidade</Label>
+                                    <Input
+                                      placeholder="Capacidade" maxLength={60}
+                                      value={(novoSetorExtras[pav.id] || emptySetorExtras).capacidade}
+                                      onChange={(e) => setNovoSetorExtras((prev) => ({
+                                        ...prev,
+                                        [pav.id]: { ...(prev[pav.id] || emptySetorExtras), capacidade: e.target.value },
+                                      }))}
+                                      className="h-8 text-sm"
+                                    />
+                                  </div>
+                                  <div className="space-y-0.5 md:col-span-4">
+                                    <Label className="text-[10px] text-muted-foreground">Observação</Label>
+                                    <Input
+                                      placeholder="Observação" maxLength={500}
+                                      value={(novoSetorExtras[pav.id] || emptySetorExtras).observacao}
+                                      onChange={(e) => setNovoSetorExtras((prev) => ({
+                                        ...prev,
+                                        [pav.id]: { ...(prev[pav.id] || emptySetorExtras), observacao: e.target.value },
+                                      }))}
+                                      className="h-8 text-sm"
+                                    />
+                                  </div>
+                                </div>
                                 {(!pav.setores || pav.setores.length === 0) ? (
                                   <p className="text-xs text-muted-foreground text-center py-2">Nenhum setor cadastrado.</p>
                                 ) : (
                                   <div className="divide-y divide-border rounded border border-border">
                                     {pav.setores.map((setor) => (
                                       <div key={setor.id} className="flex flex-wrap items-center justify-between gap-2 px-2 py-1.5">
-                                        <div className="flex items-center gap-2">
+                                        <div className="flex flex-wrap items-center gap-2 min-w-0">
                                           {editingSetorId === setor.id ? (
                                             <div className="flex-1 space-y-1.5">
                                               <div className="flex items-center gap-1">
@@ -575,6 +603,20 @@ export default function LocaisSection({ locais, onChange }: LocaisSectionProps) 
                                                   />
                                                 ))}
                                               </div>
+                                              <div className="grid grid-cols-1 md:grid-cols-5 gap-1 items-center">
+                                                <Input
+                                                  placeholder="Capacidade" title="Capacidade" maxLength={60}
+                                                  value={editingSetorExtras.capacidade}
+                                                  onChange={(e) => setEditingSetorExtras((prev) => ({ ...prev, capacidade: e.target.value }))}
+                                                  className="h-6 text-xs"
+                                                />
+                                                <Input
+                                                  placeholder="Observação" title="Observação" maxLength={500}
+                                                  value={editingSetorExtras.observacao}
+                                                  onChange={(e) => setEditingSetorExtras((prev) => ({ ...prev, observacao: e.target.value }))}
+                                                  className="h-6 text-xs md:col-span-4"
+                                                />
+                                              </div>
                                             </div>
                                           ) : (
                                             <span className={`text-xs ${setor.ativo ? "text-foreground" : "text-muted-foreground line-through"}`}>
@@ -589,6 +631,12 @@ export default function LocaisSection({ locais, onChange }: LocaisSectionProps) 
                                           <Badge variant={setor.ativo ? "default" : "secondary"} className="text-[9px] px-1.5 py-0">
                                             {setor.ativo ? "Ativo" : "Inativo"}
                                           </Badge>
+                                          {editingSetorId !== setor.id && setor.capacidade?.trim() && (
+                                            <span className="text-[10px] text-muted-foreground whitespace-nowrap">Capacidade: {setor.capacidade.trim()}</span>
+                                          )}
+                                          {editingSetorId !== setor.id && setor.observacao?.trim() && (
+                                            <span className="text-[10px] text-muted-foreground" title={setor.observacao.trim()}>Obs.: {setor.observacao.trim()}</span>
+                                          )}
                                         </div>
                                         <div className="flex gap-1">
                                           <Button type="button" variant="ghost" size="sm" onClick={() => startEditSetor(setor)} className="h-6" title="Editar setor">

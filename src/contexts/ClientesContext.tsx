@@ -15,6 +15,7 @@ export interface Setor {
   ocupantesFixos?: string; ocupantesFlutuantes?: string;
   largura?: string; comprimento?: string; altura?: string;
   critico?: boolean;
+  capacidade?: string; observacao?: string;
 }
 export interface Pavimento { id: string; descricao: string; ativo: boolean; setores: Setor[]; }
 export interface LocalCliente {

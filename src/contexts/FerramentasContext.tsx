@@ -19,6 +19,8 @@ export interface FerramentaVinculo {
   ferramentasIds: string[]; ferramentasDescricoes: string[];
   funcionarioId: string; funcionarioNome: string;
   dataVinculo: string; dataDevolucao: string; observacoes: string; status: string;
+  /** Assinatura do termo pelo funcionário no Portal do Colaborador (somente leitura aqui). */
+  assinadoEm?: string; assinaturaHash?: string; assinaturaIp?: string;
 }
 
 export interface FerramentaEmprestimo {
@@ -74,6 +76,7 @@ const rowToVinculo = (r: any): FerramentaVinculo => ({
   funcionarioId: r.funcionario_id ?? "", funcionarioNome: r.funcionario_nome ?? "",
   dataVinculo: r.data_vinculo ?? "", dataDevolucao: r.data_devolucao ?? "",
   observacoes: r.observacoes ?? "", status: r.status ?? "Ativo",
+  assinadoEm: r.assinado_em ?? "", assinaturaHash: r.assinatura_hash ?? "", assinaturaIp: r.assinatura_ip ?? "",
 });
 
 const rowToEmprestimo = (r: any): FerramentaEmprestimo => ({

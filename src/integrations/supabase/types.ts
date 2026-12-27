@@ -3241,6 +3241,10 @@ export type Database = {
       }
       ferramentas_vinculos: {
         Row: {
+          assinado_em: string | null
+          assinatura_dispositivo: string | null
+          assinatura_hash: string | null
+          assinatura_ip: string | null
           created_at: string | null
           data_devolucao: string | null
           data_vinculo: string | null
@@ -3256,6 +3260,10 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          assinado_em?: string | null
+          assinatura_dispositivo?: string | null
+          assinatura_hash?: string | null
+          assinatura_ip?: string | null
           created_at?: string | null
           data_devolucao?: string | null
           data_vinculo?: string | null
@@ -3270,6 +3278,10 @@ export type Database = {
           status?: string | null
         }
         Update: {
+          assinado_em?: string | null
+          assinatura_dispositivo?: string | null
+          assinatura_hash?: string | null
+          assinatura_ip?: string | null
           created_at?: string | null
           data_devolucao?: string | null
           data_vinculo?: string | null

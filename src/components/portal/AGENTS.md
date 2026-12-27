@@ -1,2 +1,3 @@
 - Employee campaign UI uses PortalLayout with requireTipo="funcionario" and the existing App providers; keep campaign administration separate from the employee portal.
 - Portal campaign cards are explicitly published through the scoped transactional RPC; listing uses the verified portal credential's employee ID and an inner publication join, never browser employee IDs. PDF delivery reuses the existing renderer and prepared-file mobile policy.
+- Tool-responsibility terms are signed only through portal-api (password re-check, verified credential's employee ID); a DB trigger keeps the signature columns of ferramentas_vinculos writable by the service role alone, so SGM screens can never forge or clear a signature.

@@ -20,6 +20,7 @@ import { Textarea } from "@/components/ui/textarea";
 import FormSection from "@/components/FormSection";
 import { Plus, Pencil, Trash2, Link, Unlink, ArrowRightLeft, Check, X, RotateCcw, FileText, Search, History } from "lucide-react";
 import { downloadPdfTermoResponsabilidade } from "@/lib/gerarPdfTermoResponsabilidade";
+import { formatarAssinaturaTermo } from "@/lib/termoFerramentas";
 import { usePermissao } from "@/hooks/usePermissao";
 import { toast } from "sonner";
 import { exibirData } from "@/lib/exibirData";
@@ -121,6 +122,9 @@ export default function FerramentasPage() {
       funcionario: { nome: func.nome, cpf: func.cpf, cargo: cargo?.nome || "", setor: cliente?.nome || "" },
       ferramentas: fers.map(fer => ({ codigo: fer.codigo, descricao: fer.descricao, marca: fer.marca, modelo: fer.modelo, numeroSerie: fer.numeroSerie, patrimonio: fer.patrimonio, estadoConservacao: fer.estadoConservacao, valorAquisicao: fer.valorAquisicao })),
       dataVinculo: v.dataVinculo,
+      assinatura: v.assinadoEm && v.assinaturaHash
+        ? { assinadoEm: v.assinadoEm, hash: v.assinaturaHash, ...(v.assinaturaIp ? { ip: v.assinaturaIp } : {}) }
+        : null,
     });
   };
 
@@ -203,6 +207,7 @@ export default function FerramentasPage() {
                   <TableHead>Centro de Custo</TableHead>
                   <TableHead>Estado</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Assinatura do Termo</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
@@ -257,7 +262,7 @@ export default function FerramentasPage() {
               </TableHeader>
               <TableBody>
                 {vinculos.length === 0 && (
-                  <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-8">Nenhum vínculo registrado.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-8">Nenhum vínculo registrado.</TableCell></TableRow>
                 )}
                 {paginate(vinculos, pageVinc, pageSize).paginated.map(v => (
                   <TableRow key={v.id}>
@@ -273,6 +278,16 @@ export default function FerramentasPage() {
                     <TableCell className="text-sm">{exibirData(v.dataVinculo)}</TableCell>
                     <TableCell className="text-sm">{exibirData(v.dataDevolucao)}</TableCell>
                     <TableCell><Badge variant="outline" className={v.status === "Ativo" ? "bg-emerald-100 text-emerald-800" : "bg-muted"}>{v.status}</Badge></TableCell>
+                    <TableCell className="text-sm">
+                      {v.assinadoEm ? (
+                        <div>
+                          <Badge variant="outline" className="bg-emerald-100 text-emerald-800">Assinado</Badge>
+                          <div className="text-xs text-muted-foreground mt-0.5">{formatarAssinaturaTermo(v.assinadoEm)}</div>
+                        </div>
+                      ) : v.status === "Ativo" ? (
+                        <Badge variant="outline" className="bg-amber-100 text-amber-800">Aguardando</Badge>
+                      ) : "-"}
+                    </TableCell>
                     <TableCell className="text-right">
                       <div className="flex gap-1 justify-end">
                         <Button size="sm" variant="outline" title="Gerar Termo" onClick={() => handleGerarTermo(v)}><FileText className="mr-1 h-4 w-4" />Termo</Button>

@@ -11,6 +11,7 @@ import { MSG_SENHA_VAZADA, senhaVazada } from "../_shared/senha-vazada.ts";
 import { arquivoEmBase64 } from "../_shared/arquivo-base64.ts";
 import { mensagemDocumentosPortal } from "@/lib/documentosPortal";
 import { BUCKET_RECADASTRAMENTO, TAMANHO_MAXIMO_RECADASTRAMENTO, erroConclusaoRecadastramento, hojeBrasil, motivoBloqueioEnvio } from "@/lib/recadastramentoFuncionarios";
+import { conteudoAssinaturaTermo, erroAssinaturaTermo, idsFerramentasDoVinculo } from "@/lib/termoFerramentas";
 import { BUCKET_CERTIFICADOS, MSG_EXCLUSAO_SO_GESTAO, TAMANHO_MAXIMO_CERTIFICADO, erroEnvioCertificado } from "@/lib/certificadosFuncionario";
 
 const corsHeaders = {
@@ -952,6 +953,91 @@ Deno.serve(async (req) => {
         });
       }
       return json({ ok: true });
+    }
+
+    // ---- Termos de responsabilidade de ferramentas ----
+    if (action === "func-termos-ferramentas") {
+      if (cred.tipo_acesso !== "funcionario") return json({ error: "Acesso negado." }, 403);
+      const { data: vincs, error: vErr } = await sb.from("ferramentas_vinculos")
+        .select("id, ferramenta_id, ferramenta_descricao, ferramentas_ids, ferramentas_descricoes, data_vinculo, data_devolucao, status, assinado_em, assinatura_hash, assinatura_ip, created_at")
+        .eq("funcionario_id", String(cred.funcionario_id))
+        .order("created_at", { ascending: false });
+      if (vErr) return json({ error: "Não foi possível carregar os termos." }, 500);
+      const lista = (vincs ?? []) as any[];
+      const ids = Array.from(new Set(lista.flatMap((v) => idsFerramentasDoVinculo(v))));
+      const [{ data: fers }, { data: f }, { data: emp }] = await Promise.all([
+        ids.length
+          ? sb.from("ferramentas").select("id, codigo, descricao, marca, modelo, numero_serie, patrimonio, estado_conservacao, valor_aquisicao").in("id", ids)
+          : Promise.resolve({ data: [] as any[] }),
+        sb.from("funcionarios").select("nome, cpf, cargo_id, cliente_id").eq("id", cred.funcionario_id).maybeSingle(),
+        sb.from("empresa").select("razao_social, cnpj, logradouro, numero, bairro, cidade, uf").limit(1).maybeSingle(),
+      ]);
+      const [{ data: cargo }, { data: cliente }] = await Promise.all([
+        f?.cargo_id ? sb.from("cargos").select("nome").eq("id", f.cargo_id).maybeSingle() : Promise.resolve({ data: null as any }),
+        f?.cliente_id ? sb.from("clientes").select("nome").eq("id", f.cliente_id).maybeSingle() : Promise.resolve({ data: null as any }),
+      ]);
+      const porId = new Map(((fers ?? []) as any[]).map((x) => [String(x.id), x]));
+      return json({
+        empresa: {
+          razaoSocial: emp?.razao_social ?? "", cnpj: emp?.cnpj ?? "", logradouro: emp?.logradouro ?? "", numero: emp?.numero ?? "",
+          bairro: emp?.bairro ?? "", cidade: emp?.cidade ?? "", uf: emp?.uf ?? "",
+        },
+        funcionario: { nome: f?.nome ?? cred.nome ?? "", cpf: f?.cpf ?? cred.cpf, cargo: cargo?.nome ?? "", setor: cliente?.nome ?? "" },
+        termos: lista.map((v) => {
+          const descricoes: string[] = Array.isArray(v.ferramentas_descricoes) && v.ferramentas_descricoes.length
+            ? v.ferramentas_descricoes.map(String)
+            : (v.ferramenta_descricao ? [String(v.ferramenta_descricao)] : []);
+          return {
+            id: v.id,
+            data_vinculo: v.data_vinculo ?? "",
+            data_devolucao: v.data_devolucao ?? "",
+            status: v.status ?? "Ativo",
+            assinado_em: v.assinado_em,
+            assinatura_hash: v.assinatura_hash,
+            assinatura_ip: v.assinatura_ip,
+            descricoes,
+            ferramentas: idsFerramentasDoVinculo(v).map((id) => porId.get(id)).filter(Boolean).map((x: any) => ({
+              codigo: x.codigo ?? "", descricao: x.descricao ?? "", marca: x.marca ?? "", modelo: x.modelo ?? "",
+              numeroSerie: x.numero_serie ?? "", patrimonio: x.patrimonio ?? "",
+              estadoConservacao: x.estado_conservacao ?? "", valorAquisicao: Number(x.valor_aquisicao) || 0,
+            })),
+          };
+        }),
+      });
+    }
+    if (action === "assinar-termo-ferramenta") {
+      if (cred.tipo_acesso !== "funcionario") return json({ error: "Acesso negado." }, 403);
+      const id = String(body.id || "");
+      const senha = String(body.senha || "");
+      if (!id) return json({ error: "Termo não informado." }, 400);
+      if (body.aceite !== true) return json({ error: "É necessário aceitar a declaração para assinar." }, 400);
+      if (!bcrypt.compareSync(senha, cred.senha_hash)) {
+        await log(cred.cpf, cred.id, "assinar-termo-ferramenta", false, { id }, req);
+        return json({ error: "Senha incorreta." }, 401);
+      }
+      const { data: v } = await sb.from("ferramentas_vinculos")
+        .select("id, ferramenta_id, ferramentas_ids, data_vinculo, status, assinado_em")
+        .eq("id", id).eq("funcionario_id", String(cred.funcionario_id)).maybeSingle();
+      const erro = erroAssinaturaTermo(v as any);
+      if (erro) return json({ error: erro }, v ? 400 : 404);
+      const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "";
+      const dispositivo = req.headers.get("user-agent") || "";
+      const assinadoEm = new Date().toISOString();
+      const hash = (await sha256Hex(conteudoAssinaturaTermo({
+        vinculoId: id, funcionarioId: String(cred.funcionario_id), cpf: cred.cpf,
+        ferramentasIds: idsFerramentasDoVinculo(v as any), dataVinculo: (v as any).data_vinculo ?? "",
+        assinadoEm, ip, dispositivo,
+      }))).toUpperCase();
+      const { data: gravado, error: upErr } = await sb.from("ferramentas_vinculos").update({
+        assinado_em: assinadoEm,
+        assinatura_ip: ip,
+        assinatura_dispositivo: dispositivo.slice(0, 300),
+        assinatura_hash: hash,
+      }).eq("id", id).eq("funcionario_id", String(cred.funcionario_id)).is("assinado_em", null).select("id");
+      if (upErr) return json({ error: "Não foi possível registrar a assinatura." }, 500);
+      if (!gravado?.length) return json({ error: "Termo já assinado." }, 400);
+      await log(cred.cpf, cred.id, "assinar-termo-ferramenta", true, { id, hash }, req);
+      return json({ ok: true, assinado_em: assinadoEm, hash, ip });
     }
 
     // ---- HOME resumo do funcionário ----

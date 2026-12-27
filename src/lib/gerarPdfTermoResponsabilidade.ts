@@ -3,6 +3,7 @@
 import type { jsPDF } from "jspdf";
 const getJsPDF = async () => (await import("jspdf")).jsPDF;
 const getAutoTable = async () => (await import("jspdf-autotable")).default;
+import { formatarAssinaturaTermo } from "@/lib/termoFerramentas";
 interface FerramentaInfo {
   codigo: string;
   descricao: string;
@@ -19,6 +20,8 @@ interface TermoData {
   funcionario: { nome: string; cpf: string; cargo: string; setor: string; };
   ferramentas: FerramentaInfo[];
   dataVinculo: string;
+  /** Assinatura eletrônica feita pelo funcionário no Portal do Colaborador. */
+  assinatura?: { assinadoEm: string; hash: string; ip?: string } | null;
 }
 
 export async function downloadPdfTermoResponsabilidade(data: TermoData) {
@@ -137,6 +140,14 @@ export async function downloadPdfTermoResponsabilidade(data: TermoData) {
   const col1 = pageWidth / 4;
   const col2 = (pageWidth / 4) * 3;
 
+  if (data.assinatura) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8);
+    doc.text("Assinado eletronicamente", col1, y - 6, { align: "center" });
+    doc.setFont("helvetica", "normal");
+    doc.text(formatarAssinaturaTermo(data.assinatura.assinadoEm), col1, y - 2, { align: "center" });
+    doc.setFontSize(9);
+  }
   doc.line(col1 - 35, y, col1 + 35, y);
   doc.text("Funcionário", col1, y + 5, { align: "center" });
   doc.setFontSize(7);
@@ -145,6 +156,21 @@ export async function downloadPdfTermoResponsabilidade(data: TermoData) {
   doc.setFontSize(9);
   doc.line(col2 - 35, y, col2 + 35, y);
   doc.text("Responsável pela Entrega", col2, y + 5, { align: "center" });
+
+  if (data.assinatura) {
+    const pageHeight = doc.internal.pageSize.getHeight();
+    let ya = y + 20;
+    if (ya + 22 > pageHeight - 10) { doc.addPage(); ya = 20; }
+    doc.setDrawColor(120);
+    doc.rect(14, ya, pageWidth - 28, 20);
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8);
+    doc.text("ASSINATURA ELETRÔNICA — PORTAL DO COLABORADOR", 17, ya + 5);
+    doc.setFont("helvetica", "normal");
+    doc.setFontSize(7.5);
+    doc.text(`Assinado por ${data.funcionario.nome} (CPF ${data.funcionario.cpf || "-"}) em ${formatarAssinaturaTermo(data.assinatura.assinadoEm)}, com confirmação de senha${data.assinatura.ip ? ` — IP ${data.assinatura.ip}` : ""}.`, 17, ya + 10, { maxWidth: pageWidth - 34 });
+    doc.text(`Código de verificação SHA-256: ${data.assinatura.hash}`, 17, ya + 17, { maxWidth: pageWidth - 34 });
+  }
 
   const firstCode = data.ferramentas[0]?.codigo || "MULTI";
   doc.save(`Termo_Responsabilidade_${data.funcionario.nome.replace(/\s+/g, "_")}_${firstCode}.pdf`);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resumirI0, tabelasFiltroI0 } from "./dashboardI0";
+import { itensDaTabelaI0, resumirI0, tabelasCatalogoI0, tabelasFiltroI0 } from "./dashboardI0";
 
 describe("dashboard I0", () => {
   it("separa os 209 itens LST de abril/2025 do SCO sem alterar o catálogo", () => {
@@ -69,5 +69,18 @@ describe("dashboard I0", () => {
     const resumo = resumirI0([{ codSco: "MO-01", mes: 11, ano: 2026 }], [{ codSco: "MO-01", tipo: "Mao-de-obra" }]);
     expect(resumo).toEqual([{ tabela: "Mão de obra", mes: 11, ano: 2026, quantidade: 1 }]);
     expect(tabelasFiltroI0(resumo)).toEqual(["Mão de obra"]);
+  });
+
+  it("lista no cadastro só os códigos da tabela escolhida, um por código", () => {
+    const catalogo = [
+      { codSco: "SCO001", tipo: "SCO" }, { codSco: "LST7", tipo: "SCO" }, { codSco: "00000412", tipo: "SINAPI" },
+      { codSco: "00000412", tipo: "SINAPI" }, { codSco: "MO-01", tipo: "Mao-de-obra" }, { codSco: "X1", tipo: "Nova" },
+    ];
+    expect(tabelasCatalogoI0(catalogo)).toEqual(["SCO", "SINAPI", "EMOP", "LST", "Mão de obra", "NOVA"]);
+    expect(itensDaTabelaI0(catalogo, "SCO").map(i => i.codSco)).toEqual(["SCO001"]);
+    expect(itensDaTabelaI0(catalogo, "LST").map(i => i.codSco)).toEqual(["LST7"]);
+    expect(itensDaTabelaI0(catalogo, "SINAPI").map(i => i.codSco)).toEqual(["00000412"]);
+    expect(itensDaTabelaI0(catalogo, "Mão de obra").map(i => i.codSco)).toEqual(["MO-01"]);
+    expect(itensDaTabelaI0(catalogo, "EMOP")).toEqual([]);
   });
 });

@@ -22,6 +22,7 @@ import { usePermissao } from "@/hooks/usePermissao";
 import { useIsFetching } from "@tanstack/react-query";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import I0Dashboard from "@/components/I0Dashboard";
+import { itensDaTabelaI0, tabelaDoItemCatalogo, tabelasCatalogoI0 } from "@/lib/dashboardI0";
 import { LayoutDashboard, List } from "lucide-react";
 
 import type * as XLSXTypes from "xlsx";
@@ -50,6 +51,7 @@ export default function I0Page() {
   const [open, setOpen] = useState(false);
   const [editId, setEditId] = useState<string | null>(null);
   const [form, setForm] = useState(emptyI0Form);
+  const [tabelaForm, setTabelaForm] = useState("");
   const [search, setSearch] = useState("");
   const [filterMes, setFilterMes] = useState<string>("todos");
   const [filterAno, setFilterAno] = useState<string>("todos");
@@ -68,16 +70,11 @@ export default function I0Page() {
   }, [scos]);
   const getScoDesc = (cod: string) => descPorCod.get(cod) ?? "";
 
+  const tabelasForm = useMemo(() => tabelasCatalogoI0(scos), [scos]);
   const opcoesSco = useMemo<OpcaoBuscaSelect[]>(() => {
-    const vistos = new Set<string>();
-    const lista: OpcaoBuscaSelect[] = [];
-    for (const s of scos) {
-      if (!s.codSco || vistos.has(s.codSco)) continue;
-      vistos.add(s.codSco);
-      lista.push({ id: s.codSco, descricao: `${s.codSco} — ${s.descricaoSco ?? ""}` });
-    }
-    return lista;
-  }, [scos]);
+    if (!tabelaForm) return [];
+    return itensDaTabelaI0(scos, tabelaForm).map(s => ({ id: s.codSco, descricao: `${s.codSco} — ${s.descricaoSco ?? ""}` }));
+  }, [scos, tabelaForm]);
 
   const filtered = useMemo(() => {
     const q = search.toLowerCase();
@@ -91,10 +88,12 @@ export default function I0Page() {
     });
   }, [items, search, filterMes, filterAno, descPorCod]);
 
-  const openNew = () => { setForm(emptyI0Form); setEditId(null); setOpen(true); };
+  const openNew = () => { setForm(emptyI0Form); setTabelaForm(""); setEditId(null); setOpen(true); };
 
   const openEdit = (item: typeof items[0]) => {
     setForm({ mes: item.mes, ano: item.ano, codSco: item.codSco, valor: item.valor });
+    const cadastro = scos.find(s => s.codSco === item.codSco);
+    setTabelaForm(cadastro ? tabelaDoItemCatalogo(cadastro.codSco, cadastro.tipo) : "");
     setEditId(item.id);
     setOpen(true);
   };
@@ -102,7 +101,7 @@ export default function I0Page() {
   const handleSubmit = () => {
     if (editId ? !podeEditar : !podeCriar) { toast({ title: "Você não possui permissão para esta ação.", variant: "destructive" }); return; }
     if (!form.codSco) {
-      toast({ title: "Selecione um código SCO", variant: "destructive" });
+      toast({ title: "Selecione a tabela e o código", variant: "destructive" });
       return;
     }
     if (editId) {
@@ -313,13 +312,23 @@ export default function I0Page() {
               </div>
             </div>
             <div>
-              <Label>Código SCO *</Label>
+              <Label>Tabela *</Label>
+              <Select value={tabelaForm} onValueChange={(v) => { setTabelaForm(v); setForm({ ...form, codSco: "" }); }}>
+                <SelectTrigger aria-label="Tabela"><SelectValue placeholder="Selecione a tabela" /></SelectTrigger>
+                <SelectContent>
+                  {tabelasForm.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            </div>
+            <div>
+              <Label>Código *</Label>
               <BuscaSelect
-                label="Código SCO"
+                label="Código"
                 value={form.codSco}
                 onValueChange={(v) => setForm({ ...form, codSco: v })}
                 options={opcoesSco}
-                placeholder="Selecione um item SCO"
+                disabled={!tabelaForm}
+                placeholder={!tabelaForm ? "Selecione a tabela primeiro" : opcoesSco.length ? `Selecione um item ${tabelaForm}` : `Nenhum item cadastrado em ${tabelaForm}`}
                 placeholderBusca="Digite código ou descrição..."
                 limite={100}
               />

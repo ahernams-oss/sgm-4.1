@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { Database, Layers, CalendarDays, Calendar, Search } from "lucide-react";
-import { resumirI0 } from "@/lib/dashboardI0";
+import { resumirI0, tabelasFiltroI0 } from "@/lib/dashboardI0";
 import type { I0 } from "@/contexts/I0Context";
 import type { Sco } from "@/contexts/ScoContext";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -19,7 +19,7 @@ export default function I0Dashboard({ items, scos, loading, onConsultar }: {
   const [mes, setMes] = useState("todos");
   const [ano, setAno] = useState("todos");
   const resumo = useMemo(() => resumirI0(items, scos), [items, scos]);
-  const tabelas = [...new Set(resumo.map(r => r.tabela))].sort();
+  const tabelas = tabelasFiltroI0(resumo);
   const anos = [...new Set(resumo.map(r => r.ano))].sort((a, b) => b - a);
   const linhas = resumo.filter(r => (tabela === "todas" || r.tabela === tabela) && (mes === "todos" || r.mes === Number(mes)) && (ano === "todos" || r.ano === Number(ano)));
   const total = linhas.reduce((sum, r) => sum + r.quantidade, 0);

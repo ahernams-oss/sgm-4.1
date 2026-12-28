@@ -8,6 +8,14 @@ export interface ResumoI0 {
   quantidade: number;
 }
 
+/** Nome de apresentação da tabela de mão de obra; o catálogo guarda o tipo "Mao-de-obra". */
+export const TABELA_MAO_OBRA_I0 = "Mão de obra";
+
+/** Tabelas do filtro: as que têm registros de I0 mais Mão de obra, sempre disponível. */
+export function tabelasFiltroI0(resumo: readonly ResumoI0[]): string[] {
+  return [...new Set([...resumo.map(r => r.tabela), TABELA_MAO_OBRA_I0])].sort((a, b) => a.localeCompare(b, "pt-BR"));
+}
+
 /** Conta registros de I0, não itens do catálogo; códigos ambíguos não recebem uma tabela arbitrária. */
 export function resumirI0(items: readonly RegistroI0[], catalogo: readonly CadastroTabela[]): ResumoI0[] {
   const tabelasPorCodigo = new Map<string, Set<string>>();
@@ -16,7 +24,7 @@ export function resumirI0(items: readonly RegistroI0[], catalogo: readonly Cadas
     const tabelas = tabelasPorCodigo.get(codigo) ?? new Set<string>();
     const tipo = item.tipo.trim().toUpperCase();
     // Os itens LST importados no catálogo SCO têm sua própria opção de apresentação.
-    const tabela = tipo === "SCO" && /^LST\d+$/.test(codigo) ? "LST" : tipo;
+    const tabela = tipo === "SCO" && /^LST\d+$/.test(codigo) ? "LST" : tipo === "MAO-DE-OBRA" ? TABELA_MAO_OBRA_I0 : tipo;
     if (tabela) tabelas.add(tabela);
     tabelasPorCodigo.set(codigo, tabelas);
   }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { resumirI0 } from "./dashboardI0";
+import { resumirI0, tabelasFiltroI0 } from "./dashboardI0";
 
 describe("dashboard I0", () => {
   it("separa os 209 itens LST de abril/2025 do SCO sem alterar o catálogo", () => {
@@ -62,5 +62,12 @@ describe("dashboard I0", () => {
       { codSco: "A", tipo: "SCO" }, { codSco: "A", tipo: "SCO" },
     ])).toEqual([{ tabela: "SCO", mes: 1, ano: 2025, quantidade: 1 }]);
     expect(resumirI0([], [])).toEqual([]);
+  });
+
+  it("oferece Mão de obra no filtro mesmo sem registros e identifica os itens do catálogo de mão de obra", () => {
+    expect(tabelasFiltroI0([{ tabela: "SCO", mes: 11, ano: 2026, quantidade: 1 }])).toEqual(["Mão de obra", "SCO"]);
+    const resumo = resumirI0([{ codSco: "MO-01", mes: 11, ano: 2026 }], [{ codSco: "MO-01", tipo: "Mao-de-obra" }]);
+    expect(resumo).toEqual([{ tabela: "Mão de obra", mes: 11, ano: 2026, quantidade: 1 }]);
+    expect(tabelasFiltroI0(resumo)).toEqual(["Mão de obra"]);
   });
 });

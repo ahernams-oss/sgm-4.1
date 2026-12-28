@@ -4,6 +4,7 @@ import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import DashboardExportButtons from "@/components/dashboard/DashboardExportButtons";
 import BookRelatoriosGestaoPessoasDialog from "@/components/BookRelatoriosGestaoPessoasDialog";
 import { useCargos } from "@/contexts/CargosContext";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { useDashboardRefresh } from "@/hooks/useDashboardRefresh";
 import { useState, useMemo, useEffect } from "react";
 import { format, differenceInCalendarDays } from "date-fns";
@@ -274,6 +275,11 @@ const Dashboard = () => {
     filteredReqs.forEach((r) => { counts[r.unidade || "Sem unidade"] = (counts[r.unidade || "Sem unidade"] || 0) + 1; });
     return Object.entries(counts).map(([name, value]) => ({ name, value })).sort((a, b) => b.value - a.value);
   }, [filteredReqs]);
+
+  // Nomes de cliente/unidade são longos: no computador cabem em uma linha; no celular quebram em mais linhas.
+  const telaPequena = useIsMobile();
+  const larguraRotuloCliente = telaPequena ? 150 : 420;
+  const alturaLinhaCliente = telaPequena ? 64 : 38;
 
   const timelineData = useMemo(() => {
     const counts: Record<string, number> = {};
@@ -560,31 +566,7 @@ const Dashboard = () => {
                 </CardContent>
               </Card>
 
-              <Card data-chart-card>
-                <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
-                  <CardTitle className="text-sm font-semibold">Requisições por Cliente/Unidade</CardTitle>
-                  <ChartPngExportButton filename="requisicoes-por-cliente-unidade" />
-                </CardHeader>
-                <CardContent>
-                  {clienteData.length === 0 ? (
-                    <p className="text-sm text-muted-foreground text-center py-10">Nenhuma requisição no período.</p>
-                  ) : (
-                    <ResponsiveContainer width="100%" height={280}>
-                      <BarChart data={clienteData} layout="vertical" margin={{ left: 10, right: 20 }}>
-                        <CartesianGrid strokeDasharray="3 3" horizontal={false} />
-                        <XAxis type="number" allowDecimals={false} />
-                        <YAxis type="category" dataKey="name" width={120} tick={{ fontSize: 11 }} />
-                        <Tooltip />
-                        <Bar dataKey="value" name="Solicitações" radius={[0, 4, 4, 0]}>
-                          {clienteData.map((_, i) => (<Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />))}
-                        </Bar>
-                      </BarChart>
-                    </ResponsiveContainer>
-                  )}
-                </CardContent>
-              </Card>
-
-              <Card data-chart-card>
+              <Card className="lg:col-span-2" data-chart-card>
                 <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
                   <CardTitle className="text-sm font-semibold">Evolução Temporal das Requisições</CardTitle>
                   <ChartPngExportButton filename="evolucao-temporal-requisicoes" />
@@ -607,6 +589,30 @@ const Dashboard = () => {
                         <Tooltip />
                         <Area type="monotone" dataKey="total" name="Requisições" stroke="hsl(217, 91%, 50%)" fill="url(#colorTotal)" strokeWidth={2} dot={{ r: 4 }} activeDot={{ r: 6 }} />
                       </AreaChart>
+                    </ResponsiveContainer>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card className="lg:col-span-2" data-chart-card>
+                <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
+                  <CardTitle className="text-sm font-semibold">Requisições por Cliente/Unidade</CardTitle>
+                  <ChartPngExportButton filename="requisicoes-por-cliente-unidade" />
+                </CardHeader>
+                <CardContent>
+                  {clienteData.length === 0 ? (
+                    <p className="text-sm text-muted-foreground text-center py-10">Nenhuma requisição no período.</p>
+                  ) : (
+                    <ResponsiveContainer width="100%" height={Math.max(280, clienteData.length * alturaLinhaCliente + 40)}>
+                      <BarChart data={clienteData} layout="vertical" margin={{ left: 10, right: 30 }}>
+                        <CartesianGrid strokeDasharray="3 3" horizontal={false} />
+                        <XAxis type="number" allowDecimals={false} />
+                        <YAxis type="category" dataKey="name" width={larguraRotuloCliente} interval={0} tick={{ fontSize: 11 }} />
+                        <Tooltip />
+                        <Bar dataKey="value" name="Solicitações" radius={[0, 4, 4, 0]}>
+                          {clienteData.map((_, i) => (<Cell key={i} fill={CHART_COLORS[i % CHART_COLORS.length]} />))}
+                        </Bar>
+                      </BarChart>
                     </ResponsiveContainer>
                   )}
                 </CardContent>

@@ -21,6 +21,12 @@ export const DASHBOARD_KPI_VARIANTS = [
   { ring: "from-cyan-500 to-sky-600", chip: "bg-cyan-500/10", icon: "text-cyan-600" },
 ];
 
+/** Cores nomeadas fora da paleta numerada; não entram no rodízio de gradientIdx. */
+export const DASHBOARD_KPI_TONS = {
+  royal: { ring: "from-blue-600 to-blue-800", chip: "bg-blue-600/10", icon: "text-blue-700" },
+  marrom: { ring: "from-amber-800 to-amber-950", chip: "bg-amber-900/10", icon: "text-amber-900" },
+} as const;
+
 export interface DashboardKpiCardProps {
   icon: any;
   label: string;
@@ -30,6 +36,8 @@ export interface DashboardKpiCardProps {
   trend?: number | null;
   trendLabel?: string;
   gradientIdx?: number;
+  /** Cor nomeada; quando informada, prevalece sobre gradientIdx. */
+  tom?: keyof typeof DASHBOARD_KPI_TONS;
   valueClassName?: string;
   valueColor?: string;
   onClick?: () => void;
@@ -38,9 +46,9 @@ export interface DashboardKpiCardProps {
 
 export default function DashboardKpiCard({
   icon: Icon, label, value, subtitle, trend, trendLabel,
-  gradientIdx = 0, valueClassName, valueColor, onClick, className,
+  gradientIdx = 0, tom, valueClassName, valueColor, onClick, className,
 }: DashboardKpiCardProps) {
-  const v = DASHBOARD_KPI_VARIANTS[gradientIdx % DASHBOARD_KPI_VARIANTS.length];
+  const v = tom ? DASHBOARD_KPI_TONS[tom] : DASHBOARD_KPI_VARIANTS[gradientIdx % DASHBOARD_KPI_VARIANTS.length];
   const hasTrend = trend !== undefined && trend !== null && Number.isFinite(trend);
   const TrendIcon = !hasTrend ? Minus : (trend as number) > 0 ? TrendingUp : (trend as number) < 0 ? TrendingDown : Minus;
   const cardRef = useRef<HTMLDivElement>(null);

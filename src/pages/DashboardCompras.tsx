@@ -58,11 +58,11 @@ const GRADIENT_STYLES = [
 ];
 
 const GradientKpiCard = ({
-  icon, label, value, gradientIdx = 0, subtitle, trend,
+  icon, label, value, gradientIdx = 0, tom, subtitle, trend,
 }: {
-  icon: any; label: string; value: number | string; gradientIdx?: number; subtitle?: string; trend?: number | null;
+  icon: any; label: string; value: number | string; gradientIdx?: number; tom?: "royal" | "marrom"; subtitle?: string; trend?: number | null;
 }) => (
-  <DashboardKpiCard icon={icon} label={label} value={value} subtitle={subtitle} trend={trend} gradientIdx={gradientIdx} />
+  <DashboardKpiCard icon={icon} label={label} value={value} subtitle={subtitle} trend={trend} gradientIdx={gradientIdx} tom={tom} />
 );
 
 function diffHours(a: string, b: string) {
@@ -105,8 +105,8 @@ export default function DashboardCompras() {
       impactoAtrasoFmt: brl(impactoAtraso),
       chart: [
         { name: "Saving", value: saving, color: "#10b981" },
-        { name: "Cost Avoidance", value: avoidance, color: "#3b82f6" },
-        { name: "Reajuste", value: reajuste, color: "#f59e0b" },
+        { name: "Cost Avoidance", value: avoidance, color: "#f97316" },
+        { name: "Reajuste", value: reajuste, color: "#ef4444" },
       ],
     };
   }, [confirmacoes]);
@@ -551,11 +551,11 @@ export default function DashboardCompras() {
 
       {/* Confirmação de valores pós-aprovação */}
       <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-        <GradientKpiCard icon={TrendingUp} label="Saving" value={savingMetrics.savingFmt} gradientIdx={2} subtitle="Economia real confirmada" />
-        <GradientKpiCard icon={CheckCircle} label="Cost Avoidance" value={savingMetrics.avoidanceFmt} gradientIdx={0} subtitle="Preço mantido pós-vencimento" />
-        <GradientKpiCard icon={AlertTriangle} label="Reajuste" value={savingMetrics.reajusteFmt} gradientIdx={1} subtitle="Aumento pós-aprovação" />
-        <GradientKpiCard icon={DollarSign} label="Economia Líquida Gerada" value={savingMetrics.liquidoFmt} gradientIdx={savingMetrics.liquido >= 0 ? 2 : 3} subtitle="Saving − Reajuste" />
-        <GradientKpiCard icon={AlertTriangle} label="Impacto por Atraso de Aprovação" value={savingMetrics.impactoAtrasoFmt} gradientIdx={3} subtitle={`${savingMetrics.itensAtraso} item(ns) • ${savingMetrics.acimaAlcada} acima da alçada`} />
+        <GradientKpiCard icon={TrendingUp} label="Saving" value={savingMetrics.savingFmt} gradientIdx={1} subtitle="Economia real confirmada" />
+        <GradientKpiCard icon={CheckCircle} label="Cost Avoidance" value={savingMetrics.avoidanceFmt} gradientIdx={2} subtitle="Preço mantido pós-vencimento" />
+        <GradientKpiCard icon={AlertTriangle} label="Reajuste" value={savingMetrics.reajusteFmt} gradientIdx={3} subtitle="Aumento pós-aprovação" />
+        <GradientKpiCard icon={DollarSign} label="Economia Líquida Gerada" value={savingMetrics.liquidoFmt} gradientIdx={3} tom={savingMetrics.liquido >= 0 ? "royal" : undefined} subtitle="Saving − Reajuste" />
+        <GradientKpiCard icon={AlertTriangle} label="Impacto por Atraso de Aprovação" value={savingMetrics.impactoAtrasoFmt} tom="marrom" subtitle={`${savingMetrics.itensAtraso} item(ns) • ${savingMetrics.acimaAlcada} acima da alçada`} />
       </div>
 
       <Card>

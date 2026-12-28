@@ -68,7 +68,7 @@ const statusColors: Record<StatusRequisicaoCompras, string> = {
 const URGENCIAS: GrauUrgencia[] = ["Baixa", "Normal", "Alta", "Urgente"];
 
 export default function RequisicaoComprasPage() {
-  const { requisicoes, addRequisicao, cancelarRequisicao, updateStatus, updateRequisicao } = useRequisicaoCompras();
+  const { requisicoes, addRequisicao, cancelarRequisicao, updateStatus, reenviarRequisicao } = useRequisicaoCompras();
   const { addCotacao, cotacoes } = useCotacaoCompras();
   const { pedidos } = usePedidoCompra();
 
@@ -397,7 +397,7 @@ export default function RequisicaoComprasPage() {
 
     const cliente = clientesLista.find(c => c.id === centroCusto);
     if (editingId) {
-      await updateRequisicao(editingId, {
+      const reenviada = await reenviarRequisicao(editingId, {
         centroCusto,
         centroCustoNome: cliente?.nome || "",
         localEntrega,
@@ -406,8 +406,9 @@ export default function RequisicaoComprasPage() {
         prazoDesejado,
         itens,
         anexos,
-      });
-      await updateStatus(editingId, "Enviada", usuarioLogado?.nome || "Usuário", "Requisição corrigida e reenviada");
+      }, usuarioLogado?.nome || "Usuário");
+      // Gravação não concluída: mantém o formulário aberto com as correções para nova tentativa.
+      if (!reenviada) { toast({ title: "Não foi possível reenviar a requisição", description: "As alterações não foram gravadas. Tente novamente.", variant: "destructive" }); return; }
       const reqEditada = requisicoes.find(x => x.id === editingId);
       if (cliente?.grupoWhatsapp && reqEditada) {
         notificarCompras({

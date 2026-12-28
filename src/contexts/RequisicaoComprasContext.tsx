@@ -1,5 +1,6 @@
 import { contextoEstavel } from "@/lib/contextoEstavel";
 import { type DestinoAgrupamento, formatarRcs, liberarItensAgrupados, marcarItensAgrupados, origensDaAgrupada, rotuloAgrupamento } from "@/lib/agrupamentoRequisicao";
+import { aplicarReenvio } from "@/lib/reenvioRequisicao";
 import { createContext, useContext, ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchAll, insertRow, updateRow } from "@/lib/supabaseHelper";
@@ -39,6 +40,8 @@ interface RequisicaoComprasContextType {
   addRequisicao: (data: Omit<RequisicaoCompras, "id" | "numero" | "dataCriacao" | "status" | "historicoStatus">) => Promise<RequisicaoCompras | null>;
   updateRequisicao: (id: string, data: Partial<Omit<RequisicaoCompras, "id" | "numero" | "dataCriacao">>) => void;
   updateStatus: (id: string, status: StatusRequisicaoCompras, usuario: string, observacao?: string) => void;
+  /** Grava as correções de uma RC recusada e a devolve para "Enviada" em uma única gravação. */
+  reenviarRequisicao: (id: string, correcoes: Partial<Omit<RequisicaoCompras, "id" | "numero" | "dataCriacao" | "status" | "historicoStatus">>, usuario: string) => Promise<boolean>;
   cancelarRequisicao: (id: string, usuario: string, motivo: string) => void;
   /** Marca na RC de origem os itens levados para a RC agrupada e registra no histórico. */
   marcarAgrupamento: (id: string, escolhido: (item: ItemRequisicaoCompras) => boolean, destino: DestinoAgrupamento, usuario: string) => Promise<void>;
@@ -109,6 +112,15 @@ export function RequisicaoComprasProvider({ children }: { children: ReactNode })
     invalidate();
   };
 
+  const reenviarRequisicao: RequisicaoComprasContextType["reenviarRequisicao"] = async (id, correcoes, usuario) => {
+    const current = requisicoes.find(r => r.id === id);
+    if (!current || current.status !== "Recusada") return false;
+    // Uma gravação só: em duas etapas, a troca de status regravava os itens antigos por cima da correção.
+    const salvo = await updateRow("requisicoes_compras", id, reqToRow(aplicarReenvio(current, correcoes, usuario, new Date().toISOString())));
+    invalidate();
+    return salvo;
+  };
+
   const marcarAgrupamento = async (id: string, escolhido: (item: ItemRequisicaoCompras) => boolean, destino: DestinoAgrupamento, usuario: string) => {
     const current = requisicoes.find(r => r.id === id);
     if (!current) return;
@@ -140,7 +152,7 @@ export function RequisicaoComprasProvider({ children }: { children: ReactNode })
   };
 
   return (
-    <RequisicaoComprasContext.Provider value={{ requisicoes, addRequisicao, updateRequisicao, updateStatus, cancelarRequisicao, marcarAgrupamento }}>
+    <RequisicaoComprasContext.Provider value={{ requisicoes, addRequisicao, updateRequisicao, updateStatus, reenviarRequisicao, cancelarRequisicao, marcarAgrupamento }}>
       {children}
     </RequisicaoComprasContext.Provider>
   );

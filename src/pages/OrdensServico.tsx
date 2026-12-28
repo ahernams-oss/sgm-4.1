@@ -1299,7 +1299,7 @@ export default function OrdensServicoPage() {
   const temFiltrosAtivos = busca || filtroSituacao !== "Todas" || filtroCliente !== "Todos" || filtroPrioridade !== "Todas" || filtroDataInicio || filtroDataFim || filtroConfirmadoIni || filtroConfirmadoFim || filtroValidadaIni || filtroValidadaFim || filtroFaturamentoIni || filtroFaturamentoFim || filtroOrigem !== "all" || filtroFotos !== "all" || filtroTipoOs !== FILTRO_TIPO_OS_TODOS;
 
   const totalValorFiltrado = useMemo(() => {
-    return somaValorTotalFiltrado(ordensFiltradas, totalOs);
+    return somaValorTotalFiltrado(ordensFiltradas, (os) => totalOs(os));
   }, [ordensFiltradas, contratosPorCliente]);
   const canceladasFiltradas = useMemo(() => ordensFiltradas.filter((os) => !entraNoValorTotal(os)).length, [ordensFiltradas]);
 

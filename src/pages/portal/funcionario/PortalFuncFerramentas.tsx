@@ -17,6 +17,7 @@ interface FerramentaTermo {
 interface Termo {
   id: string; data_vinculo: string; data_devolucao: string; status: string;
   assinado_em: string | null; assinatura_hash: string | null; assinatura_ip: string | null;
+  entrega_assinado_em?: string | null; entrega_nome?: string | null; entrega_cargo?: string | null; entrega_hash?: string | null;
   descricoes: string[]; ferramentas: FerramentaTermo[];
 }
 interface Resposta {
@@ -54,6 +55,9 @@ export default function PortalFuncFerramentas() {
         dataVinculo: t.data_vinculo,
         assinatura: t.assinado_em && t.assinatura_hash
           ? { assinadoEm: t.assinado_em, hash: t.assinatura_hash, ...(t.assinatura_ip ? { ip: t.assinatura_ip } : {}) }
+          : null,
+        assinaturaEntrega: t.entrega_assinado_em && t.entrega_hash
+          ? { assinadoEm: t.entrega_assinado_em, nome: t.entrega_nome ?? "", hash: t.entrega_hash, ...(t.entrega_cargo ? { cargo: t.entrega_cargo } : {}) }
           : null,
       });
     } catch {

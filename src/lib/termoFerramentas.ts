@@ -42,3 +42,37 @@ export function formatarAssinaturaTermo(assinadoEm: string): string {
   if (isNaN(dt.getTime())) return "";
   return dt.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo", day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
+
+// ---- Assinatura do responsável pela entrega (usuário do SGM) ----
+
+/** Permissão do perfil exigida para assinar como responsável pela entrega. */
+export const PERMISSAO_ASSINAR_ENTREGA = "ferramentas.vincular_funcionario";
+
+export interface VinculoParaAssinaturaEntrega {
+  status?: string | null;
+  entrega_assinado_em?: string | null;
+}
+
+/** Motivo que impede a assinatura de quem entrega; null quando pode assinar. */
+export function erroAssinaturaEntrega(vinculo: VinculoParaAssinaturaEntrega | null | undefined): string | null {
+  if (!vinculo) return "Termo não encontrado.";
+  if (vinculo.entrega_assinado_em) return "A entrega deste termo já foi assinada.";
+  if ((vinculo.status ?? "Ativo") !== "Ativo") return "As ferramentas deste termo já foram devolvidas.";
+  return null;
+}
+
+export interface DadosAssinaturaEntrega {
+  vinculoId: string;
+  usuarioId: string;
+  funcionarioId: string;
+  ferramentasIds: string[];
+  dataVinculo: string;
+  assinadoEm: string;
+  ip: string;
+}
+
+/** Texto que gera o código SHA-256 da entrega: amarra quem entregou ao funcionário e às ferramentas. */
+export function conteudoAssinaturaEntrega(d: DadosAssinaturaEntrega): string {
+  const ferramentas = [...d.ferramentasIds].sort().join(",");
+  return ["ENTREGA", d.vinculoId, d.usuarioId, d.funcionarioId, ferramentas, d.dataVinculo, d.assinadoEm, d.ip].join("|");
+}

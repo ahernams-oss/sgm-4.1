@@ -959,7 +959,7 @@ Deno.serve(async (req) => {
     if (action === "func-termos-ferramentas") {
       if (cred.tipo_acesso !== "funcionario") return json({ error: "Acesso negado." }, 403);
       const { data: vincs, error: vErr } = await sb.from("ferramentas_vinculos")
-        .select("id, ferramenta_id, ferramenta_descricao, ferramentas_ids, ferramentas_descricoes, data_vinculo, data_devolucao, status, assinado_em, assinatura_hash, assinatura_ip, created_at")
+        .select("id, ferramenta_id, ferramenta_descricao, ferramentas_ids, ferramentas_descricoes, data_vinculo, data_devolucao, status, assinado_em, assinatura_hash, assinatura_ip, entrega_assinado_em, entrega_nome, entrega_cargo, entrega_hash, created_at")
         .eq("funcionario_id", String(cred.funcionario_id))
         .order("created_at", { ascending: false });
       if (vErr) return json({ error: "Não foi possível carregar os termos." }, 500);
@@ -995,6 +995,10 @@ Deno.serve(async (req) => {
             assinado_em: v.assinado_em,
             assinatura_hash: v.assinatura_hash,
             assinatura_ip: v.assinatura_ip,
+            entrega_assinado_em: v.entrega_assinado_em ?? null,
+            entrega_nome: v.entrega_nome ?? null,
+            entrega_cargo: v.entrega_cargo ?? null,
+            entrega_hash: v.entrega_hash ?? null,
             descricoes,
             ferramentas: idsFerramentasDoVinculo(v).map((id) => porId.get(id)).filter(Boolean).map((x: any) => ({
               codigo: x.codigo ?? "", descricao: x.descricao ?? "", marca: x.marca ?? "", modelo: x.modelo ?? "",

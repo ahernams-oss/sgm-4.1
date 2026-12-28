@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conteudoAssinaturaTermo, erroAssinaturaTermo, idsFerramentasDoVinculo } from "@/lib/termoFerramentas";
+import { conteudoAssinaturaEntrega, conteudoAssinaturaTermo, erroAssinaturaEntrega, erroAssinaturaTermo, idsFerramentasDoVinculo } from "@/lib/termoFerramentas";
 
 describe("erroAssinaturaTermo", () => {
   it("permite assinar termo ativo ainda não assinado", () => {
@@ -29,5 +29,23 @@ describe("idsFerramentasDoVinculo", () => {
   it("usa a lista e cai para a ferramenta única dos vínculos antigos", () => {
     expect(idsFerramentasDoVinculo({ ferramentas_ids: ["a", "b"], ferramenta_id: "a" })).toEqual(["a", "b"]);
     expect(idsFerramentasDoVinculo({ ferramentas_ids: null, ferramenta_id: "z" })).toEqual(["z"]);
+  });
+});
+
+describe("erroAssinaturaEntrega", () => {
+  it("permite assinar a entrega de termo ativo, mesmo já assinado pelo funcionário", () => {
+    expect(erroAssinaturaEntrega({ status: "Ativo", entrega_assinado_em: null })).toBeNull();
+  });
+  it("não permite assinar a entrega duas vezes", () => {
+    expect(erroAssinaturaEntrega({ status: "Ativo", entrega_assinado_em: "2026-12-27T20:00:00Z" })).toBe("A entrega deste termo já foi assinada.");
+  });
+  it("não permite assinar a entrega depois da devolução", () => {
+    expect(erroAssinaturaEntrega({ status: "Devolvido", entrega_assinado_em: null })).toBe("As ferramentas deste termo já foram devolvidas.");
+  });
+  it("gera conteúdo diferente do da assinatura do funcionário e por signatário", () => {
+    const base = { vinculoId: "v1", funcionarioId: "f1", ferramentasIds: ["b", "a"], dataVinculo: "2026-12-22", assinadoEm: "2026-12-27T20:00:00Z", ip: "1.2.3.4" };
+    const a = conteudoAssinaturaEntrega({ ...base, usuarioId: "u1" });
+    expect(a).not.toBe(conteudoAssinaturaEntrega({ ...base, usuarioId: "u2" }));
+    expect(a.startsWith("ENTREGA|")).toBe(true);
   });
 });

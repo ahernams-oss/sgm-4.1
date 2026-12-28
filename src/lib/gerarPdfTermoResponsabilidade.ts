@@ -22,6 +22,8 @@ interface TermoData {
   dataVinculo: string;
   /** Assinatura eletrônica feita pelo funcionário no Portal do Colaborador. */
   assinatura?: { assinadoEm: string; hash: string; ip?: string } | null;
+  /** Assinatura eletrônica de quem entregou, feita no SGM com confirmação de senha. */
+  assinaturaEntrega?: { assinadoEm: string; nome: string; cargo?: string; hash: string; ip?: string } | null;
 }
 
 export async function downloadPdfTermoResponsabilidade(data: TermoData) {
@@ -154,22 +156,51 @@ export async function downloadPdfTermoResponsabilidade(data: TermoData) {
   doc.text(data.funcionario.nome, col1, y + 9, { align: "center" });
 
   doc.setFontSize(9);
+  if (data.assinaturaEntrega) {
+    doc.setFont("helvetica", "bold");
+    doc.setFontSize(8);
+    doc.text("Assinado eletronicamente", col2, y - 6, { align: "center" });
+    doc.setFont("helvetica", "normal");
+    doc.text(formatarAssinaturaTermo(data.assinaturaEntrega.assinadoEm), col2, y - 2, { align: "center" });
+    doc.setFontSize(9);
+  }
   doc.line(col2 - 35, y, col2 + 35, y);
   doc.text("Responsável pela Entrega", col2, y + 5, { align: "center" });
+  if (data.assinaturaEntrega) {
+    doc.setFontSize(7);
+    doc.text([data.assinaturaEntrega.nome, data.assinaturaEntrega.cargo].filter(Boolean).join(" — "), col2, y + 9, { align: "center" });
+    doc.setFontSize(9);
+  }
 
-  if (data.assinatura) {
-    const pageHeight = doc.internal.pageSize.getHeight();
-    let ya = y + 20;
+  const pageHeight = doc.internal.pageSize.getHeight();
+  let ya = y + 20;
+  const blocoAssinatura = (titulo: string, linha: string, hash: string) => {
     if (ya + 22 > pageHeight - 10) { doc.addPage(); ya = 20; }
     doc.setDrawColor(120);
     doc.rect(14, ya, pageWidth - 28, 20);
     doc.setFont("helvetica", "bold");
     doc.setFontSize(8);
-    doc.text("ASSINATURA ELETRÔNICA — PORTAL DO COLABORADOR", 17, ya + 5);
+    doc.text(titulo, 17, ya + 5);
     doc.setFont("helvetica", "normal");
     doc.setFontSize(7.5);
-    doc.text(`Assinado por ${data.funcionario.nome} (CPF ${data.funcionario.cpf || "-"}) em ${formatarAssinaturaTermo(data.assinatura.assinadoEm)}, com confirmação de senha${data.assinatura.ip ? ` — IP ${data.assinatura.ip}` : ""}.`, 17, ya + 10, { maxWidth: pageWidth - 34 });
-    doc.text(`Código de verificação SHA-256: ${data.assinatura.hash}`, 17, ya + 17, { maxWidth: pageWidth - 34 });
+    doc.text(linha, 17, ya + 10, { maxWidth: pageWidth - 34 });
+    doc.text(`Código de verificação SHA-256: ${hash}`, 17, ya + 17, { maxWidth: pageWidth - 34 });
+    ya += 24;
+  };
+  if (data.assinatura) {
+    blocoAssinatura(
+      "ASSINATURA ELETRÔNICA — PORTAL DO COLABORADOR",
+      `Assinado por ${data.funcionario.nome} (CPF ${data.funcionario.cpf || "-"}) em ${formatarAssinaturaTermo(data.assinatura.assinadoEm)}, com confirmação de senha${data.assinatura.ip ? ` — IP ${data.assinatura.ip}` : ""}.`,
+      data.assinatura.hash,
+    );
+  }
+  if (data.assinaturaEntrega) {
+    const e = data.assinaturaEntrega;
+    blocoAssinatura(
+      "ASSINATURA ELETRÔNICA — RESPONSÁVEL PELA ENTREGA",
+      `Assinado por ${e.nome}${e.cargo ? ` (${e.cargo})` : ""} em ${formatarAssinaturaTermo(e.assinadoEm)}, com confirmação de senha${e.ip ? ` — IP ${e.ip}` : ""}.`,
+      e.hash,
+    );
   }
 
   const firstCode = data.ferramentas[0]?.codigo || "MULTI";

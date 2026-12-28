@@ -3248,6 +3248,12 @@ export type Database = {
           created_at: string | null
           data_devolucao: string | null
           data_vinculo: string | null
+          entrega_assinado_em: string | null
+          entrega_cargo: string | null
+          entrega_hash: string | null
+          entrega_ip: string | null
+          entrega_nome: string | null
+          entrega_usuario_id: string | null
           ferramenta_descricao: string | null
           ferramenta_id: string
           ferramentas_descricoes: Json | null
@@ -3267,6 +3273,12 @@ export type Database = {
           created_at?: string | null
           data_devolucao?: string | null
           data_vinculo?: string | null
+          entrega_assinado_em?: string | null
+          entrega_cargo?: string | null
+          entrega_hash?: string | null
+          entrega_ip?: string | null
+          entrega_nome?: string | null
+          entrega_usuario_id?: string | null
           ferramenta_descricao?: string | null
           ferramenta_id?: string
           ferramentas_descricoes?: Json | null
@@ -3285,6 +3297,12 @@ export type Database = {
           created_at?: string | null
           data_devolucao?: string | null
           data_vinculo?: string | null
+          entrega_assinado_em?: string | null
+          entrega_cargo?: string | null
+          entrega_hash?: string | null
+          entrega_ip?: string | null
+          entrega_nome?: string | null
+          entrega_usuario_id?: string | null
           ferramenta_descricao?: string | null
           ferramenta_id?: string
           ferramentas_descricoes?: Json | null

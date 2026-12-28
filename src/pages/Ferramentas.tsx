@@ -18,7 +18,8 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import FormSection from "@/components/FormSection";
-import { Plus, Pencil, Trash2, Link, Unlink, ArrowRightLeft, Check, X, RotateCcw, FileText, Search, History } from "lucide-react";
+import { Plus, Pencil, Trash2, Link, Unlink, ArrowRightLeft, Check, X, RotateCcw, FileText, Search, History, PenLine } from "lucide-react";
+import AssinaturaEntregaTermoDialog from "@/components/AssinaturaEntregaTermoDialog";
 import { downloadPdfTermoResponsabilidade } from "@/lib/gerarPdfTermoResponsabilidade";
 import { formatarAssinaturaTermo } from "@/lib/termoFerramentas";
 import { usePermissao } from "@/hooks/usePermissao";
@@ -29,7 +30,7 @@ const estadosConservacao = ["Novo", "Bom", "Regular", "Ruim", "Inservível"];
 const statusOptions = ["Disponível", "Em Uso", "Emprestada", "Manutenção", "Baixada"];
 
 export default function FerramentasPage() {
-  const { ferramentas, vinculos, emprestimos, historico, addFerramenta, updateFerramenta, deleteFerramenta, addVinculoMulti, devolverVinculo, addEmprestimo, aprovarEmprestimo, rejeitarEmprestimo, devolverEmprestimo } = useFerramentas();
+  const { ferramentas, vinculos, emprestimos, historico, addFerramenta, updateFerramenta, deleteFerramenta, addVinculoMulti, devolverVinculo, addEmprestimo, aprovarEmprestimo, rejeitarEmprestimo, devolverEmprestimo, refreshAll } = useFerramentas();
   const { funcionarios } = useFuncionarios();
   const { clientes } = useClientes();
   const { empresa } = useEmpresa();
@@ -62,6 +63,7 @@ export default function FerramentasPage() {
   const [vinculoFuncionarioId, setVinculoFuncionarioId] = useState("");
   const [vinculoData, setVinculoData] = useState(new Date().toISOString().slice(0, 10));
   const [vinculoObs, setVinculoObs] = useState("");
+  const [entregaVinculo, setEntregaVinculo] = useState<FerramentaVinculo | null>(null);
 
   // Empréstimo dialog
   const [emprestimoOpen, setEmprestimoOpen] = useState(false);
@@ -124,6 +126,9 @@ export default function FerramentasPage() {
       dataVinculo: v.dataVinculo,
       assinatura: v.assinadoEm && v.assinaturaHash
         ? { assinadoEm: v.assinadoEm, hash: v.assinaturaHash, ...(v.assinaturaIp ? { ip: v.assinaturaIp } : {}) }
+        : null,
+      assinaturaEntrega: v.entregaAssinadoEm && v.entregaHash
+        ? { assinadoEm: v.entregaAssinadoEm, nome: v.entregaNome || "", hash: v.entregaHash, ...(v.entregaCargo ? { cargo: v.entregaCargo } : {}), ...(v.entregaIp ? { ip: v.entregaIp } : {}) }
         : null,
     });
   };
@@ -207,7 +212,6 @@ export default function FerramentasPage() {
                   <TableHead>Centro de Custo</TableHead>
                   <TableHead>Estado</TableHead>
                   <TableHead>Status</TableHead>
-                  <TableHead>Assinatura do Termo</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
@@ -257,12 +261,14 @@ export default function FerramentasPage() {
                   <TableHead>Data Vínculo</TableHead>
                   <TableHead>Data Devolução</TableHead>
                   <TableHead>Status</TableHead>
+                  <TableHead>Assinatura do Funcionário</TableHead>
+                  <TableHead>Assinatura da Entrega</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {vinculos.length === 0 && (
-                  <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-8">Nenhum vínculo registrado.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground py-8">Nenhum vínculo registrado.</TableCell></TableRow>
                 )}
                 {paginate(vinculos, pageVinc, pageSize).paginated.map(v => (
                   <TableRow key={v.id}>
@@ -288,8 +294,22 @@ export default function FerramentasPage() {
                         <Badge variant="outline" className="bg-amber-100 text-amber-800">Aguardando</Badge>
                       ) : "-"}
                     </TableCell>
+                    <TableCell className="text-sm">
+                      {v.entregaAssinadoEm ? (
+                        <div>
+                          <Badge variant="outline" className="bg-emerald-100 text-emerald-800">Assinado</Badge>
+                          <div className="text-xs font-medium mt-0.5">{v.entregaNome}</div>
+                          <div className="text-xs text-muted-foreground">{formatarAssinaturaTermo(v.entregaAssinadoEm)}</div>
+                        </div>
+                      ) : v.status === "Ativo" ? (
+                        <Badge variant="outline" className="bg-amber-100 text-amber-800">Aguardando</Badge>
+                      ) : "-"}
+                    </TableCell>
                     <TableCell className="text-right">
                       <div className="flex gap-1 justify-end">
+                        {v.status === "Ativo" && !v.entregaAssinadoEm && podeVincular && (
+                          <Button size="sm" variant="outline" title="Assinar como responsável pela entrega" onClick={() => setEntregaVinculo(v)}><PenLine className="mr-1 h-4 w-4" />Assinar entrega</Button>
+                        )}
                         <Button size="sm" variant="outline" title="Gerar Termo" onClick={() => handleGerarTermo(v)}><FileText className="mr-1 h-4 w-4" />Termo</Button>
                         {v.status === "Ativo" && podeVincular && (
                           <Button size="sm" variant="outline" title="Devolver" onClick={() => devolverVinculo(v.id)}><Unlink className="mr-1 h-4 w-4" />Devolver</Button>
@@ -565,6 +585,16 @@ export default function FerramentasPage() {
           </Table>
         </DialogContent>
       </Dialog>
+      <AssinaturaEntregaTermoDialog
+        open={!!entregaVinculo}
+        onOpenChange={(v) => { if (!v) setEntregaVinculo(null); }}
+        vinculoId={entregaVinculo?.id ?? null}
+        funcionarioNome={entregaVinculo?.funcionarioNome ?? ""}
+        ferramentas={entregaVinculo ? (entregaVinculo.ferramentasDescricoes.length > 0 ? entregaVinculo.ferramentasDescricoes : [entregaVinculo.ferramentaDescricao]) : []}
+        responsavelNome={usuarioLogado?.nome ?? ""}
+        onAssinado={() => { void refreshAll(); }}
+      />
+
       <DoubleConfirmDelete open={!!deleteId} onOpenChange={(open) => !open && cancelDelete()} onConfirm={() => { if (!podeExcluir) { toast.error("Você não possui permissão para esta ação."); cancelDelete(); return; } if (deleteId) { deleteFerramenta(deleteId); cancelDelete(); } }} />
     </div>
   );

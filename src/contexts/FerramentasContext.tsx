@@ -21,6 +21,8 @@ export interface FerramentaVinculo {
   dataVinculo: string; dataDevolucao: string; observacoes: string; status: string;
   /** Assinatura do termo pelo funcionário no Portal do Colaborador (somente leitura aqui). */
   assinadoEm?: string; assinaturaHash?: string; assinaturaIp?: string;
+  /** Assinatura de quem entregou (usuário do SGM), gravada só pelo servidor. */
+  entregaAssinadoEm?: string; entregaNome?: string; entregaCargo?: string; entregaHash?: string; entregaIp?: string;
 }
 
 export interface FerramentaEmprestimo {
@@ -77,6 +79,8 @@ const rowToVinculo = (r: any): FerramentaVinculo => ({
   dataVinculo: r.data_vinculo ?? "", dataDevolucao: r.data_devolucao ?? "",
   observacoes: r.observacoes ?? "", status: r.status ?? "Ativo",
   assinadoEm: r.assinado_em ?? "", assinaturaHash: r.assinatura_hash ?? "", assinaturaIp: r.assinatura_ip ?? "",
+  entregaAssinadoEm: r.entrega_assinado_em ?? "", entregaNome: r.entrega_nome ?? "", entregaCargo: r.entrega_cargo ?? "",
+  entregaHash: r.entrega_hash ?? "", entregaIp: r.entrega_ip ?? "",
 });
 
 const rowToEmprestimo = (r: any): FerramentaEmprestimo => ({

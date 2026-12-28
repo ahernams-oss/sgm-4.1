@@ -64,3 +64,17 @@ export function motivoBloqueioCotacao(itens: ItemAgrupavel[]): string {
   if (tipo !== "total") return "";
   return `Esta requisição foi agrupada na ${destinos.map(d => formatarRcs(d.numero)).join(", ")}. A cotação deve ser feita pela requisição agrupada.`;
 }
+
+/** Opção do filtro de status que reúne as RCs totalmente agrupadas. */
+export const FILTRO_STATUS_AGRUPADA = "Agrupada";
+
+/**
+ * Filtro de status da grade: a RC totalmente agrupada aparece só em "Agrupada" (é o selo que ela
+ * mostra no lugar do status) e deixa de contar no status gravado, como "Enviada".
+ */
+export function correspondeAoFiltroStatus(req: { status: string; itens: ItemAgrupavel[] }, filtro: string): boolean {
+  if (filtro === "Todos") return true;
+  const agrupada = situacaoAgrupamento(req.itens).tipo === "total";
+  if (filtro === FILTRO_STATUS_AGRUPADA) return agrupada;
+  return !agrupada && req.status === filtro;
+}

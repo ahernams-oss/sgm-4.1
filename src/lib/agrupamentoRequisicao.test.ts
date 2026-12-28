@@ -37,3 +37,24 @@ describe("Agrupamento de requisições de compras", () => {
     expect(liberados[0]).toEqual({ id: "a", grupo: "ar" });
   });
 });
+
+import { correspondeAoFiltroStatus as _filtroStatus } from "./agrupamentoRequisicao";
+
+describe("filtro de status com RCs agrupadas", () => {
+  const total = { status: "Enviada", itens: [{ id: "a", agrupadoEm: "x", agrupadoNumero: 94 }] };
+  const parcial = { status: "Enviada", itens: [{ id: "a", agrupadoEm: "x", agrupadoNumero: 94 }, { id: "b" }] };
+  const simples = { status: "Enviada", itens: [{ id: "a" }] };
+
+  it("RC totalmente agrupada sai de Enviada e aparece em Agrupada", () => {
+    expect(_filtroStatus(total, "Enviada")).toBe(false);
+    expect(_filtroStatus(total, "Agrupada")).toBe(true);
+    expect(_filtroStatus(total, "Todos")).toBe(true);
+  });
+
+  it("RC parcialmente agrupada e RC comum continuam no próprio status", () => {
+    expect(_filtroStatus(parcial, "Enviada")).toBe(true);
+    expect(_filtroStatus(parcial, "Agrupada")).toBe(false);
+    expect(_filtroStatus(simples, "Enviada")).toBe(true);
+    expect(_filtroStatus(simples, "Agrupada")).toBe(false);
+  });
+});

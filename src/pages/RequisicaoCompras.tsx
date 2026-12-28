@@ -47,7 +47,7 @@ import { enviarWhatsApp } from "@/lib/whatsapp";
 import { avisarSolicitacaoCompraAberta } from "@/lib/emailCompras";
 import { notificarCompras, formatarPrioridade, formatarDataHora, formatarData, formatarPedido } from "@/lib/notificacoesCompras";
 import { cotacaoVigenteDaRequisicao } from "@/lib/statusCotacaoRequisicao";
-import { formatarRcs, motivoBloqueioCotacao, origensDaAgrupada, rotuloAgrupamento, situacaoAgrupamento } from "@/lib/agrupamentoRequisicao";
+import { FILTRO_STATUS_AGRUPADA, correspondeAoFiltroStatus, formatarRcs, motivoBloqueioCotacao, origensDaAgrupada, rotuloAgrupamento, situacaoAgrupamento } from "@/lib/agrupamentoRequisicao";
 
 const statusColors: Record<StatusRequisicaoCompras, string> = {
   Rascunho: "bg-muted text-muted-foreground",
@@ -273,8 +273,8 @@ export default function RequisicaoComprasPage() {
 
   const filtered = useMemo(() => {
     let list = requisicoes;
-    if (filterStatus !== "Todos") list = list.filter(r => r.status === filterStatus);
-    if (ocultarAgrupadas) list = list.filter(r => situacaoAgrupamento(r.itens).tipo !== "total");
+    list = list.filter(r => correspondeAoFiltroStatus(r, filterStatus));
+    if (ocultarAgrupadas && filterStatus !== FILTRO_STATUS_AGRUPADA) list = list.filter(r => situacaoAgrupamento(r.itens).tipo !== "total");
     if (filterGrupo !== "Todos") list = list.filter(r => gruposDaReq(r).includes(filterGrupo));
     if (filterCentroCusto !== "Todos") list = list.filter(r => r.centroCusto === filterCentroCusto);
     if (filterUrgencia !== "Todas") list = list.filter(r => r.urgencia === filterUrgencia);
@@ -679,6 +679,7 @@ export default function RequisicaoComprasPage() {
             <SelectContent>
               <SelectItem value="Todos">Todos os Status</SelectItem>
               {Object.keys(statusColors).map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
+              <SelectItem value={FILTRO_STATUS_AGRUPADA}>Agrupada</SelectItem>
             </SelectContent>
           </Select>
         </div>

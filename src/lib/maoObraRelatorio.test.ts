@@ -1,6 +1,6 @@
 import {describe,it,expect,vi} from 'vitest';
 vi.mock('./maoObraCapasPdf',()=>({adicionarCapasFechamento:async(pdf:Blob)=>pdf}));
-import {itemCatalogoRelatorio,descricaoRelatorio,detalheFechamentoMaoObra,prepararRelatoriosMaoObra,subtotaisFechamentoMaoObra,type FechamentoMaoObra} from './maoObraRelatorio';
+import {itemCatalogoRelatorio,descricaoRelatorio,detalheFechamentoMaoObra,prepararRelatoriosMaoObra,subtotaisFechamentoMaoObra,ordensPorLocal,type FechamentoMaoObra} from './maoObraRelatorio';
 import type {ConfigMaoObra} from './maoObra';
 const config:ConfigMaoObra={modalidade:'horas',baseHoras:'mensal',mes:11,ano:2026,bdi:0,parcela:0,postos:[{id:'p',catalogoId:'c',codigo:'MO 01.001.0010',descricao:'Eletricista de instalação e manutenção — descrição original SCO',tabela:'SCO',funcao:'Nome editado da função',quantidade:1,horas:2200,valorHora:25.52}]};
 describe('Identificação do catálogo nos relatórios de mão de obra',()=>{
@@ -60,4 +60,15 @@ describe('Bloco de apontamentos fora do relatório de fechamento',()=>{
   expect(wb.worksheets.map(w=>w.name)).not.toContain('Apontamentos');
   expect(wb.worksheets.map(w=>w.name)).toContain('Postos');
  });
+});
+
+describe('Relatório versão 2: O.S. extras por local',()=>{
+ const ordens=[{id:'1',numero:125,local:'BASE LITORÂNEA - LEBLON',valor:207.72},{id:'2',numero:114,local:'ACADEMIA - IRAJÁ',valor:21.06},{id:'3',numero:113,local:'',valor:10},{id:'4',numero:119,local:'academia - irajá ',valor:167.94},{id:'5',numero:126,local:'BASE LITORÂNEA - LEBLON',valor:0.1}];
+ it('agrupa por local em ordem alfabética, sem local por último, com subtotal de cada grupo',()=>{
+  const grupos=ordensPorLocal(ordens);
+  expect(grupos.map(g=>[g.local,g.quantidade,g.subtotal])).toEqual([['ACADEMIA - IRAJÁ',2,189],['BASE LITORÂNEA - LEBLON',2,207.82],['Sem local informado',1,10]]);
+  expect(grupos[0].ordens.map(o=>o.numero)).toEqual([114,119]);
+ });
+ it('a soma dos subtotais é igual ao total das O.S. extras',()=>expect(Math.round(ordensPorLocal(ordens).reduce((t,g)=>t+g.subtotal*100,0))).toBe(40682));
+ it('gera PDF e Excel segmentados por local',async()=>{const r=await prepararRelatoriosMaoObra({...fechamento,ordens,valorOs:406.82,total:406.82},'Cliente','C-1',1,true);expect(r.pdf.size).toBeGreaterThan(1000);expect(r.excel.size).toBeGreaterThan(1000);});
 });

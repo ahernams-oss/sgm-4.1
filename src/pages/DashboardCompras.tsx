@@ -97,7 +97,7 @@ export default function DashboardCompras() {
       else if (c.categoria === "Reajuste") reajuste += Math.max(0, c.variacaoValor);
       else avoidance += c.valorConfirmado;
     });
-    const liquido = reajuste - saving;
+    const liquido = saving - reajuste;
     const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
     return {
       saving, avoidance, reajuste, liquido, impactoAtraso, itensAtraso, acimaAlcada,
@@ -554,7 +554,7 @@ export default function DashboardCompras() {
         <GradientKpiCard icon={TrendingUp} label="Saving" value={savingMetrics.savingFmt} gradientIdx={2} subtitle="Economia real confirmada" />
         <GradientKpiCard icon={CheckCircle} label="Cost Avoidance" value={savingMetrics.avoidanceFmt} gradientIdx={0} subtitle="Preço mantido pós-vencimento" />
         <GradientKpiCard icon={AlertTriangle} label="Reajuste" value={savingMetrics.reajusteFmt} gradientIdx={1} subtitle="Aumento pós-aprovação" />
-        <GradientKpiCard icon={DollarSign} label="Impacto Líquido" value={savingMetrics.liquidoFmt} gradientIdx={savingMetrics.liquido <= 0 ? 2 : 3} subtitle="Saving − Reajuste" />
+        <GradientKpiCard icon={DollarSign} label="Economia Líquida Gerada" value={savingMetrics.liquidoFmt} gradientIdx={savingMetrics.liquido >= 0 ? 2 : 3} subtitle="Saving − Reajuste" />
         <GradientKpiCard icon={AlertTriangle} label="Impacto por Atraso de Aprovação" value={savingMetrics.impactoAtrasoFmt} gradientIdx={3} subtitle={`${savingMetrics.itensAtraso} item(ns) • ${savingMetrics.acimaAlcada} acima da alçada`} />
       </div>
 

@@ -10,6 +10,7 @@ import { exigirAcesso, pode, podeModulo } from "@/lib/edge/permissao";
 import { MSG_SENHA_VAZADA, senhaVazada } from "../_shared/senha-vazada.ts";
 import { arquivoEmBase64 } from "../_shared/arquivo-base64.ts";
 import { mensagemDocumentosPortal } from "@/lib/documentosPortal";
+import { MSG_SEM_PERMISSAO_DOCUMENTOS, PERMISSAO_APROVAR_DOCUMENTOS } from "@/lib/documentosCandidato";
 import { BUCKET_RECADASTRAMENTO, TAMANHO_MAXIMO_RECADASTRAMENTO, erroConclusaoRecadastramento, hojeBrasil, motivoBloqueioEnvio } from "@/lib/recadastramentoFuncionarios";
 import { conteudoAssinaturaTermo, erroAssinaturaTermo, idsFerramentasDoVinculo } from "@/lib/termoFerramentas";
 import { BUCKET_CERTIFICADOS, MSG_EXCLUSAO_SO_GESTAO, TAMANHO_MAXIMO_CERTIFICADO, erroEnvioCertificado } from "@/lib/certificadosFuncionario";
@@ -143,6 +144,11 @@ Deno.serve(async (req) => {
     // Ações administrativas: só usuários do SGM logados com acesso a RH.
     if (action.startsWith("admin-")) {
       const acesso = await exigirAcesso(req, (c) => podeModulo(c, "processos_seletivos", "funcionarios"));
+      if (!acesso.ok) return acesso.resposta;
+    }
+    // Decidir sobre documentos e ficha do candidato exige permissão própria; ver e baixar não.
+    if (action === "admin-cand-doc-status" || action === "admin-cand-ficha-status") {
+      const acesso = await exigirAcesso(req, (c) => pode(c, PERMISSAO_APROVAR_DOCUMENTOS), MSG_SEM_PERMISSAO_DOCUMENTOS);
       if (!acesso.ok) return acesso.resposta;
     }
 

@@ -62,6 +62,7 @@ const MODULOS_CADASTRADOS: GrupoPermissao[] = [
           { key: "processos_seletivos.editar", label: "Pode Editar Processo Seletivo" },
           { key: "processos_seletivos.adicionar_candidato", label: "Pode Adicionar Candidato" },
           { key: "processos_seletivos.avaliar_candidato", label: "Pode Avaliar Candidato" },
+          { key: "processos_seletivos.aprovar_documentos", label: "Pode Aprovar/Reprovar Documentos" },
         ],
         statusTransicoes: [
           { key: "processos_seletivos.status.pendente", label: "Pode Marcar Candidato como Pendente" },

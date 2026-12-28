@@ -13,6 +13,8 @@ import { CheckCircle2, XCircle, Clock, Eye, Download, FileText, RefreshCw, Shiel
 import { toast } from "sonner";
 import type { Candidato } from "@/contexts/ProcessoSeletivoContext";
 import { exibirData } from "@/lib/exibirData";
+import { usePermissao } from "@/hooks/usePermissao";
+import { PERMISSAO_APROVAR_DOCUMENTOS } from "@/lib/documentosCandidato";
 
 interface DocRow {
   id: string;
@@ -89,6 +91,8 @@ export default function ValidacaoAdmissao({ candidato, onExameChange, onDadosBan
   const [termos, setTermos] = useState<TermoRow[]>([]);
   const [obsRh, setObsRh] = useState("");
   const [docObs, setDocObs] = useState<Record<string, string>>({});
+  const { tem } = usePermissao();
+  const podeDecidir = tem(PERMISSAO_APROVAR_DOCUMENTOS);
   const cpf = (candidato.cpf || "").replace(/\D/g, "");
 
   const cacheKey = cpf ? `validacao_admissao_cache_${cpf}` : "";
@@ -388,7 +392,7 @@ export default function ValidacaoAdmissao({ candidato, onExameChange, onDadosBan
       <section>
         <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
           <h3 className="text-sm font-semibold">🧾 Ficha cadastral do portal</h3>
-          {ficha && (
+          {ficha && podeDecidir && (
             <div className="flex gap-1">
               <Button size="sm" variant="outline" onClick={() => setFichaStatus("em_analise")}>Em análise</Button>
               <Button size="sm" className="bg-emerald-600 hover:bg-emerald-700 text-white" onClick={() => setFichaStatus("aprovada")}>Aprovar</Button>
@@ -605,7 +609,7 @@ export default function ValidacaoAdmissao({ candidato, onExameChange, onDadosBan
             )}
             <div>
               <label className="text-xs font-medium text-muted-foreground">Observações do RH</label>
-              <Textarea rows={2} value={obsRh} onChange={(e) => setObsRh(e.target.value)} placeholder="Notas internas sobre a validação da ficha…" />
+              <Textarea rows={2} value={obsRh} readOnly={!podeDecidir} onChange={(e) => setObsRh(e.target.value)} placeholder="Notas internas sobre a validação da ficha…" />
             </div>
             <div className="text-[10px] text-muted-foreground">
               Enviada em {fmtDate(ficha.enviado_em)} · Última revisão {fmtDate(ficha.revisado_em)}
@@ -650,6 +654,7 @@ export default function ValidacaoAdmissao({ candidato, onExameChange, onDadosBan
                     <Download className="h-4 w-4" />
                   </Button>
                 </div>
+                {podeDecidir ? (
                 <div className="flex items-center gap-2">
                   <Input
                     className="h-8 text-xs"
@@ -669,6 +674,9 @@ export default function ValidacaoAdmissao({ candidato, onExameChange, onDadosBan
                     </Button>
                   )}
                 </div>
+                ) : d.observacao ? (
+                  <div className="text-xs text-muted-foreground">Observação: {d.observacao}</div>
+                ) : null}
                 {d.revisado_em && (
                   <div className="text-[10px] text-muted-foreground">Revisado em {fmtDate(d.revisado_em)}</div>
                 )}

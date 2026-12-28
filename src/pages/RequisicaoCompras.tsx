@@ -298,6 +298,14 @@ export default function RequisicaoComprasPage() {
     return list.sort((a, b) => b.numero - a.numero);
   }, [requisicoes, search, filterStatus, filterCentroCusto, filterUrgencia, filterSolicitante, filterDataIni, filterDataFim, filterGrupo, ocultarAgrupadas]);
 
+  const opcoesStatus = useMemo(() => {
+    const contar = (filtro: string) => requisicoes.filter(r => correspondeAoFiltroStatus(r, filtro)).length;
+    return [
+      { id: "Todos", descricao: `Todos os Status (${requisicoes.length})` },
+      ...[...Object.keys(statusColors), FILTRO_STATUS_AGRUPADA].map(st => ({ id: st, descricao: `${st} (${contar(st)})` })),
+    ];
+  }, [requisicoes]);
+
   const solicitantesUnicos = useMemo(() =>
     Array.from(new Set(requisicoes.map(r => r.solicitante).filter(Boolean))).sort(),
     [requisicoes]
@@ -674,14 +682,8 @@ export default function RequisicaoComprasPage() {
         </div>
         <div className="min-w-0">
           <Label className="text-xs">Status</Label>
-          <Select value={filterStatus} onValueChange={v => { setFilterStatus(v); setPageReq(1); }}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Todos">Todos os Status</SelectItem>
-              {Object.keys(statusColors).map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-              <SelectItem value={FILTRO_STATUS_AGRUPADA}>Agrupada</SelectItem>
-            </SelectContent>
-          </Select>
+          <BuscaSelect label="Status" value={filterStatus} onValueChange={v => { setFilterStatus(v); setPageReq(1); }}
+            options={opcoesStatus} placeholder="Todos os Status" placeholderBusca="Digite o status..." />
         </div>
         <div className="min-w-0">
           <Label className="text-xs">Urgência</Label>

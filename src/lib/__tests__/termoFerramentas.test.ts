@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { conteudoAssinaturaEntrega, conteudoAssinaturaTermo, erroAssinaturaEntrega, erroAssinaturaTermo, idsFerramentasDoVinculo } from "@/lib/termoFerramentas";
+import { conteudoAssinaturaEntrega, conteudoAssinaturaTermo, erroAssinaturaEntrega, erroAssinaturaTermo, erroEdicaoVinculo, idsFerramentasDoVinculo } from "@/lib/termoFerramentas";
 
 describe("erroAssinaturaTermo", () => {
   it("permite assinar termo ativo ainda não assinado", () => {
@@ -47,5 +47,19 @@ describe("erroAssinaturaEntrega", () => {
     const a = conteudoAssinaturaEntrega({ ...base, usuarioId: "u1" });
     expect(a).not.toBe(conteudoAssinaturaEntrega({ ...base, usuarioId: "u2" }));
     expect(a.startsWith("ENTREGA|")).toBe(true);
+  });
+});
+
+describe("erroEdicaoVinculo", () => {
+  it("permite editar vínculo ativo sem nenhuma assinatura", () => {
+    expect(erroEdicaoVinculo({ status: "Ativo", assinadoEm: "", entregaAssinadoEm: "" })).toBeNull();
+  });
+  it("bloqueia a edição após a assinatura do funcionário ou de quem entregou", () => {
+    const msg = "Este termo já foi assinado e não pode mais ser editado.";
+    expect(erroEdicaoVinculo({ status: "Ativo", assinadoEm: "2026-12-27T20:00:00Z" })).toBe(msg);
+    expect(erroEdicaoVinculo({ status: "Ativo", entregaAssinadoEm: "2026-12-27T20:00:00Z" })).toBe(msg);
+  });
+  it("bloqueia a edição de vínculo devolvido", () => {
+    expect(erroEdicaoVinculo({ status: "Devolvido" })).toBe("As ferramentas deste vínculo já foram devolvidas.");
   });
 });

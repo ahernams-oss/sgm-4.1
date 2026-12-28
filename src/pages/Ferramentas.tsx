@@ -22,7 +22,7 @@ import { Plus, Pencil, Trash2, Link, Unlink, ArrowRightLeft, Check, X, RotateCcw
 import BuscaSelect from "@/components/BuscaSelect";
 import AssinaturaEntregaTermoDialog from "@/components/AssinaturaEntregaTermoDialog";
 import { downloadPdfTermoResponsabilidade } from "@/lib/gerarPdfTermoResponsabilidade";
-import { formatarAssinaturaTermo } from "@/lib/termoFerramentas";
+import { erroEdicaoVinculo, formatarAssinaturaTermo } from "@/lib/termoFerramentas";
 import { usePermissao } from "@/hooks/usePermissao";
 import { toast } from "sonner";
 import { exibirData } from "@/lib/exibirData";
@@ -31,7 +31,7 @@ const estadosConservacao = ["Novo", "Bom", "Regular", "Ruim", "Inservível"];
 const statusOptions = ["Disponível", "Em Uso", "Emprestada", "Manutenção", "Baixada"];
 
 export default function FerramentasPage() {
-  const { ferramentas, vinculos, emprestimos, historico, addFerramenta, updateFerramenta, deleteFerramenta, addVinculoMulti, devolverVinculo, addEmprestimo, aprovarEmprestimo, rejeitarEmprestimo, devolverEmprestimo, refreshAll } = useFerramentas();
+  const { ferramentas, vinculos, emprestimos, historico, addFerramenta, updateFerramenta, deleteFerramenta, addVinculoMulti, updateVinculo, devolverVinculo, addEmprestimo, aprovarEmprestimo, rejeitarEmprestimo, devolverEmprestimo, refreshAll } = useFerramentas();
   const { funcionarios } = useFuncionarios();
   const { clientes } = useClientes();
   const { empresa } = useEmpresa();
@@ -60,6 +60,7 @@ export default function FerramentasPage() {
 
   // Vínculo dialog
   const [vinculoOpen, setVinculoOpen] = useState(false);
+  const [vinculoEditId, setVinculoEditId] = useState<string | null>(null);
   const [vinculoFerramentaIds, setVinculoFerramentaIds] = useState<string[]>([]);
   const [vinculoFuncionarioId, setVinculoFuncionarioId] = useState("");
   const [vinculoData, setVinculoData] = useState(new Date().toISOString().slice(0, 10));
@@ -115,12 +116,43 @@ export default function FerramentasPage() {
     if (selectedFerramentas.length === 0 || !func) return;
     const ids = selectedFerramentas.map(f => f.id);
     const descricoes = selectedFerramentas.map(f => `${f.codigo} - ${f.descricao}`);
-    await addVinculoMulti(ids, descricoes, func.id, func.nome, vinculoData, vinculoObs);
+    if (vinculoEditId) {
+      if (!(await updateVinculo(vinculoEditId, ids, descricoes, func.id, func.nome, vinculoData, vinculoObs))) return;
+    } else {
+      await addVinculoMulti(ids, descricoes, func.id, func.nome, vinculoData, vinculoObs);
+    }
+    setVinculoEditId(null);
     setVinculoOpen(false);
     setVinculoFerramentaIds([]);
     setVinculoFuncionarioId("");
     setVinculoObs("");
   };
+
+  const abrirNovoVinculo = (ids: string[]) => {
+    setVinculoEditId(null);
+    setVinculoFerramentaIds(ids);
+    setVinculoFuncionarioId("");
+    setVinculoData(new Date().toISOString().slice(0, 10));
+    setVinculoObs("");
+    setVinculoOpen(true);
+  };
+
+  const abrirEdicaoVinculo = (v: FerramentaVinculo) => {
+    const erro = erroEdicaoVinculo(v);
+    if (erro) { toast.error(erro); return; }
+    setVinculoEditId(v.id);
+    setVinculoFerramentaIds(v.ferramentasIds);
+    setVinculoFuncionarioId(v.funcionarioId);
+    setVinculoData(v.dataVinculo || new Date().toISOString().slice(0, 10));
+    setVinculoObs(v.observacoes || "");
+    setVinculoOpen(true);
+  };
+
+  // Na edição, as ferramentas do próprio vínculo continuam na lista, além das disponíveis.
+  const ferramentasParaVinculo = (() => {
+    const doVinculo = vinculoEditId ? (vinculos.find(v => v.id === vinculoEditId)?.ferramentasIds ?? []) : [];
+    return ferramentas.filter(f => f.status === "Disponível" || doVinculo.includes(f.id));
+  })();
 
   const handleGerarTermo = (v: FerramentaVinculo) => {
     const fers = v.ferramentasIds.map(fId => ferramentas.find(f => f.id === fId)).filter(Boolean) as Ferramenta[];
@@ -242,7 +274,7 @@ export default function FerramentasPage() {
                       <div className="flex gap-1 justify-end">
                         {podeEditar && <Button size="icon" variant="ghost" title="Editar" onClick={() => handleEdit(f)}><Pencil className="h-4 w-4" /></Button>}
                         <Button size="icon" variant="ghost" title="Histórico" onClick={() => { setHistoricoFerramentaId(f.id); setHistoricoOpen(true); }}><History className="h-4 w-4" /></Button>
-                        {podeVincular && <Button size="icon" variant="ghost" title="Vincular a Funcionário" disabled={f.status !== "Disponível"} onClick={() => { setVinculoFerramentaIds([f.id]); setVinculoOpen(true); }}><Link className="h-4 w-4" /></Button>}
+                        {podeVincular && <Button size="icon" variant="ghost" title="Vincular a Funcionário" disabled={f.status !== "Disponível"} onClick={() => abrirNovoVinculo([f.id])}><Link className="h-4 w-4" /></Button>}
                         {podeEmprestimos && <Button size="icon" variant="ghost" title="Emprestar" disabled={f.status !== "Disponível"} onClick={() => { setEmpFerramentaId(f.id); setEmprestimoOpen(true); }}><ArrowRightLeft className="h-4 w-4" /></Button>}
                         {podeExcluir && <Button size="icon" variant="ghost" title="Excluir" className="text-destructive" onClick={() => requestDelete(f.id)}><Trash2 className="h-4 w-4" /></Button>}
                       </div>
@@ -258,7 +290,7 @@ export default function FerramentasPage() {
         {/* VÍNCULOS */}
         <TabsContent value="vinculos" className="space-y-4">
           <div className="flex gap-2">
-            {podeVincular && <Button onClick={() => { setVinculoFerramentaIds([]); setVinculoOpen(true); }}><Plus className="mr-1 h-4 w-4" />Novo Vínculo</Button>}
+            {podeVincular && <Button onClick={() => abrirNovoVinculo([])}><Plus className="mr-1 h-4 w-4" />Novo Vínculo</Button>}
           </div>
           <div className="border rounded-lg overflow-auto">
             <Table>
@@ -316,6 +348,9 @@ export default function FerramentasPage() {
                     </TableCell>
                     <TableCell className="text-right">
                       <div className="flex gap-1 justify-end">
+                        {podeVincular && !erroEdicaoVinculo(v) && (
+                          <Button size="sm" variant="outline" title="Editar vínculo (disponível enquanto o termo não foi assinado)" onClick={() => abrirEdicaoVinculo(v)}><Pencil className="mr-1 h-4 w-4" />Editar</Button>
+                        )}
                         {v.status === "Ativo" && !v.entregaAssinadoEm && podeVincular && (
                           <Button size="sm" variant="outline" title="Assinar como responsável pela entrega" onClick={() => setEntregaVinculo(v)}><PenLine className="mr-1 h-4 w-4" />Assinar entrega</Button>
                         )}
@@ -490,15 +525,15 @@ export default function FerramentasPage() {
       {/* Dialog Vínculo */}
       <Dialog open={vinculoOpen} onOpenChange={setVinculoOpen}>
         <DialogContent className="max-w-lg max-h-[85vh] overflow-y-auto">
-          <DialogHeader><DialogTitle>Vincular Ferramentas a Funcionário</DialogTitle></DialogHeader>
+          <DialogHeader><DialogTitle>{vinculoEditId ? "Editar Vínculo" : "Vincular Ferramentas a Funcionário"}</DialogTitle></DialogHeader>
           <div className="space-y-3">
             <div>
-              <Label>Ferramentas Disponíveis</Label>
+              <Label>{vinculoEditId ? "Ferramentas do Vínculo e Disponíveis" : "Ferramentas Disponíveis"}</Label>
               <div className="border rounded-md p-3 max-h-48 overflow-y-auto space-y-2 mt-1">
-                {ferramentas.filter(f => f.status === "Disponível").length === 0 && (
+                {ferramentasParaVinculo.length === 0 && (
                   <p className="text-sm text-muted-foreground">Nenhuma ferramenta disponível.</p>
                 )}
-                {ferramentas.filter(f => f.status === "Disponível").map(f => (
+                {ferramentasParaVinculo.map(f => (
                   <label key={f.id} className="flex items-center gap-2 cursor-pointer hover:bg-muted/50 rounded p-1">
                     <Checkbox
                       checked={vinculoFerramentaIds.includes(f.id)}
@@ -524,7 +559,7 @@ export default function FerramentasPage() {
             <div><Label>Observações</Label><Textarea value={vinculoObs} onChange={e => setVinculoObs(e.target.value)} rows={2} /></div>
             <div className="flex gap-2 justify-end">
               <Button variant="outline" onClick={() => setVinculoOpen(false)}>Cancelar</Button>
-              <Button onClick={handleVincular} disabled={vinculoFerramentaIds.length === 0}>Vincular</Button>
+              <Button onClick={handleVincular} disabled={vinculoFerramentaIds.length === 0 || !vinculoFuncionarioId}>{vinculoEditId ? "Salvar" : "Vincular"}</Button>
             </div>
           </div>
         </DialogContent>

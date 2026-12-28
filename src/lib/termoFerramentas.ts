@@ -76,3 +76,13 @@ export function conteudoAssinaturaEntrega(d: DadosAssinaturaEntrega): string {
   const ferramentas = [...d.ferramentasIds].sort().join(",");
   return ["ENTREGA", d.vinculoId, d.usuarioId, d.funcionarioId, ferramentas, d.dataVinculo, d.assinadoEm, d.ip].join("|");
 }
+
+// ---- Edição do vínculo ----
+
+/** Motivo que impede editar o vínculo; null enquanto ninguém assinou o termo. */
+export function erroEdicaoVinculo(v: { status?: string | null; assinadoEm?: string | null; entregaAssinadoEm?: string | null } | null | undefined): string | null {
+  if (!v) return "Vínculo não encontrado.";
+  if ((v.status ?? "Ativo") !== "Ativo") return "As ferramentas deste vínculo já foram devolvidas.";
+  if (v.assinadoEm || v.entregaAssinadoEm) return "Este termo já foi assinado e não pode mais ser editado.";
+  return null;
+}

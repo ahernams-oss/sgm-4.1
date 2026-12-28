@@ -3,6 +3,7 @@ import { createContext, useContext, ReactNode } from "react";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
+import { erroEdicaoVinculo } from "@/lib/termoFerramentas";
 import { useProviderGate, useActivateProvider, gateQueries } from "@/lib/providerGate";
 
 export interface Ferramenta {
@@ -108,6 +109,8 @@ interface FerramentasContextType {
   updateFerramenta: (id: string, f: Partial<Omit<Ferramenta, "id">>) => Promise<void>;
   deleteFerramenta: (id: string) => Promise<void>;
   addVinculoMulti: (ferramentasIds: string[], ferramentasDescricoes: string[], funcionarioId: string, funcionarioNome: string, dataVinculo: string, observacoes: string) => Promise<void>;
+  /** Edita o vínculo enquanto o termo não tem assinatura; devolve true quando gravou. */
+  updateVinculo: (id: string, ferramentasIds: string[], ferramentasDescricoes: string[], funcionarioId: string, funcionarioNome: string, dataVinculo: string, observacoes: string) => Promise<boolean>;
   devolverVinculo: (id: string) => Promise<void>;
   addEmprestimo: (e: Omit<FerramentaEmprestimo, "id">) => Promise<void>;
   aprovarEmprestimo: (id: string, aprovadoPor: string) => Promise<void>;
@@ -249,6 +252,51 @@ export function FerramentasProvider({ children }: { children: ReactNode }) {
     await refreshAll();
   };
 
+  const updateVinculo = async (
+    id: string,
+    ferramentasIds: string[],
+    ferramentasDescricoes: string[],
+    funcionarioId: string,
+    funcionarioNome: string,
+    dataVinculo: string,
+    observacoes: string,
+  ): Promise<boolean> => {
+    const atual = vinculos.find(x => x.id === id);
+    const erro = erroEdicaoVinculo(atual);
+    if (erro || !atual) { toast.error(erro || "Vínculo não encontrado."); return false; }
+    if (ferramentasIds.length === 0) return false;
+    // Os filtros repetem a regra: se alguém assinou nesse meio-tempo, nada é gravado.
+    const { data: gravado, error } = await (supabase as any).from("ferramentas_vinculos").update({
+      ferramenta_id: ferramentasIds[0],
+      ferramenta_descricao: ferramentasDescricoes.join(", "),
+      ferramentas_ids: ferramentasIds,
+      ferramentas_descricoes: ferramentasDescricoes,
+      funcionario_id: funcionarioId,
+      funcionario_nome: funcionarioNome,
+      data_vinculo: dataVinculo,
+      observacoes,
+    }).eq("id", id).eq("status", "Ativo").is("assinado_em", null).is("entrega_assinado_em", null).select("id");
+    if (error) { toast.error(error.code === "42501" ? "Este termo já foi assinado e não pode mais ser editado." : "Erro ao salvar o vínculo."); return false; }
+    if (!gravado?.length) { toast.error("Este termo já foi assinado ou devolvido e não pode mais ser editado."); await refreshAll(); return false; }
+    for (const fId of atual.ferramentasIds.filter(x => !ferramentasIds.includes(x))) {
+      await (supabase as any).from("ferramentas").update({ status: "Disponível" }).eq("id", fId);
+    }
+    for (const fId of ferramentasIds.filter(x => !atual.ferramentasIds.includes(x))) {
+      await (supabase as any).from("ferramentas").update({ status: "Em Uso" }).eq("id", fId);
+    }
+    await addHistorico({
+      ferramentaId: ferramentasIds[0] ?? "",
+      ferramentaDescricao: ferramentasDescricoes.join(", "),
+      tipo: "Vínculo Editado",
+      descricao: `Vínculo editado: ${ferramentasDescricoes.length} ferramenta(s) com o funcionário ${funcionarioNome}`,
+      usuario: "",
+      dataEvento: new Date().toISOString().slice(0, 10),
+    });
+    toast.success("Vínculo atualizado!");
+    await refreshAll();
+    return true;
+  };
+
   const devolverVinculo = async (id: string) => {
     const v = vinculos.find(x => x.id === id);
     if (!v) return;
@@ -316,7 +364,7 @@ export function FerramentasProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <FerramentasContext.Provider value={{ ferramentas, vinculos, emprestimos, historico, addFerramenta, updateFerramenta, deleteFerramenta, addVinculoMulti, devolverVinculo, addEmprestimo, aprovarEmprestimo, rejeitarEmprestimo, devolverEmprestimo, addHistorico, refreshAll }}>
+    <FerramentasContext.Provider value={{ ferramentas, vinculos, emprestimos, historico, addFerramenta, updateFerramenta, deleteFerramenta, addVinculoMulti, updateVinculo, devolverVinculo, addEmprestimo, aprovarEmprestimo, rejeitarEmprestimo, devolverEmprestimo, addHistorico, refreshAll }}>
       {children}
     </FerramentasContext.Provider>
   );

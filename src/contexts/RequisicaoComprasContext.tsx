@@ -1,4 +1,5 @@
 import { contextoEstavel } from "@/lib/contextoEstavel";
+import { type DestinoAgrupamento, formatarRcs, liberarItensAgrupados, marcarItensAgrupados, origensDaAgrupada, rotuloAgrupamento } from "@/lib/agrupamentoRequisicao";
 import { createContext, useContext, ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchAll, insertRow, updateRow } from "@/lib/supabaseHelper";
@@ -19,6 +20,8 @@ export interface ItemRequisicaoCompras {
   observacao: string; quantidade: number; unidadeMedida: string;
   fabricanteId?: string; fabricanteNome?: string;
   anexo?: AnexoItemRequisicao | null;
+  /** Preenchidos quando a Inteligência de Compras leva o item para uma RC agrupada. */
+  agrupadoEm?: string; agrupadoNumero?: number; agrupadoEmData?: string;
 }
 export interface HistoricoStatusCompras { status: StatusRequisicaoCompras; dataHora: string; usuario: string; observacao: string; }
 export interface AnexoRequisicaoCompras { id: string; nome: string; tipo: string; base64: string; }
@@ -37,6 +40,8 @@ interface RequisicaoComprasContextType {
   updateRequisicao: (id: string, data: Partial<Omit<RequisicaoCompras, "id" | "numero" | "dataCriacao">>) => void;
   updateStatus: (id: string, status: StatusRequisicaoCompras, usuario: string, observacao?: string) => void;
   cancelarRequisicao: (id: string, usuario: string, motivo: string) => void;
+  /** Marca na RC de origem os itens levados para a RC agrupada e registra no histórico. */
+  marcarAgrupamento: (id: string, escolhido: (item: ItemRequisicaoCompras) => boolean, destino: DestinoAgrupamento, usuario: string) => Promise<void>;
 }
 
 const RequisicaoComprasContext = contextoEstavel<RequisicaoComprasContextType | undefined>("RequisicaoComprasContext:RequisicaoComprasContext", undefined);
@@ -104,12 +109,38 @@ export function RequisicaoComprasProvider({ children }: { children: ReactNode })
     invalidate();
   };
 
-  const cancelarRequisicao = (id: string, usuario: string, motivo: string) => {
-    updateStatus(id, "Cancelada", usuario, motivo);
+  const marcarAgrupamento = async (id: string, escolhido: (item: ItemRequisicaoCompras) => boolean, destino: DestinoAgrupamento, usuario: string) => {
+    const current = requisicoes.find(r => r.id === id);
+    if (!current) return;
+    const agora = new Date().toISOString();
+    const itens = marcarItensAgrupados(current.itens, escolhido, destino, agora);
+    const levados = itens.filter((i, idx) => i.agrupadoEm === destino.id && !current.itens[idx]?.agrupadoEm).length;
+    if (levados === 0) return;
+    const observacao = `${rotuloAgrupamento(itens)} pela Inteligência de Compras (${levados} de ${itens.length} item(ns) nesta operação)`;
+    await updateRow("requisicoes_compras", id, reqToRow({
+      ...current, itens,
+      historicoStatus: [...current.historicoStatus, { status: current.status, dataHora: agora, usuario, observacao }],
+    }));
+    invalidate();
+  };
+
+  const cancelarRequisicao = async (id: string, usuario: string, motivo: string) => {
+    const cancelada = requisicoes.find(r => r.id === id);
+    await updateStatus(id, "Cancelada", usuario, motivo);
+    if (!cancelada) return;
+    // Cancelar a RC agrupada devolve os itens às RCs de origem, que voltam a poder ser cotadas.
+    const agora = new Date().toISOString();
+    for (const origem of origensDaAgrupada(requisicoes, id)) {
+      await updateRow("requisicoes_compras", origem.id, reqToRow({
+        ...origem, itens: liberarItensAgrupados(origem.itens, id),
+        historicoStatus: [...origem.historicoStatus, { status: origem.status, dataHora: agora, usuario, observacao: `${formatarRcs(cancelada.numero)} (agrupada) foi cancelada: os itens voltaram para esta requisição` }],
+      }));
+    }
+    invalidate();
   };
 
   return (
-    <RequisicaoComprasContext.Provider value={{ requisicoes, addRequisicao, updateRequisicao, updateStatus, cancelarRequisicao }}>
+    <RequisicaoComprasContext.Provider value={{ requisicoes, addRequisicao, updateRequisicao, updateStatus, cancelarRequisicao, marcarAgrupamento }}>
       {children}
     </RequisicaoComprasContext.Provider>
   );

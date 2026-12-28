@@ -1,4 +1,5 @@
 import { isFornecedorSuspenso } from "@/lib/fornecedorSuspensao";
+import { itensACotar, motivoBloqueioCotacao } from "@/lib/agrupamentoRequisicao";
 import { useState, useMemo, useEffect, useCallback, type ReactNode } from "react";
 import { loadPersistedFilters, usePersistFilters } from "@/lib/persistedFilters";
 import { useSearchParams } from "@/lib/router-compat";
@@ -165,7 +166,8 @@ export default function CotacaoComprasPage() {
   const todosFornecedores = useMemo(() => clientes.filter(c => c.tipo === "Fornecedor"), [clientes]);
   // Fornecedores suspensos ficam fora de qualquer seleção de cotação.
   const fornecedores = useMemo(() => todosFornecedores.filter(f => !isFornecedorSuspenso(f)), [todosFornecedores]);
-  const reqDisponiveisParaCotacao = useMemo(() => requisicoes.filter(r => r.status === "Enviada" || r.status === "Em Cotação"), [requisicoes]);
+  // RC totalmente agrupada pela Inteligência de Compras é cotada só pela RC agrupada.
+  const reqDisponiveisParaCotacao = useMemo(() => requisicoes.filter(r => (r.status === "Enviada" || r.status === "Em Cotação") && !motivoBloqueioCotacao(r.itens)), [requisicoes]);
 
   const _cotSavedFilters = loadPersistedFilters<{ search: string; filterStatus: string; filterPeriodo: string; filterComprador: string; filterCentroCusto: string; filterUrgencia: string; filterDataIni: string; filterDataFim: string; }>("cotacao_compras_filters_v1");
   const [search, setSearch] = useState(_cotSavedFilters?.search ?? "");
@@ -500,6 +502,8 @@ export default function CotacaoComprasPage() {
     if (!selectedReqId) { toast({ title: "Selecione uma requisição", variant: "destructive" }); return; }
     const req = requisicoes.find(r => r.id === selectedReqId);
     if (!req) return;
+    const bloqueio = motivoBloqueioCotacao(req.itens);
+    if (bloqueio) { toast({ title: "Requisição agrupada", description: bloqueio, variant: "destructive" }); return; }
     const criada = await addCotacao({ requisicaoId: req.id, requisicaoNumero: req.numero, comprador: usuarioLogado?.nome || "Comprador" });
     // Gravação recusada: o erro já foi exibido; não avança a requisição nem avisa o grupo.
     if (!criada) return;
@@ -515,7 +519,7 @@ export default function CotacaoComprasPage() {
     if (!cot) return;
     const req = requisicoes.find(r => r.id === cot.requisicaoId);
     if (!req) return;
-    setPropItens(req.itens.map(i => ({ itemId: i.id, descricao: i.descricao, quantidade: i.quantidade, unidadeMedida: i.unidadeMedida, precoUnitario: 0, prazoEntrega: "", observacao: "", naoTem: false })));
+    setPropItens(itensACotar(req.itens).map(i => ({ itemId: i.id, descricao: i.descricao, quantidade: i.quantidade, unidadeMedida: i.unidadeMedida, precoUnitario: 0, prazoEntrega: "", observacao: "", naoTem: false })));
     setPropFornecedorId(""); setPropCondicao(""); setPropPrazo(""); setPropValidade(""); setPropObs("");
     setPropFrete(""); setPropOperacao("");
     setEditingPropostaId(null);
@@ -1062,7 +1066,7 @@ export default function CotacaoComprasPage() {
       const forn = todosFornecedores.find(f => f.id === enviarFornecedorId);
       if (!cot || !req || !forn) throw new Error("Dados não encontrados");
 
-      const itensConvite = req.itens.map(i => ({
+      const itensConvite = itensACotar(req.itens).map(i => ({
         itemId: i.id,
         descricao: i.descricao,
         quantidade: i.quantidade,
@@ -1105,7 +1109,7 @@ export default function CotacaoComprasPage() {
       const req = requisicoes.find(r => r.id === cot?.requisicaoId);
       if (!cot || !req) throw new Error("Dados não encontrados");
 
-      const itensConvite = req.itens.map(i => ({
+      const itensConvite = itensACotar(req.itens).map(i => ({
         itemId: i.id,
         descricao: i.descricao,
         quantidade: i.quantidade,
@@ -1278,7 +1282,7 @@ export default function CotacaoComprasPage() {
       const forn = todosFornecedores.find(f => f.id === enviarFornecedorId);
       if (!cot || !req || !forn) throw new Error("Dados não encontrados");
 
-      const itensConvite = req.itens.map(i => ({
+      const itensConvite = itensACotar(req.itens).map(i => ({
         itemId: i.id, descricao: i.descricao, quantidade: i.quantidade, unidadeMedida: i.unidadeMedida,
       }));
 
@@ -1348,7 +1352,7 @@ export default function CotacaoComprasPage() {
       const req = requisicoes.find(r => r.id === cot?.requisicaoId);
       if (!cot || !req) throw new Error("Dados não encontrados");
 
-      const itensConvite = req.itens.map(i => ({
+      const itensConvite = itensACotar(req.itens).map(i => ({
         itemId: i.id, descricao: i.descricao, quantidade: i.quantidade, unidadeMedida: i.unidadeMedida,
       }));
 

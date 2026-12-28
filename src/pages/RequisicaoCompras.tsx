@@ -28,7 +28,7 @@ import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useToast } from "@/hooks/use-toast";
-import { Plus, Trash2, Search, Eye, FileText, Clock, Paperclip, X, ChevronsUpDown, Check, XCircle, Pencil, MoreHorizontal, AlertTriangle, Maximize2, Minimize2 } from "lucide-react";
+import { Plus, Trash2, Search, Eye, FileText, Clock, Paperclip, X, ChevronsUpDown, Check, XCircle, Pencil, MoreHorizontal, AlertTriangle, Maximize2, Minimize2, Layers } from "lucide-react";
 import { DoubleConfirmDelete, useDoubleConfirmDelete } from "@/components/DoubleConfirmDelete";
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -47,6 +47,7 @@ import { enviarWhatsApp } from "@/lib/whatsapp";
 import { avisarSolicitacaoCompraAberta } from "@/lib/emailCompras";
 import { notificarCompras, formatarPrioridade, formatarDataHora, formatarData, formatarPedido } from "@/lib/notificacoesCompras";
 import { cotacaoVigenteDaRequisicao } from "@/lib/statusCotacaoRequisicao";
+import { formatarRcs, motivoBloqueioCotacao, origensDaAgrupada, rotuloAgrupamento, situacaoAgrupamento } from "@/lib/agrupamentoRequisicao";
 
 const statusColors: Record<StatusRequisicaoCompras, string> = {
   Rascunho: "bg-muted text-muted-foreground",
@@ -113,7 +114,7 @@ export default function RequisicaoComprasPage() {
       return JSON.parse(raw) as {
         search: string; filterStatus: string; filterCentroCusto: string;
         filterUrgencia: string; filterSolicitante: string;
-        filterDataIni: string; filterDataFim: string; filterGrupo?: string;
+        filterDataIni: string; filterDataFim: string; filterGrupo?: string; ocultarAgrupadas?: boolean;
       };
     } catch { return null; }
   };
@@ -126,6 +127,8 @@ export default function RequisicaoComprasPage() {
   const [filterDataIni, setFilterDataIni] = useState(_savedFilters?.filterDataIni ?? "");
   const [filterDataFim, setFilterDataFim] = useState(_savedFilters?.filterDataFim ?? "");
   const [filterGrupo, setFilterGrupo] = useState<string>(_savedFilters?.filterGrupo ?? "Todos");
+  // RCs cujos itens foram todos levados para uma RC agrupada: visíveis por padrão, para o solicitante acompanhar.
+  const [ocultarAgrupadas, setOcultarAgrupadas] = useState<boolean>(_savedFilters?.ocultarAgrupadas ?? false);
 
 
   const [pageReq, setPageReq] = useState(1);
@@ -153,10 +156,10 @@ export default function RequisicaoComprasPage() {
     try {
       localStorage.setItem(FILTERS_KEY, JSON.stringify({
         search, filterStatus, filterCentroCusto, filterUrgencia,
-        filterSolicitante, filterDataIni, filterDataFim, filterGrupo,
+        filterSolicitante, filterDataIni, filterDataFim, filterGrupo, ocultarAgrupadas,
       }));
     } catch { /* ignore */ }
-  }, [search, filterStatus, filterCentroCusto, filterUrgencia, filterSolicitante, filterDataIni, filterDataFim, filterGrupo]);
+  }, [search, filterStatus, filterCentroCusto, filterUrgencia, filterSolicitante, filterDataIni, filterDataFim, filterGrupo, ocultarAgrupadas]);
 
 
   const loadJustificativas = async () => {
@@ -271,6 +274,7 @@ export default function RequisicaoComprasPage() {
   const filtered = useMemo(() => {
     let list = requisicoes;
     if (filterStatus !== "Todos") list = list.filter(r => r.status === filterStatus);
+    if (ocultarAgrupadas) list = list.filter(r => situacaoAgrupamento(r.itens).tipo !== "total");
     if (filterGrupo !== "Todos") list = list.filter(r => gruposDaReq(r).includes(filterGrupo));
     if (filterCentroCusto !== "Todos") list = list.filter(r => r.centroCusto === filterCentroCusto);
     if (filterUrgencia !== "Todas") list = list.filter(r => r.urgencia === filterUrgencia);
@@ -292,7 +296,7 @@ export default function RequisicaoComprasPage() {
     }
 
     return list.sort((a, b) => b.numero - a.numero);
-  }, [requisicoes, search, filterStatus, filterCentroCusto, filterUrgencia, filterSolicitante, filterDataIni, filterDataFim, filterGrupo]);
+  }, [requisicoes, search, filterStatus, filterCentroCusto, filterUrgencia, filterSolicitante, filterDataIni, filterDataFim, filterGrupo, ocultarAgrupadas]);
 
   const solicitantesUnicos = useMemo(() =>
     Array.from(new Set(requisicoes.map(r => r.solicitante).filter(Boolean))).sort(),
@@ -307,7 +311,11 @@ export default function RequisicaoComprasPage() {
   const limparFiltros = () => {
     setSearch(""); setFilterStatus("Todos"); setFilterCentroCusto("Todos");
     setFilterUrgencia("Todas"); setFilterSolicitante("Todos");
-    setFilterDataIni(""); setFilterDataFim(""); setFilterGrupo("Todos");
+    setFilterDataIni(""); setFilterDataFim(""); setFilterGrupo("Todos"); setOcultarAgrupadas(false);
+  };
+  /** Leva a grade até a RC informada, limpando os filtros que poderiam escondê-la. */
+  const irParaRequisicao = (numero: number) => {
+    limparFiltros(); setSearch(formatarRcs(numero)); setPageReq(1); setViewReq(null);
   };
 
   const resetForm = () => {
@@ -591,7 +599,7 @@ export default function RequisicaoComprasPage() {
     r.urgencia || "-",
     gruposDaReq(r).map(grupoLabel).join(", ") || "-",
     r.prazoDesejado ? new Date(r.prazoDesejado + "T12:00:00").toLocaleDateString("pt-BR") : "-",
-    r.status || "-",
+    [r.status || "-", rotuloAgrupamento(r.itens || [])].filter(Boolean).join(" — "),
     String((r.itens || []).length),
     (r.itens || []).map(i => `${i.quantidade} ${i.unidadeMedida} - ${i.descricao}`).join(" | ") || "-",
   ]);
@@ -715,6 +723,11 @@ export default function RequisicaoComprasPage() {
         <Button variant="outline" onClick={limparFiltros} className="w-full sm:w-auto">
           <X className="mr-2 h-4 w-4" />Limpar
         </Button>
+        <label className="flex min-h-10 items-center gap-2 text-sm">
+          <input type="checkbox" className="h-4 w-4 accent-primary" checked={ocultarAgrupadas}
+            onChange={e => { setOcultarAgrupadas(e.target.checked); setPageReq(1); }} />
+          Ocultar agrupadas
+        </label>
       </div>
 
       <div className="border rounded-lg">
@@ -737,12 +750,36 @@ export default function RequisicaoComprasPage() {
               // Cotação cancelada fica no histórico e não conta como cotação da requisição.
               const cotacaoExist = cotacaoVigenteDaRequisicao(cotacoesDaReq, r.id);
               const pedidosDaReq = pedidos.filter(p => p.requisicaoId === r.id || cotacoesDaReq.some(c => p.cotacaoId === c.id));
+              // RC agrupada pela Inteligência de Compras: sem cotação própria, acompanha a cotação e a ordem da RC agrupada.
+              const agrup = situacaoAgrupamento(r.itens);
+              const idsDestino = agrup.destinos.map(d => d.id);
+              const seguirDestino = agrup.tipo !== "nenhum" && cotacoesDaReq.length === 0;
+              const cotacoesMostradas = seguirDestino ? cotacoes.filter(c => idsDestino.includes(c.requisicaoId)) : cotacoesDaReq;
+              const pedidosMostrados = seguirDestino && pedidosDaReq.length === 0
+                ? pedidos.filter(p => idsDestino.includes(p.requisicaoId) || cotacoesMostradas.some(c => p.cotacaoId === c.id))
+                : pedidosDaReq;
+              const origens = origensDaAgrupada(requisicoes, r.id);
+              const seloAgrupamento = agrup.tipo !== "nenhum" && (
+                <span className="flex flex-col items-center gap-0.5">
+                  <Badge className="bg-violet-100 text-violet-900 hover:bg-violet-100 dark:bg-violet-950 dark:text-violet-100">
+                    <Layers className="mr-1 h-3 w-3" />{agrup.tipo === "total" ? "Agrupada" : "Parcialmente agrupada"}
+                  </Badge>
+                  {agrup.destinos.map(d => (
+                    <button key={d.id} type="button" onClick={() => irParaRequisicao(d.numero)}
+                      className="font-mono text-xs text-primary underline underline-offset-2 hover:opacity-80"
+                      title={`Ver ${formatarRcs(d.numero)}, que reúne os itens desta requisição`}>
+                      na {formatarRcs(d.numero)}
+                    </button>
+                  ))}
+                </span>
+              );
 
               const horasDesdeCriacao = (Date.now() - new Date(r.dataCriacao).getTime()) / 3600000;
               const diasDesdeCriacao = horasDesdeCriacao / 24;
               const cotacaoPendente = cotacaoExist && !["Finalizada", "Cancelada"].includes(cotacaoExist.status);
-              const semCotacao = !cotacaoExist && !["Cancelada", "Recusada", "Concluída"].includes(r.status);
-              const semCotacaoIniciada = !cotacaoExist && !["Rascunho", "Cancelada", "Recusada", "Concluída"].includes(r.status);
+              // RC totalmente agrupada não espera cotação própria: não entra nos alertas de atraso.
+              const semCotacao = !cotacaoExist && agrup.tipo !== "total" && !["Cancelada", "Recusada", "Concluída"].includes(r.status);
+              const semCotacaoIniciada = !cotacaoExist && agrup.tipo !== "total" && !["Rascunho", "Cancelada", "Recusada", "Concluída"].includes(r.status);
               const alertaUrgente = (r.urgencia === "Urgente" || r.urgencia === "Alta") && horasDesdeCriacao > 12 && (semCotacao || cotacaoPendente);
               const alertaAtrasoCotacao = semCotacaoIniciada && (
                 (r.urgencia === "Normal" && diasDesdeCriacao > 5) ||
@@ -779,10 +816,21 @@ export default function RequisicaoComprasPage() {
                     : <span className="text-muted-foreground">-</span>;
                 })(),
                 itens: r.itens.length,
-                status: <Badge className={statusColors[r.status]}>{r.status}</Badge>,
-                cotacao: cotacoesDaReq.length > 0 ? (
+                status: (
+                  <span className="flex flex-col items-center gap-1">
+                    {/* Totalmente agrupada e sem cotação própria: o selo substitui o status, que não anda mais sozinho. */}
+                    {!(agrup.tipo === "total" && seguirDestino) && <Badge className={statusColors[r.status]}>{r.status}</Badge>}
+                    {seloAgrupamento}
+                    {origens.length > 0 && (
+                      <Badge variant="outline" className="border-violet-300 text-violet-900 dark:text-violet-100" title={`Reúne itens de ${origens.map(o => formatarRcs(o.numero)).join(", ")}`}>
+                        <Layers className="mr-1 h-3 w-3" />Reúne {origens.length} RC{origens.length > 1 ? "s" : ""}
+                      </Badge>
+                    )}
+                  </span>
+                ),
+                cotacao: cotacoesMostradas.length > 0 ? (
                   <div className="flex flex-col items-center gap-0.5">
-                    {cotacoesDaReq.map(c => (
+                    {cotacoesMostradas.map(c => (
                       <button
                         key={c.id}
                         type="button"
@@ -795,9 +843,9 @@ export default function RequisicaoComprasPage() {
                     ))}
                   </div>
                 ) : <span className="text-muted-foreground text-sm">-</span>,
-                ordemCompra: pedidosDaReq.length > 0 ? (
+                ordemCompra: pedidosMostrados.length > 0 ? (
                   <div className="flex flex-col items-center gap-0.5">
-                    {pedidosDaReq.map(p => (
+                    {pedidosMostrados.map(p => (
                       <button
                         key={p.id}
                         type="button"
@@ -843,6 +891,8 @@ export default function RequisicaoComprasPage() {
                       )}
                       {podeIniciarCotacao && (
                         <DropdownMenuItem onClick={async () => {
+                          const bloqueio = motivoBloqueioCotacao(r.itens);
+                          if (bloqueio) { toast({ title: "Requisição agrupada", description: bloqueio, variant: "destructive" }); return; }
                           const existente = cotacaoVigenteDaRequisicao(cotacoes, r.id);
                           let cotacaoAberta = existente?.id;
                           if (existente) {
@@ -1139,6 +1189,34 @@ export default function RequisicaoComprasPage() {
                 <div><span className="font-medium text-muted-foreground">Prazo:</span> {viewReq.prazoDesejado ? format(new Date(viewReq.prazoDesejado), "dd/MM/yyyy") : "-"}</div>
                 <div className="col-span-2"><span className="font-medium text-muted-foreground">Status:</span> <Badge className={statusColors[viewReq.status]}>{viewReq.status}</Badge></div>
               </div>
+              {situacaoAgrupamento(viewReq.itens).tipo !== "nenhum" && (
+                <div className="rounded-md border border-violet-300 bg-violet-50 p-3 text-sm text-violet-950 dark:bg-violet-950/40 dark:text-violet-100">
+                  <p className="flex items-center gap-2 font-semibold"><Layers className="h-4 w-4" />{rotuloAgrupamento(viewReq.itens)}</p>
+                  <p className="mt-1">
+                    {situacaoAgrupamento(viewReq.itens).tipo === "total"
+                      ? "O setor de Compras juntou esta requisição com outras para comprar em maior volume. A cotação e a ordem de compra são acompanhadas pela requisição agrupada."
+                      : "Parte dos itens foi juntada com outras requisições; os itens marcados abaixo seguem pela requisição agrupada e os demais continuam nesta."}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {situacaoAgrupamento(viewReq.itens).destinos.map(d => (
+                      <Button key={d.id} size="sm" variant="outline" onClick={() => irParaRequisicao(d.numero)}>Ver {formatarRcs(d.numero)}</Button>
+                    ))}
+                  </div>
+                </div>
+              )}
+              {origensDaAgrupada(requisicoes, viewReq.id).length > 0 && (
+                <div className="rounded-md border border-violet-300 bg-violet-50 p-3 text-sm text-violet-950 dark:bg-violet-950/40 dark:text-violet-100">
+                  <p className="flex items-center gap-2 font-semibold"><Layers className="h-4 w-4" />Requisição agrupada — reúne itens de:</p>
+                  <ul className="mt-1 space-y-0.5">
+                    {origensDaAgrupada(requisicoes, viewReq.id).map(o => (
+                      <li key={o.id}>
+                        <button type="button" className="font-mono text-primary underline underline-offset-2" onClick={() => irParaRequisicao(o.numero)}>{formatarRcs(o.numero)}</button>
+                        {" — "}{o.solicitante}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
               <div><span className="font-medium text-muted-foreground text-sm">Justificativa:</span><p className="text-sm mt-1">{viewReq.justificativa}</p></div>
               <div>
                 <span className="font-medium text-muted-foreground text-sm">Itens ({viewReq.itens.length})</span>
@@ -1147,7 +1225,10 @@ export default function RequisicaoComprasPage() {
                   <TableBody>
                     {viewReq.itens.map(i => (
                       <TableRow key={i.id}>
-                        <TableCell>{i.descricao}</TableCell>
+                        <TableCell>
+                          {i.descricao}
+                          {i.agrupadoEm && <Badge className="ml-2 bg-violet-100 text-violet-900 hover:bg-violet-100 dark:bg-violet-950 dark:text-violet-100">Na {formatarRcs(i.agrupadoNumero ?? 0)}</Badge>}
+                        </TableCell>
                         <TableCell className="text-xs">{i.especificacaoTecnica || "-"}</TableCell>
                         <TableCell className="text-xs">{i.fabricanteNome || "-"}</TableCell>
                         <TableCell className="text-xs">{i.observacao || "-"}</TableCell>

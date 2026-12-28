@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { itensACotar } from "@/lib/agrupamentoRequisicao";
 import { loadPersistedFilters, usePersistFilters } from "@/lib/persistedFilters";
 import { useNavigate } from "@/lib/router-compat";
 import { useCotacaoCompras } from "@/contexts/CotacaoComprasContext";
@@ -54,7 +55,7 @@ interface GrupoRCs {
 
 export default function InteligenciaComprasPage() {
   const { cotacoes } = useCotacaoCompras();
-  const { requisicoes, addRequisicao, updateStatus } = useRequisicaoCompras();
+  const { requisicoes, addRequisicao, marcarAgrupamento } = useRequisicaoCompras();
   const { materiais } = useMateriaisServicos();
   const { grupos: gruposCat, subGrupos, classes } = useCategoriasCompras();
   const { usuarioLogado } = useAuth();
@@ -107,7 +108,8 @@ export default function InteligenciaComprasPage() {
       const req = requisicoes.find(r => r.id === cot.requisicaoId);
       if (!req) continue;
       for (const item of req.itens) {
-        if (!item.materialId) continue;
+        // Item já levado para uma RC agrupada não entra em outro agrupamento.
+        if (!item.materialId || item.agrupadoEm) continue;
         const key = item.materialId;
         const origem: OrigemItem = {
           cotacaoId: cot.id, cotacaoNumero: cot.numero,
@@ -127,7 +129,11 @@ export default function InteligenciaComprasPage() {
   // ===== Grupos de RCs por CC + Grupo de Material =====
   const gruposRCs = useMemo<GrupoRCs[]>(() => {
     // Considera RCs ainda não cotadas
-    const rcsCandidatas = requisicoes.filter(r => r.status === "Enviada" || r.status === "Rascunho");
+    // Itens já levados para uma RC agrupada não entram em outro agrupamento.
+    const rcsCandidatas = requisicoes
+      .filter(r => r.status === "Enviada" || r.status === "Rascunho")
+      .map(r => ({ ...r, itens: itensACotar(r.itens) }))
+      .filter(r => r.itens.length > 0);
     const map = new Map<string, GrupoRCs>();
 
     for (const rc of rcsCandidatas) {
@@ -217,14 +223,13 @@ export default function InteligenciaComprasPage() {
     });
     // Gravação recusada: o erro já foi exibido; não marca as requisições de origem.
     if (!consolidada) return;
-    for (const grupo of selectedGroups) {
-      const reqsUnicos = [...new Set(grupo.origens.map(o => o.requisicaoId))];
-      for (const reqId of reqsUnicos) {
-        const r = requisicoes.find(x => x.id === reqId);
-        if (!r) continue;
-        await updateStatus(reqId, r.status, usuarioLogado?.nome || "Inteligência",
-          `Item "${grupo.descricao}" incluído em cotação consolidada (Inteligência de Compras)`);
-      }
+    // Uma gravação por RC de origem: marca os itens levados e registra no histórico.
+    const itensPorReq = new Map<string, Set<string>>();
+    for (const o of selectedGroups.flatMap(g => g.origens)) {
+      itensPorReq.set(o.requisicaoId, (itensPorReq.get(o.requisicaoId) ?? new Set()).add(o.itemId));
+    }
+    for (const [reqId, itemIds] of itensPorReq) {
+      await marcarAgrupamento(reqId, i => itemIds.has(i.id), { id: consolidada.id, numero: consolidada.numero }, usuarioLogado?.nome || "Inteligência");
     }
     toast({ title: `Requisição consolidada criada com ${itensConsolidados.length} item(ns) de ${rcsOrigem.length} RC(s).` });
     setConfirmOpen(false);
@@ -291,8 +296,8 @@ export default function InteligenciaComprasPage() {
     if (!unificada) return;
 
     for (const rc of selectedRCList) {
-      await updateStatus(rc.id, rc.status, usuarioLogado?.nome || "Inteligência",
-        `Itens do grupo "${activeGroup.grupoNome}" incluídos em RC unificada (Inteligência de Compras)`);
+      await marcarAgrupamento(rc.id, i => !!i.materialId && materialToGrupo.get(i.materialId)?.id === activeGroup.grupoId,
+        { id: unificada.id, numero: unificada.numero }, usuarioLogado?.nome || "Inteligência");
     }
 
     toast({ title: `RC unificada criada com ${itensConsolidados.length} item(ns) de ${selectedRCList.length} requisições.` });

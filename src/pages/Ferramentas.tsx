@@ -19,6 +19,7 @@ import { Badge } from "@/components/ui/badge";
 import { Textarea } from "@/components/ui/textarea";
 import FormSection from "@/components/FormSection";
 import { Plus, Pencil, Trash2, Link, Unlink, ArrowRightLeft, Check, X, RotateCcw, FileText, Search, History, PenLine } from "lucide-react";
+import BuscaSelect from "@/components/BuscaSelect";
 import AssinaturaEntregaTermoDialog from "@/components/AssinaturaEntregaTermoDialog";
 import { downloadPdfTermoResponsabilidade } from "@/lib/gerarPdfTermoResponsabilidade";
 import { formatarAssinaturaTermo } from "@/lib/termoFerramentas";
@@ -77,6 +78,14 @@ export default function FerramentasPage() {
   const [historicoFerramentaId, setHistoricoFerramentaId] = useState("");
 
   const clientesTipo = clientes.filter(c => c.tipo === "Cliente");
+  const opcoesCentroCusto = clientesTipo.map(c => ({ id: c.id, descricao: c.nome }));
+  const opcoesFuncionario = funcionarios.filter(f => f.status === "Ativo").map(f => {
+    const cargo = cargos.find(c => c.id === f.cargoId)?.nome || "";
+    return { id: f.id, descricao: cargo ? `${f.nome} — ${cargo}` : f.nome, textoBusca: f.cpf || "" };
+  });
+  const opcoesFerramentaDisponivel = ferramentas.filter(f => f.status === "Disponível").map(f => ({
+    id: f.id, descricao: `${f.codigo} - ${f.descricao} (${f.centroCustoAtualNome || "Sem CC"})`, textoBusca: `${f.numeroSerie} ${f.patrimonio} ${f.marca} ${f.modelo}`,
+  }));
 
   const handleSave = async () => {
     if (editId ? !podeEditar : !podeCriar) { toast.error("Você não possui permissão para esta ação."); return; }
@@ -460,13 +469,10 @@ export default function FerramentasPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                 <div>
                   <Label>Centro de Custo Atual</Label>
-                  <Select value={form.centroCustoAtualId} onValueChange={v => {
+                  <BuscaSelect label="Centro de Custo Atual" placeholderBusca="Buscar centro de custo..." value={form.centroCustoAtualId} options={opcoesCentroCusto} onValueChange={v => {
                     const c = clientesTipo.find(x => x.id === v);
                     setForm(p => ({ ...p, centroCustoAtualId: v, centroCustoAtualNome: c?.nome || "" }));
-                  }}>
-                    <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                    <SelectContent>{clientesTipo.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent>
-                  </Select>
+                  }} />
                 </div>
               </div>
             </FormSection>
@@ -512,10 +518,7 @@ export default function FerramentasPage() {
             </div>
             <div>
               <Label>Funcionário</Label>
-              <Select value={vinculoFuncionarioId} onValueChange={setVinculoFuncionarioId}>
-                <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                <SelectContent>{funcionarios.filter(f => f.status === "Ativo").map(f => <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>)}</SelectContent>
-              </Select>
+              <BuscaSelect label="Funcionário" placeholderBusca="Buscar por nome, CPF ou cargo..." value={vinculoFuncionarioId} onValueChange={setVinculoFuncionarioId} options={opcoesFuncionario} limite={100} />
             </div>
             <div><Label>Data do Vínculo</Label><Input type="date" value={vinculoData} onChange={e => setVinculoData(e.target.value)} /></div>
             <div><Label>Observações</Label><Textarea value={vinculoObs} onChange={e => setVinculoObs(e.target.value)} rows={2} /></div>
@@ -534,17 +537,11 @@ export default function FerramentasPage() {
           <div className="space-y-3">
             <div>
               <Label>Ferramenta</Label>
-              <Select value={empFerramentaId} onValueChange={setEmpFerramentaId}>
-                <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                <SelectContent>{ferramentas.filter(f => f.status === "Disponível").map(f => <SelectItem key={f.id} value={f.id}>{f.codigo} - {f.descricao} ({f.centroCustoAtualNome || "Sem CC"})</SelectItem>)}</SelectContent>
-              </Select>
+              <BuscaSelect label="Ferramenta" placeholderBusca="Buscar por código, descrição, série ou patrimônio..." value={empFerramentaId} onValueChange={setEmpFerramentaId} options={opcoesFerramentaDisponivel} limite={100} />
             </div>
             <div>
               <Label>Centro de Custo Destino</Label>
-              <Select value={empDestinoId} onValueChange={setEmpDestinoId}>
-                <SelectTrigger><SelectValue placeholder="Selecione..." /></SelectTrigger>
-                <SelectContent>{clientesTipo.map(c => <SelectItem key={c.id} value={c.id}>{c.nome}</SelectItem>)}</SelectContent>
-              </Select>
+              <BuscaSelect label="Centro de Custo Destino" placeholderBusca="Buscar centro de custo..." value={empDestinoId} onValueChange={setEmpDestinoId} options={opcoesCentroCusto} />
             </div>
             <div><Label>Devolução Prevista</Label><Input type="date" value={empDevolucaoPrevista} onChange={e => setEmpDevolucaoPrevista(e.target.value)} /></div>
             <div><Label>Observações</Label><Textarea value={empObs} onChange={e => setEmpObs(e.target.value)} rows={2} /></div>

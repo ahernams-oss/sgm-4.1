@@ -12,7 +12,7 @@ import { SolicitacaoServico } from "@/contexts/SolicitacoesServicosContext";
 import { useOrcamentos } from "@/contexts/OrcamentosContext";
 import { supabase } from "@/integrations/supabase/client";
 import { formatNumeroAno } from "@/lib/formatNumero";
-import { bdiEventuaisDoContrato, resumoValoresOs } from "@/lib/valorTotalOs";
+import { bdiEventuaisDoContrato, resumoValoresOs, entraNoValorTotal, somaValorTotalFiltrado } from "@/lib/valorTotalOs";
 import { useNavigate, useSearchParams, Link } from "@/lib/router-compat";
 import { useOrdensServico, OrdemServico, MaterialOS, ProfissionalOS, AnexoOS, FotoOS, ObservacaoOS, ObservacaoFiscalizacao, TIPOS_OS, TipoOS } from "@/contexts/OrdensServicoContext";
 import { correspondeTipoOs, FILTRO_TIPO_OS_TODOS } from "@/lib/filtroTipoOs";
@@ -1299,10 +1299,9 @@ export default function OrdensServicoPage() {
   const temFiltrosAtivos = busca || filtroSituacao !== "Todas" || filtroCliente !== "Todos" || filtroPrioridade !== "Todas" || filtroDataInicio || filtroDataFim || filtroConfirmadoIni || filtroConfirmadoFim || filtroValidadaIni || filtroValidadaFim || filtroFaturamentoIni || filtroFaturamentoFim || filtroOrigem !== "all" || filtroFotos !== "all" || filtroTipoOs !== FILTRO_TIPO_OS_TODOS;
 
   const totalValorFiltrado = useMemo(() => {
-    return ordensFiltradas.reduce((acc, os) => {
-      return acc + totalOs(os);
-    }, 0);
+    return somaValorTotalFiltrado(ordensFiltradas, totalOs);
   }, [ordensFiltradas, contratosPorCliente]);
+  const canceladasFiltradas = useMemo(() => ordensFiltradas.filter((os) => !entraNoValorTotal(os)).length, [ordensFiltradas]);
 
   // Saldo VTM (Mensal / Anual) para o cliente selecionado
   const parseBRLNum = (s?: string) => {
@@ -1940,7 +1939,9 @@ export default function OrdensServicoPage() {
               </span>
             </div>
             <div className="text-right">
-              <p className="text-xs text-muted-foreground">Valor Total</p>
+              <p className="text-xs text-muted-foreground">
+                Valor Total{canceladasFiltradas > 0 ? ` (sem ${canceladasFiltradas} cancelada${canceladasFiltradas > 1 ? "s" : ""})` : ""}
+              </p>
               <p className="text-xl font-bold text-primary">
                 {totalValorFiltrado.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}
               </p>

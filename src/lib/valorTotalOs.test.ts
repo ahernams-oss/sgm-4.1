@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bdiEventuaisDoContrato, resumoValoresOs } from "./valorTotalOs";
+import { bdiEventuaisDoContrato, resumoValoresOs, somaValorTotalFiltrado } from "./valorTotalOs";
 
 describe("valores da O.S. com serviços eventuais", () => {
   it("soma os eventuais ao total, com o BDI de serviços do contrato", () => {
@@ -22,5 +22,16 @@ describe("valores da O.S. com serviços eventuais", () => {
   });
   it("sem eventuais, o total continua itens + BDI", () => {
     expect(resumoValoresOs({ materiais: [{ valorTotal: 72.66 }], bdi: 25 }).total).toBeCloseTo(90.825);
+  });
+});
+
+describe("valor total da barra de O.S. filtradas", () => {
+  it("não soma as ordens canceladas", () => {
+    const ordens = [
+      { situacao: "Aberta", v: 100 },
+      { situacao: "Cancelada", v: 229.11 },
+      { situacao: "Validada", v: 50 },
+    ];
+    expect(somaValorTotalFiltrado(ordens, (o) => o.v)).toBe(150);
   });
 });

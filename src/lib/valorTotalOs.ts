@@ -37,3 +37,11 @@ export function resumoValoresOs(os: {
   const valorBdiEventuais = eventuais * (bdiEventuais / 100);
   return { itens, bdi, valorBdi, eventuais, bdiEventuais, valorBdiEventuais, total: itens + valorBdi + eventuais + valorBdiEventuais };
 }
+
+/** O.S. cancelada continua na grade, mas não entra no valor total da barra de filtros. */
+export const entraNoValorTotal = (os: { situacao?: string | null }) => os.situacao !== "Cancelada";
+
+/** Soma do valor total das O.S. filtradas, sem as canceladas. */
+export function somaValorTotalFiltrado<T extends { situacao?: string | null }>(ordens: T[], valor: (os: T) => number): number {
+  return ordens.filter(entraNoValorTotal).reduce((acc, os) => acc + valor(os), 0);
+}

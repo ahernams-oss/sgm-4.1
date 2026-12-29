@@ -24,7 +24,7 @@ export default function ItensContratoPlano({ itens, onChange, catalogo, bdi, tab
 }) {
   const [busca, setBusca] = useState("");
   const [pagina, setPagina] = useState(1);
-  const [porPagina, setPorPagina] = useState(5);
+  const [porPagina, setPorPagina] = useState(7);
 
   const resultados = useMemo(() => {
     const bruto = busca.trim();

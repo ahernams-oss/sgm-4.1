@@ -1,0 +1,2 @@
+DROP INDEX IF EXISTS public.plano_manutencao_atividades_plano_id_idx;
+DROP INDEX IF EXISTS public.plano_manutencao_execucoes_plano_id_idx;

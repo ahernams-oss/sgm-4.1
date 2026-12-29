@@ -4,9 +4,9 @@ import App from "@/App";
 export const Route = createFileRoute("/engenharia/operacao-smart-plm")({
   ssr: false,
   head: () => ({ meta: [
-    { title: "Operação SMART PLM — SGM Lasant" },
-    { name: "description", content: "Operação dos planos de manutenção Lasant: atividades, agenda, checklist e histórico de execução." },
-    { property: "og:title", content: "Operação SMART PLM — SGM Lasant" },
+    { title: "SMART PLANO — SGM Lasant" },
+    { name: "description", content: "Execução em campo dos planos de manutenção Lasant: atividades, quantidades executadas, fotos e histórico." },
+    { property: "og:title", content: "SMART PLANO — SGM Lasant" },
     { property: "og:description", content: "Acompanhamento e registro das atividades dos planos de manutenção Lasant." },
     { property: "og:type", content: "website" },
     { name: "twitter:card", content: "summary" },

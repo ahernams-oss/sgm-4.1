@@ -1,4 +1,4 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useEffect } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -14,6 +14,8 @@ import { useMateriaisServicos } from "@/contexts/MateriaisServicosContext";
 import { useEmpresa } from "@/contexts/EmpresaContext";
 import { gerarPdfFinanceiro, gerarExcelFinanceiro, FinReport } from "@/lib/gerarRelatoriosFinanceiros";
 import { exibirData } from "@/lib/exibirData";
+import PaginationControls, { paginate } from "@/components/PaginationControls";
+import { rankingItens, REGISTROS_POR_PAGINA_RELATORIO as POR_PAGINA, type CriterioRanking, type LinhaItemCompra } from "@/lib/rankingCompras";
 
 interface Props {
   open: boolean;
@@ -37,6 +39,11 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
   const [centroCustoFiltro, setCentroCustoFiltro] = useState("todos");
   const [tipoFiltro, setTipoFiltro] = useState<"todos" | "Material" | "Serviço">("todos");
   const [tab, setTab] = useState("itens");
+  const [criterio, setCriterio] = useState<CriterioRanking>("valor");
+  const [pagina, setPagina] = useState(1);
+
+  // Qualquer troca de filtro, aba ou critério volta para a primeira página.
+  useEffect(() => { setPagina(1); }, [dataIni, dataFim, fornecedorFiltro, centroCustoFiltro, tipoFiltro, tab, criterio]);
 
   // Mapa requisição → centro de custo
   const reqMap = useMemo(() => {
@@ -103,6 +110,30 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
     return Object.values(agg).map(x => ({ ...x, pedidos: x.pedidos.size })).sort((a, b) => b.valor - a.valor);
   }, [pedidosFiltrados, materiais, tipoFiltro]);
 
+  // ===== Ranking de itens (mesmo item reunido pela descrição) =====
+  const ranking = useMemo(() => {
+    const linhas: LinhaItemCompra[] = [];
+    pedidosFiltrados.forEach(p => {
+      p.itens.forEach(it => {
+        const tipo = tipoDoItem(it.itemId);
+        if (tipoFiltro !== "todos" && tipo !== tipoFiltro) return;
+        const mat = materiais.find(m => m.id === it.itemId);
+        linhas.push({
+          pedidoId: p.id,
+          codigo: mat?.codigo || "-",
+          descricao: mat?.descricao || it.descricao || "Item",
+          unidade: it.unidadeMedida || mat?.unidadeMedida || "-",
+          tipo,
+          quantidade: Number(it.quantidade) || 0,
+          valor: Number(it.valorTotal) || 0,
+        });
+      });
+    });
+    return rankingItens(linhas, criterio);
+  }, [pedidosFiltrados, materiais, tipoFiltro, criterio]);
+
+  const rotuloCriterio = { valor: "valor comprado", quantidade: "quantidade comprada", pedidos: "número de pedidos" }[criterio];
+
   // ===== Relatório 2/3: Fornecedores =====
   const fornecedoresRanking = useMemo(() => {
     const agg: Record<string, { nome: string; pedidos: number; itens: number; quantidade: number; valor: number }> = {};
@@ -158,6 +189,16 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
         colunas: ["Código", "Descrição", "Tipo", "Un.", "Pedidos", "Qtd. Total", "Valor Total"],
         linhas: itensMaisComprados.map(x => [x.codigo, x.descricao, x.tipo, x.unidade, x.pedidos, fmtNum(x.quantidade), fmtMoney(x.valor)]),
         totais: [{ label: "Qtd. total", valor: fmtNum(totalQtd) }, { label: "Valor total", valor: fmtMoney(totalVal) }],
+      };
+    }
+    if (kind === "ranking") {
+      const totalVal = ranking.reduce((s, x) => s + x.valor, 0);
+      return {
+        titulo: "Ranking de Itens Comprados",
+        subtitulo: sub, filtros: [filtrosLabel, `Classificado por ${rotuloCriterio}`].filter(Boolean).join(" • "),
+        colunas: ["Posição", "Código", "Descrição", "Tipo", "Un.", "Pedidos", "Qtd. Total", "Valor Total", "% Total"],
+        linhas: ranking.map(x => [`${x.posicao}º`, x.codigo, x.descricao, x.tipo, x.unidade, x.pedidos, fmtNum(x.quantidade), fmtMoney(x.valor), `${x.percentual.toFixed(1)}%`]),
+        totais: [{ label: "Itens", valor: String(ranking.length) }, { label: "Valor total", valor: fmtMoney(totalVal) }],
       };
     }
     if (kind === "fornecedores") {
@@ -247,7 +288,68 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
             <TabsTrigger value="itens">Itens Mais Comprados</TabsTrigger>
             <TabsTrigger value="fornecedores">Maiores Fornecedores</TabsTrigger>
             <TabsTrigger value="centro">Por Centro de Custo</TabsTrigger>
+            <TabsTrigger value="ranking">Ranking</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="ranking" className="space-y-3">
+            <div className="flex flex-wrap items-end justify-between gap-2">
+              <div>
+                <Label className="text-xs">Classificar por</Label>
+                <Select value={criterio} onValueChange={(v) => setCriterio(v as CriterioRanking)}>
+                  <SelectTrigger className="h-9 w-56"><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="valor">Valor comprado</SelectItem>
+                    <SelectItem value="quantidade">Quantidade comprada</SelectItem>
+                    <SelectItem value="pedidos">Número de pedidos</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="flex gap-2">
+                <Button size="sm" variant="outline" onClick={() => gerarPdfFinanceiro(buildReport("ranking"))}>
+                  <FileText className="h-4 w-4 mr-1" /> PDF
+                </Button>
+                <Button size="sm" variant="outline" onClick={() => gerarExcelFinanceiro(buildReport("ranking"))}>
+                  <FileSpreadsheet className="h-4 w-4 mr-1" /> Excel
+                </Button>
+              </div>
+            </div>
+            <Card><CardContent className="p-0">
+              <Table>
+                <TableHeader><TableRow>
+                  <TableHead className="w-20">Posição</TableHead>
+                  <TableHead>Código</TableHead><TableHead>Descrição</TableHead>
+                  <TableHead>Tipo</TableHead><TableHead>Un.</TableHead>
+                  <TableHead className="text-right">Pedidos</TableHead>
+                  <TableHead className="text-right">Qtd.</TableHead>
+                  <TableHead className="text-right">Valor</TableHead>
+                  <TableHead className="text-right">% Total</TableHead>
+                </TableRow></TableHeader>
+                <TableBody>
+                  {ranking.length === 0 && (
+                    <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground py-6">Sem dados</TableCell></TableRow>
+                  )}
+                  {paginate(ranking, pagina, POR_PAGINA).paginated.map((x) => (
+                    <TableRow key={x.posicao}>
+                      <TableCell>
+                        <span className={`inline-flex h-7 min-w-9 items-center justify-center rounded-full px-2 text-xs font-bold ${x.posicao <= 3 ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"}`}>
+                          {x.posicao}º
+                        </span>
+                      </TableCell>
+                      <TableCell className="font-mono text-xs">{x.codigo}</TableCell>
+                      <TableCell>{x.descricao}</TableCell>
+                      <TableCell>{x.tipo}</TableCell>
+                      <TableCell>{x.unidade}</TableCell>
+                      <TableCell className={`text-right ${criterio === "pedidos" ? "font-semibold" : ""}`}>{x.pedidos}</TableCell>
+                      <TableCell className={`text-right ${criterio === "quantidade" ? "font-semibold" : ""}`}>{fmtNum(x.quantidade)}</TableCell>
+                      <TableCell className={`text-right ${criterio === "valor" ? "font-semibold" : ""}`}>{fmtMoney(x.valor)}</TableCell>
+                      <TableCell className="text-right">{x.percentual.toFixed(1)}%</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent></Card>
+            <PaginationControls currentPage={pagina} totalItems={ranking.length} onPageChange={setPagina} pageSize={POR_PAGINA} />
+          </TabsContent>
 
           <TabsContent value="itens" className="space-y-3">
             <div className="flex justify-end gap-2">
@@ -271,7 +373,7 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
                   {itensMaisComprados.length === 0 && (
                     <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-6">Sem dados</TableCell></TableRow>
                   )}
-                  {itensMaisComprados.slice(0, 100).map((x, i) => (
+                  {paginate(itensMaisComprados, pagina, POR_PAGINA).paginated.map((x, i) => (
                     <TableRow key={i}>
                       <TableCell className="font-mono text-xs">{x.codigo}</TableCell>
                       <TableCell>{x.descricao}</TableCell>
@@ -285,9 +387,7 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
                 </TableBody>
               </Table>
             </CardContent></Card>
-            {itensMaisComprados.length > 100 && (
-              <p className="text-xs text-muted-foreground text-center">Exibindo 100 de {itensMaisComprados.length} — exporte para ver todos.</p>
-            )}
+            <PaginationControls currentPage={pagina} totalItems={itensMaisComprados.length} onPageChange={setPagina} pageSize={POR_PAGINA} />
           </TabsContent>
 
           <TabsContent value="fornecedores" className="space-y-3">
@@ -315,7 +415,7 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
                   )}
                   {(() => {
                     const tot = fornecedoresRanking.reduce((s, x) => s + x.valor, 0);
-                    return fornecedoresRanking.map((x, i) => (
+                    return paginate(fornecedoresRanking, pagina, POR_PAGINA).paginated.map((x, i) => (
                       <TableRow key={i}>
                         <TableCell className="font-medium">{x.nome}</TableCell>
                         <TableCell className="text-right">{x.pedidos}</TableCell>
@@ -329,6 +429,7 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
                 </TableBody>
               </Table>
             </CardContent></Card>
+            <PaginationControls currentPage={pagina} totalItems={fornecedoresRanking.length} onPageChange={setPagina} pageSize={POR_PAGINA} />
           </TabsContent>
 
           <TabsContent value="centro" className="space-y-3">
@@ -355,7 +456,7 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
                   )}
                   {(() => {
                     const tot = porCentroCusto.reduce((s, x) => s + x.valor, 0);
-                    return porCentroCusto.map((x, i) => (
+                    return paginate(porCentroCusto, pagina, POR_PAGINA).paginated.map((x, i) => (
                       <TableRow key={i}>
                         <TableCell className="font-medium">{x.nome}</TableCell>
                         <TableCell className="text-right">{x.pedidos}</TableCell>
@@ -368,6 +469,7 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
                 </TableBody>
               </Table>
             </CardContent></Card>
+            <PaginationControls currentPage={pagina} totalItems={porCentroCusto.length} onPageChange={setPagina} pageSize={POR_PAGINA} />
           </TabsContent>
         </Tabs>
       </DialogContent>

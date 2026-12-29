@@ -17,6 +17,7 @@ import { usePlanosManutencao, type PlanoManutencao, type PlanoAtividade, type Ch
 import RelatorioPlanosManutencaoDialog from "@/components/RelatorioPlanosManutencaoDialog";
 import { useClientes } from "@/contexts/ClientesContext";
 import TomadorSelect from "@/components/financeiro/TomadorSelect";
+import { contratoAoEscolherCliente, numerosContratoCliente } from "@/lib/contratoPlanoManutencao";
 import { useEquipamentos } from "@/contexts/EquipamentosContext";
 import { useResponsaveisTecnicos } from "@/contexts/ResponsaveisTecnicosContext";
 import { useOrdensServico } from "@/contexts/OrdensServicoContext";
@@ -129,8 +130,18 @@ function PlanoManutencaoContent() {
 
   const handleClienteChange = (id: string) => {
     const c = clientesList.find(cl => cl.id === id);
-    setForm(prev => ({ ...prev, cliente_id: id, cliente_nome: c?.nome || "" }));
+    setForm(prev => ({
+      ...prev, cliente_id: id, cliente_nome: c?.nome || "",
+      contrato: id === prev.cliente_id ? prev.contrato : contratoAoEscolherCliente(numerosContratoCliente(c)),
+    }));
   };
+
+  // Contratos do cliente escolhido; o número já gravado no plano continua na lista.
+  const contratosDoCliente = useMemo(() => {
+    const numeros = numerosContratoCliente(clientesList.find(cl => cl.id === form.cliente_id));
+    const atual = (form.contrato || "").trim();
+    return atual && numeros.length > 0 && !numeros.includes(atual) ? [atual, ...numeros] : numeros;
+  }, [clientesList, form.cliente_id, form.contrato]);
 
   const handleResponsavelChange = (id: string) => {
     const r = responsaveis.find(rt => rt.id === id);
@@ -179,8 +190,17 @@ function PlanoManutencaoContent() {
               </div>
               <div>
                 <Label>Contrato</Label>
-                <Input value={form.contrato || ""} onChange={e => setForm(p => ({ ...p, contrato: e.target.value }))}
-                  placeholder="Nº do contrato" />
+                {contratosDoCliente.length > 0 ? (
+                  <Select value={form.contrato || ""} onValueChange={v => setForm(p => ({ ...p, contrato: v }))}>
+                    <SelectTrigger><SelectValue placeholder="Selecione o contrato do cliente" /></SelectTrigger>
+                    <SelectContent>
+                      {contratosDoCliente.map(n => <SelectItem key={n} value={n}>{n}</SelectItem>)}
+                    </SelectContent>
+                  </Select>
+                ) : (
+                  <Input value={form.contrato || ""} onChange={e => setForm(p => ({ ...p, contrato: e.target.value }))}
+                    placeholder={form.cliente_id ? "Cliente sem contrato cadastrado" : "Selecione o cliente"} />
+                )}
               </div>
               <div>
                 <Label>Cliente *</Label>

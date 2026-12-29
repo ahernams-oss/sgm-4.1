@@ -27,6 +27,8 @@ import {
 } from "@/components/ui/table";
 import { useFuncionarios, emptyFuncionarioForm, PassagemDiaria, Dependente, AnexoDependente, EpiItem, UniformeItem, NrFuncionario, tiposTransporte, grausParentesco } from "@/contexts/FuncionariosContext";
 import { usePedidoCompra } from "@/contexts/PedidoCompraContext";
+import { useRequisicaoCompras } from "@/contexts/RequisicaoComprasContext";
+import { materialIdPorItemOrdem } from "@/lib/materialItemOrdem";
 import { AnexosDocumentosTab } from "@/components/AnexosDocumentosTab";
 import { ConselhoClasseSection } from "@/components/ConselhoClasseSection";
 import { useCargos } from "@/contexts/CargosContext";
@@ -292,6 +294,7 @@ const EpiTab = ({ epis, onChange, cargoId, funcionarioId, telefoneWhatsapp }: { 
   const { materiais } = useMateriaisServicos();
   const { grupos, subGrupos, classes } = useCategoriasCompras();
   const { pedidos } = usePedidoCompra();
+  const { requisicoes } = useRequisicaoCompras();
   const { cargos } = useCargos();
   const { usuarioLogado } = useAuth();
 
@@ -311,10 +314,12 @@ const EpiTab = ({ epis, onChange, cargoId, funcionarioId, telefoneWhatsapp }: { 
 
   const pedidosEPI = useMemo(() => {
     const epiMaterialIds = new Set(materiaisGrupo04.map((m) => m.id));
+    // O item da ordem aponta para o item da requisição; o material vem dela.
+    const materialDoItem = materialIdPorItemOrdem(requisicoes);
     return pedidos
-      .filter((p) => p.itens.some((it) => epiMaterialIds.has(it.itemId)))
+      .filter((p) => p.itens.some((it) => epiMaterialIds.has(materialDoItem.get(it.itemId) ?? it.itemId)))
       .sort((a, b) => b.numero - a.numero);
-  }, [pedidos, materiaisGrupo04]);
+  }, [pedidos, requisicoes, materiaisGrupo04]);
 
   // Auto-prefill EPIs from cargo when list is empty and cargo has episPadrao
   useEffect(() => {

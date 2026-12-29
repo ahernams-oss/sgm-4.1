@@ -8,6 +8,8 @@ import { useRequisicaoCompras, RequisicaoCompras, StatusRequisicaoCompras } from
 import { usePedidoCompra } from "@/contexts/PedidoCompraContext";
 import { useMateriaisServicos } from "@/contexts/MateriaisServicosContext";
 import { useCategoriasCompras } from "@/contexts/CategoriasComprasContext";
+import { materiaisPorItemOrdem } from "@/lib/materialItemOrdem";
+import { codigoCompletoProduto } from "@/lib/codigoProduto";
 import { useEmpresa } from "@/contexts/EmpresaContext";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
@@ -81,7 +83,8 @@ export default function DashboardCompras() {
   const { requisicoes } = useRequisicaoCompras();
   const { pedidos } = usePedidoCompra();
   const { materiais } = useMateriaisServicos();
-  const { getDescricaoCompleta } = useCategoriasCompras();
+  const { getDescricaoCompleta, getCodigoCompleto } = useCategoriasCompras();
+  const materialPorItem = useMemo(() => materiaisPorItemOrdem(requisicoes, materiais), [requisicoes, materiais]);
   const { empresa } = useEmpresa();
   const [filters, setFilters] = useState<DashboardFiltersState>(() => loadDashboardFilters("dashboard-compras:filters"));
   const [tipoFiltro, setTipoFiltro] = useState<"todos" | "Material" | "Serviço">("todos");
@@ -303,8 +306,8 @@ export default function DashboardCompras() {
     const aggServ: Record<string, { descricao: string; quantidade: number; valor: number }> = {};
     pedidosFiltrados.forEach(p => {
       p.itens.forEach(it => {
-        const key = it.itemId || it.descricao;
-        const mat = materiais.find(m => m.id === it.itemId);
+        const mat = materialPorItem.get(it.itemId);
+        const key = mat?.id || it.itemId || it.descricao;
         // Determina tipo: prioriza cadastro; fallback heurístico pela descrição
         const descRaw = (mat?.descricao || it.descricao || "").toLowerCase();
         let tipo: "Material" | "Serviço";
@@ -313,7 +316,7 @@ export default function DashboardCompras() {
         } else {
           tipo = /\bservi[cç]o/.test(descRaw) ? "Serviço" : "Material";
         }
-        const desc = mat ? `${mat.codigo} - ${mat.descricao}` : (it.descricao || "Item sem descrição");
+        const desc = mat ? `${codigoCompletoProduto(mat.codigo, mat.categoriaId ? getCodigoCompleto(mat.categoriaId) : "")} - ${mat.descricao}` : (it.descricao || "Item sem descrição");
         const target = tipo === "Serviço" ? aggServ : aggMat;
         if (!target[key]) target[key] = { descricao: desc, quantidade: 0, valor: 0 };
         target[key].quantidade += Number(it.quantidade) || 0;
@@ -329,7 +332,7 @@ export default function DashboardCompras() {
       topServicoVolume: buildVol(aggServ),
       topServicoValor: buildVal(aggServ),
     };
-  }, [pedidosFiltrados, materiais]);
+  }, [pedidosFiltrados, materialPorItem]);
 
   // PDF Export
   const exportPdf = async () => {

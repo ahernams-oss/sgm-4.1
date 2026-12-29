@@ -54,3 +54,4 @@
 - Purchase-requisition grouping (Inteligência de Compras) is marked per item inside the origin RC's itens JSON (agrupadoEm/agrupadoNumero) through agrupamentoRequisicao; grid badge, quotation items (itensACotar) and the cotacoes_compras insert trigger all read that mark, so the requester sees the destination number even without access to the grouped RC.
 
 - Candidate document and admission-form decisions require PERMISSAO_APROVAR_DOCUMENTOS (documentosCandidato.ts), checked in portal-api and by update triggers for signed-in sessions; viewing and downloading need only the module, so read-only profiles stay possible.
+- Purchase-order items store the requisition item ID, not the material ID: resolve catalog code, type and group through materialItemOrdem (materiaisPorItemOrdem / materialIdPorItemOrdem) in every report, filter and stock entry, so orders never miss their material.

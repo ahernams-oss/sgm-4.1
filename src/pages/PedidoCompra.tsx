@@ -6,6 +6,7 @@ import { usePedidoCompra, PedidoCompra, StatusPedido } from "@/contexts/PedidoCo
 import { useRequisicaoCompras } from "@/contexts/RequisicaoComprasContext";
 import { useMateriaisServicos } from "@/contexts/MateriaisServicosContext";
 import { useCategoriasCompras } from "@/contexts/CategoriasComprasContext";
+import { materiaisPorItemOrdem } from "@/lib/materialItemOrdem";
 import { useClientes } from "@/contexts/ClientesContext";
 import { useEmpresa } from "@/contexts/EmpresaContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -170,6 +171,8 @@ export default function PedidoCompraPage() {
     return new Set(classes.filter(c => epiSubIds.has(c.subGrupoId)).map(c => c.id));
   }, [grupos, subGrupos, classes]);
 
+  const materialPorItem = useMemo(() => materiaisPorItemOrdem(requisicoes, materiais), [requisicoes, materiais]);
+
   const filtered = useMemo(() => {
     let list = pedidos;
     if (filterStatus !== "Todos") list = list.filter(p => p.status === filterStatus);
@@ -183,7 +186,7 @@ export default function PedidoCompraPage() {
     }
     if (filterCategoria === "EPIs") {
       list = list.filter(p => p.itens.some(it => {
-        const mat = materiais.find(m => m.id === it.itemId);
+        const mat = materialPorItem.get(it.itemId);
         return mat && epiClasseIds.has(mat.categoriaId);
       }));
     }
@@ -195,7 +198,7 @@ export default function PedidoCompraPage() {
     }
 
     return list.sort((a, b) => b.numero - a.numero);
-  }, [pedidos, requisicoes, materiais, epiClasseIds, search, filterStatus, filterFornecedor, filterComprador, filterCentroCusto, filterCategoria, filterDataIni, filterDataFim]);
+  }, [pedidos, requisicoes, materialPorItem, epiClasseIds, search, filterStatus, filterFornecedor, filterComprador, filterCentroCusto, filterCategoria, filterDataIni, filterDataFim]);
 
   const fornecedoresUnicos = useMemo(() => {
     const map = new Map<string, string>();

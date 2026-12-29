@@ -19,6 +19,7 @@ import { rankingItens, totaisPorGrupo, REGISTROS_POR_PAGINA_RELATORIO as POR_PAG
 import { useCategoriasCompras } from "@/contexts/CategoriasComprasContext";
 import { codigoCompletoProduto } from "@/lib/codigoProduto";
 import BuscaSelect from "@/components/BuscaSelect";
+import { materiaisPorItemOrdem } from "@/lib/materialItemOrdem";
 
 interface Props {
   open: boolean;
@@ -89,16 +90,7 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
   }, [pedidos, dataIni, dataFim, fornecedorFiltro, centroCustoFiltro, reqMap]);
 
   // O item da ordem guarda o id do item da requisição; o cadastro (código, tipo) vem do material ligado a ele.
-  const materialPorItem = useMemo(() => {
-    const porId = new Map(materiais.map(m => [m.id, m] as const));
-    const m = new Map<string, (typeof materiais)[number]>();
-    requisicoes.forEach(r => (r.itens || []).forEach(i => {
-      const mat = porId.get(i.materialId);
-      if (mat) m.set(i.id, mat);
-    }));
-    materiais.forEach(mat => m.set(mat.id, mat));
-    return m;
-  }, [requisicoes, materiais]);
+  const materialPorItem = useMemo(() => materiaisPorItemOrdem(requisicoes, materiais), [requisicoes, materiais]);
   const materialDoItem = (itemId: string) => materialPorItem.get(itemId);
 
   // Código completo (grupo.subgrupo.classe.código) e classificação de cada material.

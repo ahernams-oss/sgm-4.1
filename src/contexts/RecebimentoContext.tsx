@@ -6,6 +6,8 @@ import { useRequisicaoCompras } from "@/contexts/RequisicaoComprasContext";
 import { useEstoque } from "@/contexts/EstoqueContext";
 import { fetchAll, insertRow } from "@/lib/supabaseHelper";
 import { useProviderGate, useActivateProvider } from "@/lib/providerGate";
+import { supabase } from "@/integrations/supabase/client";
+import { materialIdPorItemOrdem } from "@/lib/materialItemOrdem";
 
 export interface ItemRecebimento {
   itemId: string; descricao: string; quantidadePedida: number;
@@ -99,12 +101,22 @@ export function RecebimentoProvider({ children }: { children: ReactNode }) {
 
     await insertRow("recebimentos", recebimentoToRow(recebimento));
 
-    const itensEstoque = data.itens
-      .filter(i => i.quantidadeRecebida > 0)
+    // A entrada no estoque vai para o material cadastrado (com o código dele), não para o item da requisição.
+    const materialDoItem = materialIdPorItemOrdem(requisicoes.filter(r => r.id === pedido.requisicaoId));
+    const recebidos = data.itens.filter(i => i.quantidadeRecebida > 0);
+    const idsMateriais = [...new Set(recebidos.map(i => materialDoItem.get(i.itemId)).filter((x): x is string => !!x))];
+    const codigoDoMaterial = new Map<string, string>();
+    if (idsMateriais.length > 0) {
+      const { data: mats } = await supabase.from("materiais_servicos").select("id,codigo").in("id", idsMateriais);
+      (mats ?? []).forEach((m: any) => codigoDoMaterial.set(m.id, m.codigo ?? ""));
+    }
+    const itensEstoque = recebidos
       .map(i => {
         const itemPedido = pedido.itens.find(pi => pi.itemId === i.itemId);
+        const materialId = materialDoItem.get(i.itemId);
         return {
-          materialId: i.itemId, materialCodigo: "", materialDescricao: i.descricao,
+          materialId: materialId && codigoDoMaterial.has(materialId) ? materialId : i.itemId,
+          materialCodigo: (materialId && codigoDoMaterial.get(materialId)) || "", materialDescricao: i.descricao,
           quantidade: i.quantidadeRecebida, unidadeMedida: i.unidadeMedida,
           valorUnitario: itemPedido?.precoUnitario || 0,
         };

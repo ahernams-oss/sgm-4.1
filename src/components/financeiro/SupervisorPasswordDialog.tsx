@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { ShieldAlert } from "lucide-react";
 import { toast } from "sonner";
-import { verificarSenhaUsuario } from "@/lib/verifySenha";
+import { useServerFn } from "@tanstack/react-start";
+import { autorizarAjusteFinanceiro } from "@/lib/autorizacaoFinanceira.functions";
 
 interface Props {
   open: boolean;
@@ -21,7 +22,7 @@ export default function SupervisorPasswordDialog({
   open,
   onOpenChange,
   titulo = "Autorização do supervisor",
-  descricao = "Esta ação requer aprovação. Informe o e-mail e senha de um supervisor.",
+  descricao = "Esta ação requer aprovação. Informe o e-mail e a senha de um usuário com permissão para autorizar ajustes financeiros.",
   exigirJustificativa = true,
   onAuthorized,
 }: Props) {
@@ -29,6 +30,7 @@ export default function SupervisorPasswordDialog({
   const [senha, setSenha] = useState("");
   const [justificativa, setJustificativa] = useState("");
   const [verificando, setVerificando] = useState(false);
+  const autorizar = useServerFn(autorizarAjusteFinanceiro);
 
   useEffect(() => {
     if (open) {
@@ -49,13 +51,16 @@ export default function SupervisorPasswordDialog({
     }
     setVerificando(true);
     try {
-      const ok = await verificarSenhaUsuario(email, senha);
-      if (!ok) {
-        toast.error("Credenciais de supervisor inválidas.");
+      // Senha e permissão do perfil são conferidas no servidor.
+      const resultado = await autorizar({ data: { email: email.trim(), senha } });
+      if (!resultado.ok) {
+        toast.error(resultado.erro);
         return;
       }
-      await onAuthorized({ email: email.trim().toLowerCase(), justificativa: justificativa.trim() });
+      await onAuthorized({ email: resultado.email, justificativa: justificativa.trim() });
       onOpenChange(false);
+    } catch {
+      toast.error("Não foi possível conferir a autorização. Tente novamente.");
     } finally {
       setVerificando(false);
     }

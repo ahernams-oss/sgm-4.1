@@ -989,6 +989,9 @@ const MODULOS_CADASTRADOS: GrupoPermissao[] = [
         { key: "financeiro.lancamentos.visualizar", label: "Pode Visualizar Lançamentos Financeiros" },
         { key: "financeiro.lancamentos.estornar", label: "Pode Estornar Lançamento" },
       ]},
+      { key: "financeiro.autorizacao", label: "Autorização de Ajustes", acoes: [
+        { key: "financeiro.autorizacao.ajuste", label: "Pode Autorizar Ajuste Financeiro (edição de lançamento e prorrogação de título)" },
+      ]},
       { key: "financeiro.condicoes_pagamento", label: "Condições de Pagamento", acoes: [
         { key: "financeiro.condicoes_pagamento.visualizar", label: "Pode Visualizar Condições de Pagamento" },
         { key: "financeiro.condicoes_pagamento.criar", label: "Pode Criar Condição de Pagamento" },

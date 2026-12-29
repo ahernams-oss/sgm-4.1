@@ -55,3 +55,4 @@
 
 - Candidate document and admission-form decisions require PERMISSAO_APROVAR_DOCUMENTOS (documentosCandidato.ts), checked in portal-api and by update triggers for signed-in sessions; viewing and downloading need only the module, so read-only profiles stay possible.
 - Purchase-order items store the requisition item ID, not the material ID: resolve catalog code, type and group through materialItemOrdem (materiaisPorItemOrdem / materialIdPorItemOrdem) in every report, filter and stock entry, so orders never miss their material.
+- Financial adjustment authorization goes through autorizarAjusteFinanceiro: the server verifies the authorizer's password and PERMISSAO_AUTORIZAR_AJUSTE via motivoRecusaAutorizacao, never through auth-login, so no login token of the authorizer reaches the requester's browser.

@@ -15,7 +15,10 @@ import { useEmpresa } from "@/contexts/EmpresaContext";
 import { gerarPdfFinanceiro, gerarExcelFinanceiro, FinReport } from "@/lib/gerarRelatoriosFinanceiros";
 import { exibirData } from "@/lib/exibirData";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
-import { rankingItens, REGISTROS_POR_PAGINA_RELATORIO as POR_PAGINA, type CriterioRanking, type LinhaItemCompra } from "@/lib/rankingCompras";
+import { rankingItens, totaisPorGrupo, REGISTROS_POR_PAGINA_RELATORIO as POR_PAGINA, type CriterioRanking, type LinhaItemCompra } from "@/lib/rankingCompras";
+import { useCategoriasCompras } from "@/contexts/CategoriasComprasContext";
+import { codigoCompletoProduto } from "@/lib/codigoProduto";
+import BuscaSelect from "@/components/BuscaSelect";
 
 interface Props {
   open: boolean;
@@ -32,6 +35,9 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
   const { requisicoes } = useRequisicaoCompras();
   const { materiais } = useMateriaisServicos();
   const { empresa } = useEmpresa() as any;
+  const { grupos, subGrupos, classes, getCodigoCompleto } = useCategoriasCompras();
+  const [grupoFiltro, setGrupoFiltro] = useState("todos");
+  const [subgrupoFiltro, setSubgrupoFiltro] = useState("todos");
 
   const [dataIni, setDataIni] = useState("");
   const [dataFim, setDataFim] = useState("");
@@ -43,7 +49,7 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
   const [pagina, setPagina] = useState(1);
 
   // Qualquer troca de filtro, aba ou critério volta para a primeira página.
-  useEffect(() => { setPagina(1); }, [dataIni, dataFim, fornecedorFiltro, centroCustoFiltro, tipoFiltro, tab, criterio]);
+  useEffect(() => { setPagina(1); }, [dataIni, dataFim, fornecedorFiltro, centroCustoFiltro, tipoFiltro, grupoFiltro, subgrupoFiltro, tab, criterio]);
 
   // Mapa requisição → centro de custo
   const reqMap = useMemo(() => {
@@ -95,6 +101,46 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
   }, [requisicoes, materiais]);
   const materialDoItem = (itemId: string) => materialPorItem.get(itemId);
 
+  // Código completo (grupo.subgrupo.classe.código) e classificação de cada material.
+  const classificacao = useMemo(() => {
+    const m = new Map<string, { codigo: string; grupoId: string; grupo: string; subgrupoId: string; subgrupo: string }>();
+    materiais.forEach(mat => {
+      const classe = classes.find(c => c.id === mat.categoriaId);
+      const sub = subGrupos.find(s => s.id === classe?.subGrupoId);
+      const grupo = grupos.find(g => g.id === sub?.grupoId);
+      m.set(mat.id, {
+        codigo: codigoCompletoProduto(mat.codigo, mat.categoriaId ? getCodigoCompleto(mat.categoriaId) : ""),
+        grupoId: grupo?.id || "", grupo: grupo ? `${grupo.codigo} - ${grupo.nome}` : "",
+        subgrupoId: sub?.id || "", subgrupo: sub ? `${grupo ? grupo.codigo + "." : ""}${sub.codigo} - ${sub.nome}` : "",
+      });
+    });
+    return m;
+  }, [materiais, grupos, subGrupos, classes]);
+
+  const itemPassa = (itemId: string) => {
+    const mat = materialDoItem(itemId);
+    if (tipoFiltro !== "todos" && (mat?.tipo === "Serviço" ? "Serviço" : "Material") !== tipoFiltro) return false;
+    const c = mat ? classificacao.get(mat.id) : undefined;
+    if (grupoFiltro !== "todos" && c?.grupoId !== grupoFiltro) return false;
+    if (subgrupoFiltro !== "todos" && c?.subgrupoId !== subgrupoFiltro) return false;
+    return true;
+  };
+
+  const opcoesGrupo = useMemo(() => [
+    { id: "todos", descricao: "Todos" },
+    ...[...grupos].sort((a, b) => a.codigo.localeCompare(b.codigo, "pt-BR", { numeric: true }))
+      .map(g => ({ id: g.id, descricao: `${g.codigo} - ${g.nome}` })),
+  ], [grupos]);
+  const opcoesSubgrupo = useMemo(() => {
+    const codGrupo = new Map(grupos.map(g => [g.id, g.codigo] as const));
+    return [
+      { id: "todos", descricao: "Todos" },
+      ...subGrupos.filter(s => grupoFiltro === "todos" || s.grupoId === grupoFiltro)
+        .map(s => ({ id: s.id, descricao: `${codGrupo.get(s.grupoId) ?? ""}.${s.codigo} - ${s.nome}` }))
+        .sort((a, b) => a.descricao.localeCompare(b.descricao, "pt-BR", { numeric: true })),
+    ];
+  }, [grupos, subGrupos, grupoFiltro]);
+
   const tipoDoItem = (itemId: string): "Material" | "Serviço" =>
     materialDoItem(itemId)?.tipo === "Serviço" ? "Serviço" : "Material";
 
@@ -103,12 +149,12 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
     const agg: Record<string, { codigo: string; descricao: string; unidade: string; tipo: string; quantidade: number; valor: number; pedidos: Set<string> }> = {};
     pedidosFiltrados.forEach(p => {
       p.itens.forEach(it => {
+        if (!itemPassa(it.itemId)) return;
         const tipo = tipoDoItem(it.itemId);
-        if (tipoFiltro !== "todos" && tipo !== tipoFiltro) return;
         const mat = materialDoItem(it.itemId);
         const key = mat?.id || it.itemId || it.descricao;
         if (!agg[key]) agg[key] = {
-          codigo: mat?.codigo || "-",
+          codigo: (mat && classificacao.get(mat.id)?.codigo) || "-",
           descricao: mat?.descricao || it.descricao || "Item",
           unidade: it.unidadeMedida || mat?.unidadeMedida || "-",
           tipo, quantidade: 0, valor: 0, pedidos: new Set(),
@@ -119,29 +165,41 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
       });
     });
     return Object.values(agg).map(x => ({ ...x, pedidos: x.pedidos.size })).sort((a, b) => b.valor - a.valor);
-  }, [pedidosFiltrados, materialPorItem, tipoFiltro]);
+  }, [pedidosFiltrados, materialPorItem, classificacao, tipoFiltro, grupoFiltro, subgrupoFiltro]);
 
   // ===== Ranking de itens (mesmo item reunido pela descrição) =====
-  const ranking = useMemo(() => {
+  const linhasItens = useMemo(() => {
     const linhas: LinhaItemCompra[] = [];
     pedidosFiltrados.forEach(p => {
       p.itens.forEach(it => {
+        if (!itemPassa(it.itemId)) return;
         const tipo = tipoDoItem(it.itemId);
-        if (tipoFiltro !== "todos" && tipo !== tipoFiltro) return;
         const mat = materialDoItem(it.itemId);
         linhas.push({
           pedidoId: p.id,
-          codigo: mat?.codigo || "-",
+          codigo: (mat && classificacao.get(mat.id)?.codigo) || "-",
           descricao: mat?.descricao || it.descricao || "Item",
           unidade: it.unidadeMedida || mat?.unidadeMedida || "-",
           tipo,
+          chave: mat?.id,
+          grupo: (mat && classificacao.get(mat.id)?.grupo) || undefined,
+          subgrupo: (mat && classificacao.get(mat.id)?.subgrupo) || undefined,
           quantidade: Number(it.quantidade) || 0,
           valor: Number(it.valorTotal) || 0,
         });
       });
     });
-    return rankingItens(linhas, criterio);
-  }, [pedidosFiltrados, materialPorItem, tipoFiltro, criterio]);
+    return linhas;
+  }, [pedidosFiltrados, materialPorItem, classificacao, tipoFiltro, grupoFiltro, subgrupoFiltro]);
+  const ranking = useMemo(() => rankingItens(linhasItens, criterio), [linhasItens, criterio]);
+  const porGrupo = useMemo(() => totaisPorGrupo(linhasItens), [linhasItens]);
+  // Grupo e subgrupos em uma lista só, na ordem em que aparecem na tela.
+  const linhasGrupo = useMemo(() => porGrupo.flatMap(g => [
+    { ...g, nivel: "grupo" as const },
+    ...g.subgrupos.map(s => ({ ...s, nivel: "subgrupo" as const })),
+  ]), [porGrupo]);
+  const rotuloItem = (x: { codigo: string; descricao: string } | null) =>
+    !x ? "-" : x.codigo && x.codigo !== "-" ? `${x.codigo} - ${x.descricao}` : x.descricao;
 
   const rotuloCriterio = { valor: "valor comprado", quantidade: "quantidade comprada", pedidos: "número de pedidos" }[criterio];
 
@@ -153,15 +211,14 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
       if (!agg[key]) agg[key] = { nome: p.fornecedorNome || "Não informado", pedidos: 0, itens: 0, quantidade: 0, valor: 0 };
       agg[key].pedidos += 1;
       p.itens.forEach(it => {
-        const tipo = tipoDoItem(it.itemId);
-        if (tipoFiltro !== "todos" && tipo !== tipoFiltro) return;
+        if (!itemPassa(it.itemId)) return;
         agg[key].itens += 1;
         agg[key].quantidade += Number(it.quantidade) || 0;
         agg[key].valor += Number(it.valorTotal) || 0;
       });
     });
     return Object.values(agg).sort((a, b) => b.valor - a.valor);
-  }, [pedidosFiltrados, tipoFiltro, materialPorItem]);
+  }, [pedidosFiltrados, tipoFiltro, materialPorItem, classificacao, grupoFiltro, subgrupoFiltro]);
 
   // ===== Relatório 4: Por centro de custo / cliente =====
   const porCentroCusto = useMemo(() => {
@@ -171,14 +228,13 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
       if (!agg[cc]) agg[cc] = { nome: cc, pedidos: 0, itens: 0, valor: 0 };
       agg[cc].pedidos += 1;
       p.itens.forEach(it => {
-        const tipo = tipoDoItem(it.itemId);
-        if (tipoFiltro !== "todos" && tipo !== tipoFiltro) return;
+        if (!itemPassa(it.itemId)) return;
         agg[cc].itens += 1;
         agg[cc].valor += Number(it.valorTotal) || 0;
       });
     });
     return Object.values(agg).sort((a, b) => b.valor - a.valor);
-  }, [pedidosFiltrados, reqMap, tipoFiltro, materialPorItem]);
+  }, [pedidosFiltrados, reqMap, tipoFiltro, materialPorItem, classificacao, grupoFiltro, subgrupoFiltro]);
 
   const filtrosLabel = useMemo(() => {
     const parts: string[] = [];
@@ -186,8 +242,10 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
     if (fornecedorFiltro !== "todos") parts.push(`Fornecedor: ${fornecedorOptions.find(f => f.id === fornecedorFiltro)?.nome}`);
     if (centroCustoFiltro !== "todos") parts.push(`Centro: ${centroCustoOptions.find(c => c.id === centroCustoFiltro)?.nome}`);
     if (tipoFiltro !== "todos") parts.push(`Tipo: ${tipoFiltro}`);
+    if (grupoFiltro !== "todos") parts.push(`Grupo: ${opcoesGrupo.find(g => g.id === grupoFiltro)?.descricao}`);
+    if (subgrupoFiltro !== "todos") parts.push(`Subgrupo: ${opcoesSubgrupo.find(g => g.id === subgrupoFiltro)?.descricao}`);
     return parts.join(" • ");
-  }, [dataIni, dataFim, fornecedorFiltro, centroCustoFiltro, tipoFiltro, fornecedorOptions, centroCustoOptions]);
+  }, [dataIni, dataFim, fornecedorFiltro, centroCustoFiltro, tipoFiltro, grupoFiltro, subgrupoFiltro, opcoesGrupo, opcoesSubgrupo, fornecedorOptions, centroCustoOptions]);
 
   const buildReport = (kind: string): FinReport => {
     const sub = empresa?.nomeFantasia || empresa?.razaoSocial || "SGM Lasant";
@@ -210,6 +268,20 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
         colunas: ["Posição", "Código", "Descrição", "Tipo", "Un.", "Pedidos", "Qtd. Total", "Valor Total", "% Total"],
         linhas: ranking.map(x => [`${x.posicao}º`, x.codigo, x.descricao, x.tipo, x.unidade, x.pedidos, fmtNum(x.quantidade), fmtMoney(x.valor), `${x.percentual.toFixed(1)}%`]),
         totais: [{ label: "Itens", valor: String(ranking.length) }, { label: "Valor total", valor: fmtMoney(totalVal) }],
+      };
+    }
+    if (kind === "grupos") {
+      const totalVal = porGrupo.reduce((s, x) => s + x.valor, 0);
+      return {
+        titulo: "Compras por Grupo e Subgrupo",
+        subtitulo: sub, filtros: filtrosLabel,
+        colunas: ["Grupo / Subgrupo", "Item mais comprado", "Valor do item", "Itens", "Pedidos", "Valor Total", "% Total"],
+        linhas: linhasGrupo.map(x => [
+          x.nivel === "grupo" ? x.nome.toUpperCase() : `   ${x.nome}`,
+          rotuloItem(x.maisComprado), fmtMoney(x.maisComprado?.valor || 0),
+          x.itens, x.pedidos, fmtMoney(x.valor), `${x.percentual.toFixed(1)}%`,
+        ]),
+        totais: [{ label: "Grupos", valor: String(porGrupo.length) }, { label: "Valor total", valor: fmtMoney(totalVal) }],
       };
     }
     if (kind === "fornecedores") {
@@ -251,7 +323,7 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
 
         {/* Filtros */}
         <Card>
-          <CardContent className="pt-4 grid grid-cols-1 md:grid-cols-5 gap-3">
+          <CardContent className="pt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
             <div>
               <Label className="text-xs">Data inicial</Label>
               <Input type="date" value={dataIni} onChange={e => setDataIni(e.target.value)} className="h-9" />
@@ -291,6 +363,18 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
                 </SelectContent>
               </Select>
             </div>
+            <div>
+              <Label className="text-xs">Grupo</Label>
+              <BuscaSelect label="Grupo" value={grupoFiltro} options={opcoesGrupo} className="min-h-9 h-9"
+                placeholderBusca="Digite o código ou o nome do grupo..."
+                onValueChange={v => { setGrupoFiltro(v || "todos"); setSubgrupoFiltro("todos"); }} />
+            </div>
+            <div>
+              <Label className="text-xs">Subgrupo</Label>
+              <BuscaSelect label="Subgrupo" value={subgrupoFiltro} options={opcoesSubgrupo} className="min-h-9 h-9"
+                placeholderBusca="Digite o código ou o nome do subgrupo..."
+                onValueChange={v => setSubgrupoFiltro(v || "todos")} />
+            </div>
           </CardContent>
         </Card>
 
@@ -300,7 +384,50 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
             <TabsTrigger value="fornecedores">Maiores Fornecedores</TabsTrigger>
             <TabsTrigger value="centro">Por Centro de Custo</TabsTrigger>
             <TabsTrigger value="ranking">Ranking</TabsTrigger>
+            <TabsTrigger value="grupos">Por Grupo e Subgrupo</TabsTrigger>
           </TabsList>
+
+          <TabsContent value="grupos" className="space-y-3">
+            <div className="flex justify-end gap-2">
+              <Button size="sm" variant="outline" onClick={() => gerarPdfFinanceiro(buildReport("grupos"))}>
+                <FileText className="h-4 w-4 mr-1" /> PDF
+              </Button>
+              <Button size="sm" variant="outline" onClick={() => gerarExcelFinanceiro(buildReport("grupos"))}>
+                <FileSpreadsheet className="h-4 w-4 mr-1" /> Excel
+              </Button>
+            </div>
+            <Card><CardContent className="p-0">
+              <Table>
+                <TableHeader><TableRow>
+                  <TableHead>Grupo / Subgrupo</TableHead>
+                  <TableHead>Item mais comprado</TableHead>
+                  <TableHead className="text-right">Itens</TableHead>
+                  <TableHead className="text-right">Pedidos</TableHead>
+                  <TableHead className="text-right">Valor</TableHead>
+                  <TableHead className="text-right">% Total</TableHead>
+                </TableRow></TableHeader>
+                <TableBody>
+                  {linhasGrupo.length === 0 && (
+                    <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-6">Sem dados</TableCell></TableRow>
+                  )}
+                  {paginate(linhasGrupo, pagina, POR_PAGINA).paginated.map((x, i) => (
+                    <TableRow key={i} className={x.nivel === "grupo" ? "bg-muted/60 font-semibold" : ""}>
+                      <TableCell className={x.nivel === "grupo" ? "" : "pl-8"}>{x.nome}</TableCell>
+                      <TableCell>
+                        <div className="font-normal">{rotuloItem(x.maisComprado)}</div>
+                        {x.maisComprado && <div className="text-xs font-normal text-muted-foreground">{fmtMoney(x.maisComprado.valor)}</div>}
+                      </TableCell>
+                      <TableCell className="text-right">{x.itens}</TableCell>
+                      <TableCell className="text-right">{x.pedidos}</TableCell>
+                      <TableCell className="text-right">{fmtMoney(x.valor)}</TableCell>
+                      <TableCell className="text-right">{x.percentual.toFixed(1)}%</TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent></Card>
+            <PaginationControls currentPage={pagina} totalItems={linhasGrupo.length} onPageChange={setPagina} pageSize={POR_PAGINA} />
+          </TabsContent>
 
           <TabsContent value="ranking" className="space-y-3">
             <div className="flex flex-wrap items-end justify-between gap-2">

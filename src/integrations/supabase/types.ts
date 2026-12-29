@@ -6728,6 +6728,8 @@ export type Database = {
           equipamento_nome: string | null
           id: string
           itens: NonNullable<Json>
+          local_descricao: string
+          local_id: string
           notificado_15d: boolean | null
           notificado_5d: boolean | null
           observacoes: string | null
@@ -6736,6 +6738,7 @@ export type Database = {
           prioridade: string | null
           proxima_execucao: string | null
           responsavel: string | null
+          setores: NonNullable<Json>
           status: string | null
           tipo: string | null
           ultima_execucao: string | null
@@ -6751,6 +6754,8 @@ export type Database = {
           equipamento_nome?: string | null
           id?: string
           itens?: NonNullable<Json>
+          local_descricao?: string
+          local_id?: string
           notificado_15d?: boolean | null
           notificado_5d?: boolean | null
           observacoes?: string | null
@@ -6759,6 +6764,7 @@ export type Database = {
           prioridade?: string | null
           proxima_execucao?: string | null
           responsavel?: string | null
+          setores?: NonNullable<Json>
           status?: string | null
           tipo?: string | null
           ultima_execucao?: string | null
@@ -6773,6 +6779,8 @@ export type Database = {
           equipamento_nome?: string | null
           id?: string
           itens?: NonNullable<Json>
+          local_descricao?: string
+          local_id?: string
           notificado_15d?: boolean | null
           notificado_5d?: boolean | null
           observacoes?: string | null
@@ -6781,6 +6789,7 @@ export type Database = {
           prioridade?: string | null
           proxima_execucao?: string | null
           responsavel?: string | null
+          setores?: NonNullable<Json>
           status?: string | null
           tipo?: string | null
           ultima_execucao?: string | null

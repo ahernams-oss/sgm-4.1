@@ -32,6 +32,8 @@ import { primeiroBdiInformado } from "@/lib/bdisContrato";
 import { useFuncionarios } from "@/contexts/FuncionariosContext";
 import BuscaSelect from "@/components/BuscaSelect";
 import { responsaveisDoCliente } from "@/lib/responsavelPlanoManutencao";
+import SetoresPlanoSelect from "@/components/plano/SetoresPlanoSelect";
+import { resumoLocalSetores, setoresDoLocal, type LocalCadastro, type SetorPlano } from "@/lib/localSetoresPlano";
 
 const PERIODICIDADES = ["Diária", "Semanal", "Quinzenal", "Mensal", "Bimestral", "Trimestral", "Semestral", "Anual"];
 const PRIORIDADES = ["Baixa", "Média", "Alta", "Crítica"];
@@ -356,6 +358,7 @@ function PlanoManutencaoContent() {
         execucoes={execucoes.filter(e => e.plano_id === detailPlano?.id)}
         equipamentos={equipamentos}
         contratos={clientes.find(c => c.id === detailPlano?.cliente_id)?.contratos ?? []}
+        locais={clientes.find(c => c.id === detailPlano?.cliente_id)?.locais ?? []}
         onAddAtividade={addAtividade}
         onUpdateAtividade={updateAtividade}
         onDeleteAtividade={async (id: string) => {
@@ -388,7 +391,7 @@ function PlanoManutencaoContent() {
 
 // ====================== Detail Dialog ======================
 function PlanoDetailDialog({
-  plano, onClose, atividades, execucoes, equipamentos, contratos,
+  plano, onClose, atividades, execucoes, equipamentos, contratos, locais,
   onAddAtividade, onUpdateAtividade, onDeleteAtividade, onAddExecucao, addOrdemServico,
 }: {
   plano: PlanoManutencao | null;
@@ -397,6 +400,7 @@ function PlanoDetailDialog({
   execucoes: any[];
   equipamentos: any[];
   contratos: Array<{ numero?: string; bdi?: string; mesSco?: string; anoSco?: string }>;
+  locais: LocalCadastro[];
   onAddAtividade: (a: Partial<PlanoAtividade>) => Promise<any>;
   onUpdateAtividade: (id: string, a: Partial<PlanoAtividade>) => Promise<any>;
   onDeleteAtividade: (id: string) => Promise<any>;
@@ -407,6 +411,7 @@ function PlanoDetailDialog({
   const [atvForm, setAtvForm] = useState<Partial<PlanoAtividade>>({
     descricao: "", equipamento_id: "", equipamento_nome: "", tipo: "Preventiva",
     periodicidade: "Mensal", prioridade: "Média", responsavel: "",
+      local_id: "", local_descricao: "", setores: [],
     checklist: [], itens: [], proxima_execucao: "", status: "Pendente", observacoes: "",
   });
   const [editAtvId, setEditAtvId] = useState<string | null>(null);
@@ -444,6 +449,17 @@ function PlanoDetailDialog({
   const responsaveisAtv = useMemo(() => responsaveisDoCliente(funcionarios, clientePlanoId, responsavelAtv), [funcionarios, clientePlanoId, responsavelAtv]);
   const responsaveisExec = useMemo(() => responsaveisDoCliente(funcionarios, clientePlanoId, responsavelExec), [funcionarios, clientePlanoId, responsavelExec]);
   const semFuncionarios = "Nenhum funcionário vinculado ao cliente";
+  // Local e setores: cadastro de locais do cliente do plano; trocar o local limpa os setores marcados
+  const localAtvId = atvForm.local_id || "";
+  const localAtvDescricao = atvForm.local_descricao || "";
+  const setoresAtv = useMemo<SetorPlano[]>(() => atvForm.setores ?? [], [atvForm.setores]);
+  const opcoesLocal = useMemo(() => {
+    const lista = locais.filter(l => l.id).map(l => ({ id: l.id, descricao: l.descricao || "(sem nome)" }))
+      .sort((a, b) => a.descricao.localeCompare(b.descricao, "pt-BR", { sensitivity: "base", numeric: true }));
+    if (localAtvId && !lista.some(l => l.id === localAtvId)) lista.push({ id: localAtvId, descricao: localAtvDescricao || "(local removido do cadastro)" });
+    return lista;
+  }, [locais, localAtvId, localAtvDescricao]);
+  const opcoesSetores = useMemo(() => setoresDoLocal(locais.find(l => l.id === localAtvId), setoresAtv), [locais, localAtvId, setoresAtv]);
   const rotuloTabela = tabela ? `${String(tabela.mes).padStart(2, "0")}/${tabela.ano}` : "";
 
   if (!plano) return null;
@@ -462,6 +478,7 @@ function PlanoDetailDialog({
     setAtvForm({
       descricao: "", equipamento_id: "", equipamento_nome: "", tipo: "Preventiva",
       periodicidade: "Mensal", prioridade: "Média", responsavel: "",
+      local_id: "", local_descricao: "", setores: [],
       checklist: [], itens: [], proxima_execucao: "", status: "Pendente", observacoes: "",
     });
     setEditAtvId(null);
@@ -563,6 +580,20 @@ function PlanoDetailDialog({
                         placeholder="Ex: Inspeção mensal do quadro elétrico geral" />
                     </div>
                     <div>
+                      <Label>Local</Label>
+                      <BuscaSelect value={localAtvId} options={opcoesLocal} disabled={opcoesLocal.length === 0}
+                        onValueChange={v => setAtvForm(p => (v === p.local_id ? p : { ...p, local_id: v, local_descricao: opcoesLocal.find(l => l.id === v)?.descricao ?? "", setores: [] }))}
+                        placeholder={opcoesLocal.length ? "Selecione o local" : "Cliente sem locais cadastrados"}
+                        placeholderBusca="Digite o local..." />
+                    </div>
+                    <div>
+                      <Label>Setores</Label>
+                      <SetoresPlanoSelect opcoes={opcoesSetores} selecionados={setoresAtv}
+                        onChange={setores => setAtvForm(p => ({ ...p, setores }))}
+                        disabled={!localAtvId || opcoesSetores.length === 0}
+                        placeholder={!localAtvId ? "Escolha o local primeiro" : opcoesSetores.length ? "Selecione um ou mais setores" : "Local sem setores cadastrados"} />
+                    </div>
+                    <div>
                       <Label>Equipamento</Label>
                       <Select value={atvForm.equipamento_id || "nenhum"} onValueChange={(v) => {
                         const eq = equipamentosCliente.find(e => e.id === v);
@@ -650,6 +681,7 @@ function PlanoDetailDialog({
                     <TableHeader>
                       <TableRow>
                         <TableHead>Descrição</TableHead>
+                        <TableHead>Local / Setores</TableHead>
                         <TableHead>Equipamento</TableHead>
                         <TableHead>Periodicidade</TableHead>
                         <TableHead className="text-right">Valor previsto</TableHead>
@@ -661,10 +693,13 @@ function PlanoDetailDialog({
                     </TableHeader>
                     <TableBody>
                       {atividades.length === 0 ? (
-                        <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-4">Nenhuma atividade.</TableCell></TableRow>
+                        <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground py-4">Nenhuma atividade.</TableCell></TableRow>
                       ) : atividades.map(a => (
                         <TableRow key={a.id}>
                           <TableCell className="font-medium">{a.descricao}</TableCell>
+                          <TableCell className="text-xs" title={(a.setores ?? []).map(s => s.pavimento_descricao ? `${s.pavimento_descricao} — ${s.setor_descricao}` : s.setor_descricao).join("\n")}>
+                            {resumoLocalSetores(a.local_descricao, a.setores) || "-"}
+                          </TableCell>
                           <TableCell className="text-xs">{a.equipamento_nome || "-"}</TableCell>
                           <TableCell>{a.periodicidade}</TableCell>
                           <TableCell className="text-right text-xs whitespace-nowrap">

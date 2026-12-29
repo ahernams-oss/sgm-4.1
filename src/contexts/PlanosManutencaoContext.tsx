@@ -4,6 +4,7 @@ import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { fetchAll, insertRow, updateRow, deleteRow } from "@/lib/supabaseHelper";
 import { toast } from "sonner";
 import type { ItemPlano, ItemExecutado } from "@/lib/itensPlanoManutencao";
+import type { SetorPlano } from "@/lib/localSetoresPlano";
 import { useProviderGate, useActivateProvider, gateQueries } from "@/lib/providerGate";
 
 export interface ChecklistItem { id: string; descricao: string; obrigatorio?: boolean; }
@@ -27,6 +28,8 @@ export interface PlanoAtividade {
   status: string; observacoes: string;
   /** Itens da tabela do contrato previstos na atividade. */
   itens?: ItemPlano[];
+  /** Local do cliente e setores atendidos pela atividade. */
+  local_id?: string; local_descricao?: string; setores?: SetorPlano[];
 }
 
 export interface PlanoExecucao {

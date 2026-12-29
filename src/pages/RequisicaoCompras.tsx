@@ -268,8 +268,16 @@ export default function RequisicaoComprasPage() {
     const g = gruposMercadoria.find(x => x.codigo === codigo);
     return g ? `${g.codigo} - ${g.nome}` : codigo;
   };
-  const gruposDaReq = (r: RequisicaoCompras): string[] =>
-    Array.from(new Set(r.itens.map(i => getGrupoCodigo(i.materialId)).filter(Boolean)));
+  // Grupos de cada RC, recalculados quando materiais ou classificações terminam de carregar (filtro, grade e exportação leem daqui).
+  const gruposPorReq = useMemo(() => {
+    const mapa = new Map<string, string[]>();
+    for (const r of requisicoes) {
+      mapa.set(r.id, Array.from(new Set(r.itens.map(i => getGrupoCodigo(i.materialId)).filter(Boolean))));
+    }
+    return mapa;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [requisicoes, materiais, gruposMercadoria, subGrupos, classes]);
+  const gruposDaReq = (r: RequisicaoCompras): string[] => gruposPorReq.get(r.id) ?? [];
 
   const filtered = useMemo(() => {
     let list = requisicoes;
@@ -296,7 +304,7 @@ export default function RequisicaoComprasPage() {
     }
 
     return list.sort((a, b) => b.numero - a.numero);
-  }, [requisicoes, search, filterStatus, filterCentroCusto, filterUrgencia, filterSolicitante, filterDataIni, filterDataFim, filterGrupo, ocultarAgrupadas]);
+  }, [requisicoes, search, filterStatus, filterCentroCusto, filterUrgencia, filterSolicitante, filterDataIni, filterDataFim, filterGrupo, ocultarAgrupadas, gruposPorReq]);
 
   const opcoesStatus = useMemo(() => {
     const contar = (filtro: string) => requisicoes.filter(r => correspondeAoFiltroStatus(r, filtro)).length;
@@ -307,9 +315,29 @@ export default function RequisicaoComprasPage() {
   }, [requisicoes]);
 
   const solicitantesUnicos = useMemo(() =>
-    Array.from(new Set(requisicoes.map(r => r.solicitante).filter(Boolean))).sort(),
+    Array.from(new Set(requisicoes.map(r => r.solicitante).filter(Boolean))).sort((a, b) => a.localeCompare(b, "pt-BR")),
     [requisicoes]
   );
+
+  const opcoesSolicitante = useMemo(() => {
+    const qtd = new Map<string, number>();
+    for (const r of requisicoes) if (r.solicitante) qtd.set(r.solicitante, (qtd.get(r.solicitante) ?? 0) + 1);
+    return [
+      { id: "Todos", descricao: `Todos (${requisicoes.length})` },
+      ...solicitantesUnicos.map(nome => ({ id: nome, descricao: `${nome} (${qtd.get(nome) ?? 0})` })),
+    ];
+  }, [requisicoes, solicitantesUnicos]);
+
+  const opcoesGrupo = useMemo(() => {
+    const qtd = new Map<string, number>();
+    for (const codigos of gruposPorReq.values()) for (const c of codigos) qtd.set(c, (qtd.get(c) ?? 0) + 1);
+    return [
+      { id: "Todos", descricao: `Todos (${requisicoes.length})` },
+      ...[...gruposMercadoria]
+        .sort((a, b) => String(a.codigo).localeCompare(String(b.codigo), "pt-BR", { numeric: true }))
+        .map(g => ({ id: g.codigo, descricao: `${g.codigo} - ${g.nome} (${qtd.get(g.codigo) ?? 0})` })),
+    ];
+  }, [requisicoes, gruposMercadoria, gruposPorReq]);
   const centrosUnicos = useMemo(() => {
     const map = new Map<string, string>();
     requisicoes.forEach(r => { if (r.centroCusto) map.set(r.centroCusto, r.centroCustoNome); });
@@ -698,23 +726,13 @@ export default function RequisicaoComprasPage() {
         </div>
         <div className="min-w-0">
           <Label className="text-xs">Solicitante</Label>
-          <Select value={filterSolicitante} onValueChange={v => { setFilterSolicitante(v); setPageReq(1); }}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Todos">Todos</SelectItem>
-              {solicitantesUnicos.map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <BuscaSelect label="Solicitante" value={filterSolicitante} onValueChange={v => { setFilterSolicitante(v); setPageReq(1); }}
+            options={opcoesSolicitante} placeholder="Todos" placeholderBusca="Digite o nome..." contentClassName="min-w-72" />
         </div>
         <div className="min-w-0">
           <Label className="text-xs">Grupo de Mercadoria</Label>
-          <Select value={filterGrupo} onValueChange={v => { setFilterGrupo(v); setPageReq(1); }}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Todos">Todos</SelectItem>
-              {gruposMercadoria.map(g => <SelectItem key={g.id} value={g.codigo}>{g.codigo} - {g.nome}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <BuscaSelect label="Grupo de Mercadoria" value={filterGrupo} onValueChange={v => { setFilterGrupo(v); setPageReq(1); }}
+            options={opcoesGrupo} placeholder="Todos" placeholderBusca="Digite o código ou o nome..." contentClassName="min-w-80" />
         </div>
         <div className="min-w-0">
           <Label className="text-xs">Data inicial</Label>

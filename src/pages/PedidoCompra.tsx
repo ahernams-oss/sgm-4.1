@@ -20,6 +20,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableFooter, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogDescription } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import BuscaSelect from "@/components/BuscaSelect";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import { Search, Eye, Clock, ArrowRight, CheckSquare, FileDown, Mail, MessageCircle, Send, FilterX, Wallet, AlertTriangle, ArrowLeftRight } from "lucide-react";
@@ -201,6 +202,18 @@ export default function PedidoCompraPage() {
     pedidos.forEach(p => { if (p.fornecedorId) map.set(p.fornecedorId, p.fornecedorNome); });
     return Array.from(map.entries()).sort((a, b) => a[1].localeCompare(b[1]));
   }, [pedidos]);
+  const opcoesFornecedor = useMemo(() => {
+    const qtd = new Map<string, number>();
+    pedidos.forEach(p => { if (p.fornecedorId) qtd.set(p.fornecedorId, (qtd.get(p.fornecedorId) ?? 0) + 1); });
+    return [
+      { id: "Todos", descricao: `Todos (${pedidos.length})` },
+      ...fornecedoresUnicos.map(([id, nome]) => ({ id, descricao: `${nome} (${qtd.get(id) ?? 0})` })),
+    ];
+  }, [pedidos, fornecedoresUnicos]);
+  const opcoesStatus = useMemo(() => [
+    { id: "Todos", descricao: `Todos os Status (${pedidos.length})` },
+    ...Object.keys(statusColors).map(st => ({ id: st, descricao: `${st} (${pedidos.filter(p => p.status === st).length})` })),
+  ], [pedidos]);
   const compradoresUnicos = useMemo(() =>
     Array.from(new Set(pedidos.map(p => p.comprador).filter(Boolean))).sort(),
     [pedidos]
@@ -533,23 +546,13 @@ export default function PedidoCompraPage() {
         </div>
         <div className="w-full sm:w-44">
           <Label className="text-xs">Status</Label>
-          <Select value={filterStatus} onValueChange={v => { setFilterStatus(v); setPagePed(1); }}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Todos">Todos os Status</SelectItem>
-              {Object.keys(statusColors).map(s => <SelectItem key={s} value={s}>{s}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <BuscaSelect label="Status" value={filterStatus} onValueChange={v => { setFilterStatus(v); setPagePed(1); }}
+            options={opcoesStatus} placeholder="Todos os Status" placeholderBusca="Digite o status..." contentClassName="min-w-64" />
         </div>
         <div className="w-full sm:w-52">
           <Label className="text-xs">Fornecedor</Label>
-          <Select value={filterFornecedor} onValueChange={v => { setFilterFornecedor(v); setPagePed(1); }}>
-            <SelectTrigger><SelectValue /></SelectTrigger>
-            <SelectContent>
-              <SelectItem value="Todos">Todos</SelectItem>
-              {fornecedoresUnicos.map(([id, nome]) => <SelectItem key={id} value={id}>{nome}</SelectItem>)}
-            </SelectContent>
-          </Select>
+          <BuscaSelect label="Fornecedor" value={filterFornecedor} onValueChange={v => { setFilterFornecedor(v); setPagePed(1); }}
+            options={opcoesFornecedor} placeholder="Todos" placeholderBusca="Digite o nome do fornecedor..." contentClassName="min-w-96" />
         </div>
         <div className="w-full sm:w-44">
           <Label className="text-xs">Categoria</Label>

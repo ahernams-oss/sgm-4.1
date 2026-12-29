@@ -29,6 +29,9 @@ import { useI0 } from "@/contexts/I0Context";
 import ItensContratoPlano, { ResumoValores, brl, type ItemCatalogoContrato } from "@/components/plano/ItensContratoPlano";
 import { contratoDoPlano, tabelaDoContrato, resumoItensPlano, itensExecutados, valorItem, type ItemPlano } from "@/lib/itensPlanoManutencao";
 import { primeiroBdiInformado } from "@/lib/bdisContrato";
+import { useFuncionarios } from "@/contexts/FuncionariosContext";
+import BuscaSelect from "@/components/BuscaSelect";
+import { responsaveisDoCliente } from "@/lib/responsavelPlanoManutencao";
 
 const PERIODICIDADES = ["Diária", "Semanal", "Quinzenal", "Mensal", "Bimestral", "Trimestral", "Semestral", "Anual"];
 const PRIORIDADES = ["Baixa", "Média", "Alta", "Crítica"];
@@ -433,12 +436,21 @@ function PlanoDetailDialog({
       codigo: s.codSco, descricao: s.descricaoSco, unidade: s.unidade, tipo: s.tipo, valor: valores.get(s.codSco) ?? 0,
     }));
   }, [scos, i0Items, mesTabela, anoTabela]);
+  // Responsável: funcionários vinculados ao cliente do plano (o nome já gravado continua na lista)
+  const { funcionarios } = useFuncionarios();
+  const clientePlanoId = plano?.cliente_id;
+  const responsavelAtv = atvForm.responsavel;
+  const responsavelExec = execForm.responsavel;
+  const responsaveisAtv = useMemo(() => responsaveisDoCliente(funcionarios, clientePlanoId, responsavelAtv), [funcionarios, clientePlanoId, responsavelAtv]);
+  const responsaveisExec = useMemo(() => responsaveisDoCliente(funcionarios, clientePlanoId, responsavelExec), [funcionarios, clientePlanoId, responsavelExec]);
+  const semFuncionarios = "Nenhum funcionário vinculado ao cliente";
   const rotuloTabela = tabela ? `${String(tabela.mes).padStart(2, "0")}/${tabela.ano}` : "";
 
   if (!plano) return null;
 
   const abrirExecucao = (a: PlanoAtividade) => {
     setExecQtds(Object.fromEntries((a.itens ?? []).map(i => [i.id, String(i.quantidade)])));
+    setExecForm(p => ({ ...p, responsavel: a.responsavel || "" }));
     setExecAtividade(a);
   };
   const itensExec = itensExecutados(execAtividade?.itens, execQtds);
@@ -588,7 +600,10 @@ function PlanoDetailDialog({
                     </div>
                     <div>
                       <Label>Responsável</Label>
-                      <Input value={atvForm.responsavel || ""} onChange={e => setAtvForm(p => ({ ...p, responsavel: e.target.value }))} />
+                      <BuscaSelect value={atvForm.responsavel || ""} onValueChange={v => setAtvForm(p => ({ ...p, responsavel: v }))}
+                        options={responsaveisAtv} disabled={responsaveisAtv.length === 0}
+                        placeholder={responsaveisAtv.length ? "Selecione o funcionário" : semFuncionarios}
+                        placeholderBusca="Digite o nome..." />
                     </div>
                     <div>
                       <Label>Próxima Execução</Label>
@@ -747,7 +762,10 @@ function PlanoDetailDialog({
               </div>
               <div>
                 <Label>Responsável pela execução</Label>
-                <Input value={execForm.responsavel} onChange={e => setExecForm(p => ({ ...p, responsavel: e.target.value }))} />
+                <BuscaSelect value={execForm.responsavel} onValueChange={v => setExecForm(p => ({ ...p, responsavel: v }))}
+                  options={responsaveisExec} disabled={responsaveisExec.length === 0}
+                  placeholder={responsaveisExec.length ? "Selecione o funcionário" : semFuncionarios}
+                  placeholderBusca="Digite o nome..." />
               </div>
               <div>
                 <Label>Observações</Label>

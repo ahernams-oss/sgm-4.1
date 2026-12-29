@@ -30,6 +30,8 @@ export interface PlanoAtividade {
   itens?: ItemPlano[];
   /** Local do cliente e setores atendidos pela atividade. */
   local_id?: string; local_descricao?: string; setores?: SetorPlano[];
+  /** O.S. Preventiva em aberto do ciclo atual; limpa ao registrar a execução. */
+  os_id?: string; os_numero?: number;
 }
 
 export interface PlanoExecucao {

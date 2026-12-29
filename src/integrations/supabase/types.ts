@@ -6733,6 +6733,8 @@ export type Database = {
           notificado_15d: boolean | null
           notificado_5d: boolean | null
           observacoes: string | null
+          os_id: string
+          os_numero: number
           periodicidade: string | null
           plano_id: string
           prioridade: string | null
@@ -6759,6 +6761,8 @@ export type Database = {
           notificado_15d?: boolean | null
           notificado_5d?: boolean | null
           observacoes?: string | null
+          os_id?: string
+          os_numero?: number
           periodicidade?: string | null
           plano_id: string
           prioridade?: string | null
@@ -6784,6 +6788,8 @@ export type Database = {
           notificado_15d?: boolean | null
           notificado_5d?: boolean | null
           observacoes?: string | null
+          os_id?: string
+          os_numero?: number
           periodicidade?: string | null
           plano_id?: string
           prioridade?: string | null

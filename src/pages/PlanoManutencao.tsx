@@ -1,5 +1,5 @@
 import { useState, useMemo } from "react";
-import { Plus, Pencil, Trash2, Search, Wrench, ListChecks, Activity, Calendar, ChevronDown, ChevronUp, FileBarChart } from "lucide-react";
+import { Plus, Pencil, Trash2, Search, Wrench, ListChecks, Activity, Calendar, ChevronDown, ChevronUp, FileBarChart, FilePlus2, Printer, Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,9 @@ import TomadorSelect from "@/components/financeiro/TomadorSelect";
 import { contratoAoEscolherCliente, numerosContratoCliente } from "@/lib/contratoPlanoManutencao";
 import { useEquipamentos } from "@/contexts/EquipamentosContext";
 import { useResponsaveisTecnicos } from "@/contexts/ResponsaveisTecnicosContext";
-import { useOrdensServico } from "@/contexts/OrdensServicoContext";
+import { Checkbox } from "@/components/ui/checkbox";
+import { useOsPreventivaPlano } from "@/hooks/useOsPreventivaPlano";
+import { separarPorOs, temOsAberta } from "@/lib/osPreventivaPlano";
 import { OrdensServicoProvider } from "@/contexts/OrdensServicoContext";
 import { OrcamentosProvider } from "@/contexts/OrcamentosContext";
 import { usePermissao } from "@/hooks/usePermissao";
@@ -59,7 +61,6 @@ function PlanoManutencaoContent() {
   const { clientes } = useClientes();
   const { equipamentos } = useEquipamentos();
   const { responsaveis } = useResponsaveisTecnicos();
-  const { addOrdem } = useOrdensServico();
   const { deleteId, requestDelete, cancelDelete } = useDoubleConfirmDelete();
   const { tem } = usePermissao();
   const podeExcluir = tem("plano_manutencao.excluir");
@@ -369,7 +370,6 @@ function PlanoManutencaoContent() {
           return deleteAtividade(id);
         }}
         onAddExecucao={addExecucao}
-        addOrdemServico={addOrdem}
       />
 
       <DoubleConfirmDelete
@@ -392,7 +392,7 @@ function PlanoManutencaoContent() {
 // ====================== Detail Dialog ======================
 function PlanoDetailDialog({
   plano, onClose, atividades, execucoes, equipamentos, contratos, locais,
-  onAddAtividade, onUpdateAtividade, onDeleteAtividade, onAddExecucao, addOrdemServico,
+  onAddAtividade, onUpdateAtividade, onDeleteAtividade, onAddExecucao,
 }: {
   plano: PlanoManutencao | null;
   onClose: () => void;
@@ -405,7 +405,6 @@ function PlanoDetailDialog({
   onUpdateAtividade: (id: string, a: Partial<PlanoAtividade>) => Promise<any>;
   onDeleteAtividade: (id: string) => Promise<any>;
   onAddExecucao: (e: any) => Promise<any>;
-  addOrdemServico: any;
 }) {
   const [tab, setTab] = useState("atividades");
   const [atvForm, setAtvForm] = useState<Partial<PlanoAtividade>>({
@@ -424,6 +423,12 @@ function PlanoDetailDialog({
   });
 
   const [execQtds, setExecQtds] = useState<Record<string, string>>({});
+  // O.S. Preventiva das atividades: geração, impressão individual e em lote
+  const osPlano = useOsPreventivaPlano();
+  const { tem } = usePermissao();
+  const podeGerarOs = tem("plano_manutencao.gerar_os");
+  const podeImprimirOs = tem("ordem_servico.exportar_pdf");
+  const [selAtv, setSelAtv] = useState<Set<string>>(new Set());
   const { scos } = useSco();
   const { items: i0Items } = useI0();
 
@@ -463,6 +468,13 @@ function PlanoDetailDialog({
   const rotuloTabela = tabela ? `${String(tabela.mes).padStart(2, "0")}/${tabela.ano}` : "";
 
   if (!plano) return null;
+
+  // Sem seleção, os botões de lote valem para todas as atividades do plano
+  const selecionadas = atividades.filter(a => selAtv.has(a.id));
+  const alvoLote = selecionadas.length > 0 ? selecionadas : atividades;
+  const { semOs: loteSemOs, comOs: loteComOs } = separarPorOs(alvoLote);
+  const todasMarcadas = atividades.length > 0 && selecionadas.length === atividades.length;
+  const alternarAtv = (id: string) => setSelAtv(prev => { const n = new Set(prev); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   const abrirExecucao = (a: PlanoAtividade) => {
     setExecQtds(Object.fromEntries((a.itens ?? []).map(i => [i.id, String(i.quantidade)])));
@@ -510,23 +522,11 @@ function PlanoDetailDialog({
 
   const registrarExecucao = async () => {
     if (!execAtividade) return;
-    let osNumero = 0;
-    let osId = "";
-    if (execForm.gerar_os && addOrdemServico) {
-      try {
-        const os = await addOrdemServico({
-          clienteId: plano.cliente_id,
-          clienteNome: plano.cliente_nome,
-          tipo: "Preventiva",
-          descricao: `[Plano: ${plano.titulo}] ${execAtividade.descricao}`,
-          status: "Concluída",
-          dataAbertura: execForm.data_execucao,
-          dataConclusao: execForm.data_execucao,
-          tecnicoResponsavel: execForm.responsavel,
-        });
-        if (os) { osNumero = os.numero || 0; osId = os.id || ""; }
-      } catch (e) { console.warn("OS não gerada:", e); }
-    }
+    // A execução leva as quantidades executadas para a O.S. Preventiva da atividade e a conclui
+    const { os_id: osId, os_numero: osNumero } = await osPlano.concluirNaExecucao({
+      plano, atividade: execAtividade, bdi: bdiContrato, itens: itensExec,
+      data: execForm.data_execucao, descricao: execForm.observacoes, gerarSeFaltar: execForm.gerar_os && podeGerarOs,
+    });
     await onAddExecucao({
       plano_id: plano.id,
       atividade_id: execAtividade.id,
@@ -545,9 +545,8 @@ function PlanoDetailDialog({
     });
     // atualiza próxima execução
     const proxima = calcularProximaData(execForm.data_execucao, execAtividade.periodicidade);
-    if (proxima) {
-      await onUpdateAtividade(execAtividade.id, { proxima_execucao: proxima, status: "Em Dia" });
-    }
+    // O ciclo foi cumprido: a O.S. fica no histórico da execução e a atividade fica livre para a próxima O.S.
+    await onUpdateAtividade(execAtividade.id, { ...(proxima ? { proxima_execucao: proxima, status: "Em Dia" } : {}), os_id: "", os_numero: 0 });
     setExecAtividade(null);
     setExecForm({ data_execucao: new Date().toISOString().slice(0, 10), responsavel: "", observacoes: "", percentual_conformidade: 100, gerar_os: false });
   };
@@ -675,12 +674,35 @@ function PlanoDetailDialog({
               </Card>
 
               <Card>
-                <CardHeader><CardTitle className="text-base">Atividades Cadastradas</CardTitle></CardHeader>
+                <CardHeader className="flex flex-row flex-wrap items-center justify-between gap-2">
+                  <CardTitle className="text-base">Atividades Cadastradas</CardTitle>
+                  <div className="flex flex-wrap items-center gap-2">
+                    {selecionadas.length > 0 && <span className="text-xs text-muted-foreground">{selecionadas.length} selecionada(s)</span>}
+                    {podeGerarOs && (
+                      <Button size="sm" variant="outline" disabled={osPlano.ocupado || loteSemOs.length === 0}
+                        onClick={() => osPlano.gerar(plano, alvoLote, bdiContrato)}>
+                        {osPlano.ocupado ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <FilePlus2 className="mr-2 h-4 w-4" />}
+                        Gerar O.S. Preventiva ({loteSemOs.length})
+                      </Button>
+                    )}
+                    {podeImprimirOs && (
+                      <Button size="sm" variant="outline" disabled={osPlano.ocupado || loteComOs.length === 0}
+                        onClick={() => osPlano.imprimir(alvoLote)}>
+                        <Printer className="mr-2 h-4 w-4" /> Imprimir O.S. em lote ({loteComOs.length})
+                      </Button>
+                    )}
+                  </div>
+                </CardHeader>
                 <CardContent>
                   <Table>
                     <TableHeader>
                       <TableRow>
+                        <TableHead className="w-8">
+                          <Checkbox aria-label="Selecionar todas as atividades" checked={todasMarcadas}
+                            onCheckedChange={v => setSelAtv(v ? new Set(atividades.map(a => a.id)) : new Set())} />
+                        </TableHead>
                         <TableHead>Descrição</TableHead>
+                        <TableHead>O.S.</TableHead>
                         <TableHead>Local / Setores</TableHead>
                         <TableHead>Equipamento</TableHead>
                         <TableHead>Periodicidade</TableHead>
@@ -693,10 +715,16 @@ function PlanoDetailDialog({
                     </TableHeader>
                     <TableBody>
                       {atividades.length === 0 ? (
-                        <TableRow><TableCell colSpan={9} className="text-center text-muted-foreground py-4">Nenhuma atividade.</TableCell></TableRow>
+                        <TableRow><TableCell colSpan={11} className="text-center text-muted-foreground py-4">Nenhuma atividade.</TableCell></TableRow>
                       ) : atividades.map(a => (
                         <TableRow key={a.id}>
+                          <TableCell>
+                            <Checkbox aria-label={`Selecionar ${a.descricao}`} checked={selAtv.has(a.id)} onCheckedChange={() => alternarAtv(a.id)} />
+                          </TableCell>
                           <TableCell className="font-medium">{a.descricao}</TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            {temOsAberta(a) ? <Badge variant="secondary">OS {a.os_numero}</Badge> : <span className="text-xs text-muted-foreground">-</span>}
+                          </TableCell>
                           <TableCell className="text-xs" title={(a.setores ?? []).map(s => s.pavimento_descricao ? `${s.pavimento_descricao} — ${s.setor_descricao}` : s.setor_descricao).join("\n")}>
                             {resumoLocalSetores(a.local_descricao, a.setores) || "-"}
                           </TableCell>
@@ -710,6 +738,18 @@ function PlanoDetailDialog({
                           <TableCell><Badge variant="outline">{a.status}</Badge></TableCell>
                           <TableCell className="text-right">
                             <div className="flex justify-end gap-1">
+                              {!temOsAberta(a) && podeGerarOs && (
+                                <Button size="sm" variant="ghost" disabled={osPlano.ocupado} title="Gerar O.S. Preventiva"
+                                  aria-label={`Gerar O.S. Preventiva de ${a.descricao}`} onClick={() => osPlano.gerar(plano, [a], bdiContrato)}>
+                                  <FilePlus2 className="h-4 w-4 text-primary" />
+                                </Button>
+                              )}
+                              {temOsAberta(a) && podeImprimirOs && (
+                                <Button size="sm" variant="ghost" disabled={osPlano.ocupado} title={`Imprimir OS ${a.os_numero}`}
+                                  aria-label={`Imprimir OS ${a.os_numero}`} onClick={() => osPlano.imprimir([a])}>
+                                  <Printer className="h-4 w-4" />
+                                </Button>
+                              )}
                               <Button size="sm" variant="ghost" onClick={() => abrirExecucao(a)} title="Registrar execução">
                                 <Calendar className="h-4 w-4 text-primary" />
                               </Button>
@@ -838,11 +878,17 @@ function PlanoDetailDialog({
                   <ResumoValores resumo={resumoExec} />
                 </div>
               )}
-              <label className="flex items-center gap-2 text-sm">
-                <input type="checkbox" checked={execForm.gerar_os}
-                  onChange={e => setExecForm(p => ({ ...p, gerar_os: e.target.checked }))} />
-                Gerar Ordem de Serviço vinculada
-              </label>
+              {temOsAberta(execAtividade) ? (
+                <p className="rounded-md border bg-muted/40 px-3 py-2 text-sm">
+                  Esta execução conclui a <strong>OS {execAtividade.os_numero}</strong>, com as quantidades executadas acima.
+                </p>
+              ) : podeGerarOs && (
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" checked={execForm.gerar_os}
+                    onChange={e => setExecForm(p => ({ ...p, gerar_os: e.target.checked }))} />
+                  Gerar Ordem de Serviço Preventiva já executada
+                </label>
+              )}
             </div>
           )}
           <DialogFooter>

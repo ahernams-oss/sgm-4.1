@@ -21,6 +21,7 @@ import { atividadePlmAtrasada, buscarPlm, dataPlmHoje, exibirDataPlm, proximaExe
 import { contratoDoPlano, itensExecutados, resumoItensPlano } from "@/lib/itensPlanoManutencao";
 import { primeiroBdiInformado } from "@/lib/bdisContrato";
 import { responsaveisDoCliente } from "@/lib/responsavelPlanoManutencao";
+import { useOsPreventivaPlano } from "@/hooks/useOsPreventivaPlano";
 import { rotuloSetor } from "@/lib/localSetoresPlano";
 
 type Aba = "executar" | "atrasadas" | "executadas";
@@ -35,6 +36,7 @@ export default function PlmOperacaoSmart() {
   const { funcionarios } = useFuncionarios();
   const { tem } = usePermissao();
   const podeExecutar = tem("plano_manutencao.editar");
+  const osPlano = useOsPreventivaPlano();
   const [cliente, setCliente] = useState("");
   const [busca, setBusca] = useState("");
   const [aba, setAba] = useState<Aba>("executar");
@@ -111,17 +113,20 @@ export default function PlmOperacaoSmart() {
     }
     setBusy(true);
     try {
+      const ordem = await osPlano.concluirNaExecucao({
+        plano: planoAlvo, atividade: alvo, bdi: resumo.bdi, itens: itensExec, data, descricao: observacoes.trim(), fotos,
+      });
       const registro = await addExecucao({
         plano_id: planoAlvo.id, atividade_id: alvo.id, data_execucao: data,
         responsavel: responsavel.trim(), observacoes: observacoes.trim(), percentual_conformidade: percentual,
         checklist_resultado: (alvo.checklist || []).map(item => ({ ...item, realizado: checks.includes(item.id) })),
-        evidencias: fotos, os_id: "", os_numero: 0,
+        evidencias: fotos, ...ordem,
         itens: itensExec, bdi: resumo.bdi, valor_itens: resumo.itens, valor_total: resumo.total,
       });
       if (!registro) return void toast.error("Não foi possível salvar a execução. Os dados foram mantidos.");
       // A execução já foi gravada: fechar evita reenviá-la caso a atualização da agenda falhe.
       setAlvoId("");
-      const ok = await updateAtividade(alvo.id, { proxima_execucao: proximaExecucaoPlm(data, alvo.periodicidade), status: "Em Dia" });
+      const ok = await updateAtividade(alvo.id, { proxima_execucao: proximaExecucaoPlm(data, alvo.periodicidade), status: "Em Dia", os_id: "", os_numero: 0 });
       if (!ok) toast.warning("Execução salva, mas a próxima data não foi atualizada. Confira no plano de manutenção.");
     } catch {
       toast.error("Não foi possível concluir a operação. Confira as executadas antes de tentar novamente.");
@@ -200,6 +205,7 @@ export default function PlmOperacaoSmart() {
             <p className="break-words text-muted-foreground">{planoAlvo?.cliente_nome}{planoAlvo?.contrato ? ` · Contrato ${planoAlvo.contrato}` : ""}</p>
             {ondeAtividade(alvo) && <p className="flex items-start gap-1"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" /><span className="min-w-0 break-words">{ondeAtividade(alvo)}</span></p>}
             {alvo.equipamento_nome && <p>Equipamento: <b>{alvo.equipamento_nome}</b></p>}
+            {alvo.os_id && <p>Ordem de Serviço Preventiva: <b>OS {alvo.os_numero}</b> — será concluída com esta execução.</p>}
             <p>{alvo.tipo} · {alvo.periodicidade} · Prioridade {alvo.prioridade} · Próxima: {exibirDataPlm(alvo.proxima_execucao || "")}</p>
             {alvo.observacoes && <p className="whitespace-pre-wrap break-words rounded-lg bg-muted p-3">{alvo.observacoes}</p>}
           </div>

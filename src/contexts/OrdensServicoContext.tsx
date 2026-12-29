@@ -89,7 +89,7 @@ interface OrdensServicoContextType {
 const OrdensServicoContext = contextoEstavel<OrdensServicoContextType | undefined>("OrdensServicoContext:OrdensServicoContext", undefined);
 const QK = ["ordens_servico"] as const;
 
-const rowToOrdem = (r: any): OrdemServico => ({
+export const rowToOrdem = (r: any): OrdemServico => ({
   id: r.id, numero: r.numero ?? 0,
   solicitacaoId: r.solicitacao_id ?? "", solicitacaoNumero: r.solicitacao_numero ?? 0,
   nCliente: r.n_cliente ?? "",

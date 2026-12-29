@@ -3,6 +3,7 @@ import React, { createContext, useContext, ReactNode } from "react";
 import { useQueries, useQueryClient } from "@tanstack/react-query";
 import { fetchAll, insertRow, updateRow, deleteRow } from "@/lib/supabaseHelper";
 import { toast } from "sonner";
+import type { ItemPlano, ItemExecutado } from "@/lib/itensPlanoManutencao";
 import { useProviderGate, useActivateProvider, gateQueries } from "@/lib/providerGate";
 
 export interface ChecklistItem { id: string; descricao: string; obrigatorio?: boolean; }
@@ -24,6 +25,8 @@ export interface PlanoAtividade {
   responsavel: string; checklist: ChecklistItem[]; anexos: any[];
   ultima_execucao: string; proxima_execucao: string;
   status: string; observacoes: string;
+  /** Itens da tabela do contrato previstos na atividade. */
+  itens?: ItemPlano[];
 }
 
 export interface PlanoExecucao {
@@ -31,6 +34,8 @@ export interface PlanoExecucao {
   data_execucao: string; responsavel: string; observacoes: string;
   percentual_conformidade: number; checklist_resultado: any[];
   os_id: string; os_numero: number; evidencias: any[]; created_at: string;
+  /** Itens com a quantidade executada, BDI aplicado e valores congelados na execução. */
+  itens?: ItemExecutado[]; bdi?: number; valor_itens?: number; valor_total?: number;
 }
 
 interface Ctx {

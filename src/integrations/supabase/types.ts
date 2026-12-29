@@ -6727,6 +6727,7 @@ export type Database = {
           equipamento_id: string | null
           equipamento_nome: string | null
           id: string
+          itens: NonNullable<Json>
           notificado_15d: boolean | null
           notificado_5d: boolean | null
           observacoes: string | null
@@ -6749,6 +6750,7 @@ export type Database = {
           equipamento_id?: string | null
           equipamento_nome?: string | null
           id?: string
+          itens?: NonNullable<Json>
           notificado_15d?: boolean | null
           notificado_5d?: boolean | null
           observacoes?: string | null
@@ -6770,6 +6772,7 @@ export type Database = {
           equipamento_id?: string | null
           equipamento_nome?: string | null
           id?: string
+          itens?: NonNullable<Json>
           notificado_15d?: boolean | null
           notificado_5d?: boolean | null
           observacoes?: string | null
@@ -6796,46 +6799,58 @@ export type Database = {
       plano_manutencao_execucoes: {
         Row: {
           atividade_id: string
+          bdi: number
           checklist_resultado: Json | null
           created_at: string | null
           data_execucao: string | null
           evidencias: Json | null
           id: string
+          itens: NonNullable<Json>
           observacoes: string | null
           os_id: string | null
           os_numero: number | null
           percentual_conformidade: number | null
           plano_id: string
           responsavel: string | null
+          valor_itens: number
+          valor_total: number
         }
         ComputedFields: never
         Insert: {
           atividade_id: string
+          bdi?: number
           checklist_resultado?: Json | null
           created_at?: string | null
           data_execucao?: string | null
           evidencias?: Json | null
           id?: string
+          itens?: NonNullable<Json>
           observacoes?: string | null
           os_id?: string | null
           os_numero?: number | null
           percentual_conformidade?: number | null
           plano_id: string
           responsavel?: string | null
+          valor_itens?: number
+          valor_total?: number
         }
         Update: {
           atividade_id?: string
+          bdi?: number
           checklist_resultado?: Json | null
           created_at?: string | null
           data_execucao?: string | null
           evidencias?: Json | null
           id?: string
+          itens?: NonNullable<Json>
           observacoes?: string | null
           os_id?: string | null
           os_numero?: number | null
           percentual_conformidade?: number | null
           plano_id?: string
           responsavel?: string | null
+          valor_itens?: number
+          valor_total?: number
         }
         Relationships: [
           {

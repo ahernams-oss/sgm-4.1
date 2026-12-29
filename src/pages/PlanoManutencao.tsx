@@ -24,6 +24,11 @@ import { useOrdensServico } from "@/contexts/OrdensServicoContext";
 import { OrdensServicoProvider } from "@/contexts/OrdensServicoContext";
 import { OrcamentosProvider } from "@/contexts/OrcamentosContext";
 import { usePermissao } from "@/hooks/usePermissao";
+import { useSco } from "@/contexts/ScoContext";
+import { useI0 } from "@/contexts/I0Context";
+import ItensContratoPlano, { ResumoValores, brl, type ItemCatalogoContrato } from "@/components/plano/ItensContratoPlano";
+import { contratoDoPlano, tabelaDoContrato, resumoItensPlano, itensExecutados, valorItem, type ItemPlano } from "@/lib/itensPlanoManutencao";
+import { primeiroBdiInformado } from "@/lib/bdisContrato";
 
 const PERIODICIDADES = ["Diária", "Semanal", "Quinzenal", "Mensal", "Bimestral", "Trimestral", "Semestral", "Anual"];
 const PRIORIDADES = ["Baixa", "Média", "Alta", "Crítica"];
@@ -347,6 +352,7 @@ function PlanoManutencaoContent() {
         atividades={atividades.filter(a => a.plano_id === detailPlano?.id)}
         execucoes={execucoes.filter(e => e.plano_id === detailPlano?.id)}
         equipamentos={equipamentos}
+        contratos={clientes.find(c => c.id === detailPlano?.cliente_id)?.contratos ?? []}
         onAddAtividade={addAtividade}
         onUpdateAtividade={updateAtividade}
         onDeleteAtividade={async (id: string) => {
@@ -379,7 +385,7 @@ function PlanoManutencaoContent() {
 
 // ====================== Detail Dialog ======================
 function PlanoDetailDialog({
-  plano, onClose, atividades, execucoes, equipamentos,
+  plano, onClose, atividades, execucoes, equipamentos, contratos,
   onAddAtividade, onUpdateAtividade, onDeleteAtividade, onAddExecucao, addOrdemServico,
 }: {
   plano: PlanoManutencao | null;
@@ -387,6 +393,7 @@ function PlanoDetailDialog({
   atividades: PlanoAtividade[];
   execucoes: any[];
   equipamentos: any[];
+  contratos: Array<{ numero?: string; bdi?: string; mesSco?: string; anoSco?: string }>;
   onAddAtividade: (a: Partial<PlanoAtividade>) => Promise<any>;
   onUpdateAtividade: (id: string, a: Partial<PlanoAtividade>) => Promise<any>;
   onDeleteAtividade: (id: string) => Promise<any>;
@@ -397,7 +404,7 @@ function PlanoDetailDialog({
   const [atvForm, setAtvForm] = useState<Partial<PlanoAtividade>>({
     descricao: "", equipamento_id: "", equipamento_nome: "", tipo: "Preventiva",
     periodicidade: "Mensal", prioridade: "Média", responsavel: "",
-    checklist: [], proxima_execucao: "", status: "Pendente", observacoes: "",
+    checklist: [], itens: [], proxima_execucao: "", status: "Pendente", observacoes: "",
   });
   const [editAtvId, setEditAtvId] = useState<string | null>(null);
   const [novoCheckItem, setNovoCheckItem] = useState("");
@@ -408,7 +415,34 @@ function PlanoDetailDialog({
     responsavel: "", observacoes: "", percentual_conformidade: 100, gerar_os: false,
   });
 
+  const [execQtds, setExecQtds] = useState<Record<string, string>>({});
+  const { scos } = useSco();
+  const { items: i0Items } = useI0();
+
+  // Tabela de preços e BDI vêm do contrato do cliente indicado no plano (mesma origem dos itens da O.S.)
+  const contrato = contratoDoPlano(contratos, plano?.contrato);
+  const tabela = tabelaDoContrato(contrato);
+  const bdiContrato = primeiroBdiInformado([contrato?.bdi]) ?? 0;
+  const mesTabela = tabela?.mes ?? 0;
+  const anoTabela = tabela?.ano ?? 0;
+  const catalogo = useMemo<ItemCatalogoContrato[]>(() => {
+    if (!mesTabela || !anoTabela) return [];
+    const valores = new Map<string, number>();
+    for (const i of i0Items) if (i.mes === mesTabela && i.ano === anoTabela) valores.set(i.codSco, i.valor);
+    return scos.filter(s => valores.has(s.codSco)).map(s => ({
+      codigo: s.codSco, descricao: s.descricaoSco, unidade: s.unidade, tipo: s.tipo, valor: valores.get(s.codSco) ?? 0,
+    }));
+  }, [scos, i0Items, mesTabela, anoTabela]);
+  const rotuloTabela = tabela ? `${String(tabela.mes).padStart(2, "0")}/${tabela.ano}` : "";
+
   if (!plano) return null;
+
+  const abrirExecucao = (a: PlanoAtividade) => {
+    setExecQtds(Object.fromEntries((a.itens ?? []).map(i => [i.id, String(i.quantidade)])));
+    setExecAtividade(a);
+  };
+  const itensExec = itensExecutados(execAtividade?.itens, execQtds);
+  const resumoExec = resumoItensPlano(itensExec.map(i => ({ valorUnitario: i.valorUnitario, quantidade: i.quantidadeExecutada })), bdiContrato);
 
   const equipamentosCliente = equipamentos.filter(e => e.cliente_id === plano.cliente_id);
 
@@ -416,7 +450,7 @@ function PlanoDetailDialog({
     setAtvForm({
       descricao: "", equipamento_id: "", equipamento_nome: "", tipo: "Preventiva",
       periodicidade: "Mensal", prioridade: "Média", responsavel: "",
-      checklist: [], proxima_execucao: "", status: "Pendente", observacoes: "",
+      checklist: [], itens: [], proxima_execucao: "", status: "Pendente", observacoes: "",
     });
     setEditAtvId(null);
   };
@@ -475,6 +509,10 @@ function PlanoDetailDialog({
       os_id: osId,
       os_numero: osNumero,
       evidencias: [],
+      itens: itensExec,
+      bdi: resumoExec.bdi,
+      valor_itens: resumoExec.itens,
+      valor_total: resumoExec.total,
     });
     // atualiza próxima execução
     const proxima = calcularProximaData(execForm.data_execucao, execAtividade.periodicidade);
@@ -577,6 +615,12 @@ function PlanoDetailDialog({
                     </div>
                   </div>
 
+                  <ItensContratoPlano
+                    itens={(atvForm.itens ?? []) as ItemPlano[]}
+                    onChange={(itens) => setAtvForm(p => ({ ...p, itens }))}
+                    catalogo={catalogo} bdi={bdiContrato} tabela={rotuloTabela}
+                  />
+
                   <div className="flex gap-2">
                     <Button onClick={salvarAtividade}>{editAtvId ? "Atualizar" : "Adicionar"} Atividade</Button>
                     {editAtvId && <Button variant="outline" onClick={resetAtv}>Cancelar</Button>}
@@ -593,6 +637,7 @@ function PlanoDetailDialog({
                         <TableHead>Descrição</TableHead>
                         <TableHead>Equipamento</TableHead>
                         <TableHead>Periodicidade</TableHead>
+                        <TableHead className="text-right">Valor previsto</TableHead>
                         <TableHead>Próx. Exec.</TableHead>
                         <TableHead>Última</TableHead>
                         <TableHead>Status</TableHead>
@@ -601,18 +646,21 @@ function PlanoDetailDialog({
                     </TableHeader>
                     <TableBody>
                       {atividades.length === 0 ? (
-                        <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-4">Nenhuma atividade.</TableCell></TableRow>
+                        <TableRow><TableCell colSpan={8} className="text-center text-muted-foreground py-4">Nenhuma atividade.</TableCell></TableRow>
                       ) : atividades.map(a => (
                         <TableRow key={a.id}>
                           <TableCell className="font-medium">{a.descricao}</TableCell>
                           <TableCell className="text-xs">{a.equipamento_nome || "-"}</TableCell>
                           <TableCell>{a.periodicidade}</TableCell>
+                          <TableCell className="text-right text-xs whitespace-nowrap">
+                            {(a.itens ?? []).length > 0 ? brl(resumoItensPlano(a.itens, bdiContrato).total) : "-"}
+                          </TableCell>
                           <TableCell className="text-xs">{a.proxima_execucao ? new Date(a.proxima_execucao).toLocaleDateString("pt-BR") : "-"}</TableCell>
                           <TableCell className="text-xs">{a.ultima_execucao ? new Date(a.ultima_execucao).toLocaleDateString("pt-BR") : "-"}</TableCell>
                           <TableCell><Badge variant="outline">{a.status}</Badge></TableCell>
                           <TableCell className="text-right">
                             <div className="flex justify-end gap-1">
-                              <Button size="sm" variant="ghost" onClick={() => setExecAtividade(a)} title="Registrar execução">
+                              <Button size="sm" variant="ghost" onClick={() => abrirExecucao(a)} title="Registrar execução">
                                 <Calendar className="h-4 w-4 text-primary" />
                               </Button>
                               <Button size="sm" variant="ghost" onClick={() => editarAtividade(a)}>
@@ -642,13 +690,14 @@ function PlanoDetailDialog({
                         <TableHead>Atividade</TableHead>
                         <TableHead>Responsável</TableHead>
                         <TableHead>Conformidade</TableHead>
+                        <TableHead className="text-right">Valor</TableHead>
                         <TableHead>OS</TableHead>
                         <TableHead>Observações</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {execucoes.length === 0 ? (
-                        <TableRow><TableCell colSpan={6} className="text-center text-muted-foreground py-4">Nenhuma execução registrada.</TableCell></TableRow>
+                        <TableRow><TableCell colSpan={7} className="text-center text-muted-foreground py-4">Nenhuma execução registrada.</TableCell></TableRow>
                       ) : execucoes.map(e => {
                         const at = atividades.find(a => a.id === e.atividade_id);
                         return (
@@ -657,6 +706,7 @@ function PlanoDetailDialog({
                             <TableCell>{at?.descricao || "-"}</TableCell>
                             <TableCell>{e.responsavel || "-"}</TableCell>
                             <TableCell><Badge>{e.percentual_conformidade}%</Badge></TableCell>
+                            <TableCell className="text-right whitespace-nowrap">{(e.itens ?? []).length > 0 ? brl(Number(e.valor_total) || 0) : "-"}</TableCell>
                             <TableCell>{e.os_numero ? `OS ${e.os_numero}` : "-"}</TableCell>
                             <TableCell className="text-xs max-w-xs truncate">{e.observacoes || "-"}</TableCell>
                           </TableRow>
@@ -677,7 +727,7 @@ function PlanoDetailDialog({
 
       {/* Dialog de execução */}
       <Dialog open={!!execAtividade} onOpenChange={(o) => !o && setExecAtividade(null)}>
-        <DialogContent>
+        <DialogContent className={itensExec.length > 0 ? "max-w-4xl max-h-[90vh] overflow-y-auto" : undefined}>
           <DialogHeader>
             <DialogTitle>Registrar Execução</DialogTitle>
           </DialogHeader>
@@ -703,6 +753,38 @@ function PlanoDetailDialog({
                 <Label>Observações</Label>
                 <Textarea rows={2} value={execForm.observacoes} onChange={e => setExecForm(p => ({ ...p, observacoes: e.target.value }))} />
               </div>
+              {itensExec.length > 0 && (
+                <div className="space-y-2 rounded-md border p-3">
+                  <Label>Quantidades executadas</Label>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Código</TableHead><TableHead>Descrição</TableHead><TableHead>Un.</TableHead>
+                        <TableHead className="text-right">Vl. Unit.</TableHead><TableHead className="text-right">Prevista</TableHead>
+                        <TableHead className="w-[110px]">Executada</TableHead><TableHead className="text-right">Vl. Total</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {itensExec.map(i => (
+                        <TableRow key={i.id}>
+                          <TableCell className="font-mono text-xs">{i.codigo}</TableCell>
+                          <TableCell className="text-xs">{i.descricao}</TableCell>
+                          <TableCell className="text-xs">{i.unidade}</TableCell>
+                          <TableCell className="text-right text-xs whitespace-nowrap">{brl(i.valorUnitario)}</TableCell>
+                          <TableCell className="text-right text-xs">{i.quantidade.toLocaleString("pt-BR")}</TableCell>
+                          <TableCell>
+                            <Input inputMode="decimal" className="h-8 text-xs" value={execQtds[i.id] ?? ""}
+                              aria-label={`Quantidade executada de ${i.codigo}`}
+                              onChange={e => setExecQtds(p => ({ ...p, [i.id]: e.target.value }))} />
+                          </TableCell>
+                          <TableCell className="text-right text-xs whitespace-nowrap">{brl(valorItem(i.valorUnitario, i.quantidadeExecutada))}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                  <ResumoValores resumo={resumoExec} />
+                </div>
+              )}
               <label className="flex items-center gap-2 text-sm">
                 <input type="checkbox" checked={execForm.gerar_os}
                   onChange={e => setExecForm(p => ({ ...p, gerar_os: e.target.checked }))} />

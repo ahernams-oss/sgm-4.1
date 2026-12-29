@@ -82,10 +82,21 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
     });
   }, [pedidos, dataIni, dataFim, fornecedorFiltro, centroCustoFiltro, reqMap]);
 
-  const tipoDoItem = (itemId: string): "Material" | "Serviço" => {
-    const mat = materiais.find(m => m.id === itemId);
-    return mat?.tipo === "Serviço" ? "Serviço" : "Material";
-  };
+  // O item da ordem guarda o id do item da requisição; o cadastro (código, tipo) vem do material ligado a ele.
+  const materialPorItem = useMemo(() => {
+    const porId = new Map(materiais.map(m => [m.id, m] as const));
+    const m = new Map<string, (typeof materiais)[number]>();
+    requisicoes.forEach(r => (r.itens || []).forEach(i => {
+      const mat = porId.get(i.materialId);
+      if (mat) m.set(i.id, mat);
+    }));
+    materiais.forEach(mat => m.set(mat.id, mat));
+    return m;
+  }, [requisicoes, materiais]);
+  const materialDoItem = (itemId: string) => materialPorItem.get(itemId);
+
+  const tipoDoItem = (itemId: string): "Material" | "Serviço" =>
+    materialDoItem(itemId)?.tipo === "Serviço" ? "Serviço" : "Material";
 
   // ===== Relatório 1: Itens mais comprados =====
   const itensMaisComprados = useMemo(() => {
@@ -94,8 +105,8 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
       p.itens.forEach(it => {
         const tipo = tipoDoItem(it.itemId);
         if (tipoFiltro !== "todos" && tipo !== tipoFiltro) return;
-        const mat = materiais.find(m => m.id === it.itemId);
-        const key = it.itemId || it.descricao;
+        const mat = materialDoItem(it.itemId);
+        const key = mat?.id || it.itemId || it.descricao;
         if (!agg[key]) agg[key] = {
           codigo: mat?.codigo || "-",
           descricao: mat?.descricao || it.descricao || "Item",
@@ -108,7 +119,7 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
       });
     });
     return Object.values(agg).map(x => ({ ...x, pedidos: x.pedidos.size })).sort((a, b) => b.valor - a.valor);
-  }, [pedidosFiltrados, materiais, tipoFiltro]);
+  }, [pedidosFiltrados, materialPorItem, tipoFiltro]);
 
   // ===== Ranking de itens (mesmo item reunido pela descrição) =====
   const ranking = useMemo(() => {
@@ -117,7 +128,7 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
       p.itens.forEach(it => {
         const tipo = tipoDoItem(it.itemId);
         if (tipoFiltro !== "todos" && tipo !== tipoFiltro) return;
-        const mat = materiais.find(m => m.id === it.itemId);
+        const mat = materialDoItem(it.itemId);
         linhas.push({
           pedidoId: p.id,
           codigo: mat?.codigo || "-",
@@ -130,7 +141,7 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
       });
     });
     return rankingItens(linhas, criterio);
-  }, [pedidosFiltrados, materiais, tipoFiltro, criterio]);
+  }, [pedidosFiltrados, materialPorItem, tipoFiltro, criterio]);
 
   const rotuloCriterio = { valor: "valor comprado", quantidade: "quantidade comprada", pedidos: "número de pedidos" }[criterio];
 
@@ -150,7 +161,7 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
       });
     });
     return Object.values(agg).sort((a, b) => b.valor - a.valor);
-  }, [pedidosFiltrados, tipoFiltro]);
+  }, [pedidosFiltrados, tipoFiltro, materialPorItem]);
 
   // ===== Relatório 4: Por centro de custo / cliente =====
   const porCentroCusto = useMemo(() => {
@@ -167,7 +178,7 @@ export default function RelatoriosComprasDialog({ open, onOpenChange }: Props) {
       });
     });
     return Object.values(agg).sort((a, b) => b.valor - a.valor);
-  }, [pedidosFiltrados, reqMap, tipoFiltro]);
+  }, [pedidosFiltrados, reqMap, tipoFiltro, materialPorItem]);
 
   const filtrosLabel = useMemo(() => {
     const parts: string[] = [];

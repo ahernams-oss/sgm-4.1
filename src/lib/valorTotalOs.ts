@@ -97,3 +97,12 @@ export function totalItensComBdi(
     total: somaImpressa(tabela.total, estoque.total),
   };
 }
+
+/**
+ * Barra final da O.S.: soma dos totais já impressos dos grupos (tabela, estoque e eventuais) acrescida do "BDI Geral"
+ * do contrato, com o valor do BDI arredondado antes de somar; sem BDI Geral informado, o percentual é zero.
+ */
+export function totalGruposComBdiGeral(totaisGrupos: number[], contratos: { bdiGeral?: unknown }[] | undefined | null) {
+  const bdiGeral = primeiroBdiInformado((contratos || []).map(c => c?.bdiGeral)) ?? 0;
+  return { bdiGeral, ...parcelasImpressasBdi(somaImpressa(...totaisGrupos), bdiGeral) };
+}

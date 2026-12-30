@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { bdiEventuaisDoContrato, resumoValoresOs, somaValorTotalFiltrado } from "./valorTotalOs";
+import { totalGruposComBdiGeral } from "./valorTotalOs";
 
 describe("valores da O.S. com serviços eventuais", () => {
   it("soma os eventuais ao total, com o BDI de serviços do contrato", () => {
@@ -65,5 +66,16 @@ describe("parcelasImpressasBdi", () => {
     expect(centavosDesconto(-0.125)).toBe(-0.12);
     expect(centavosDesconto(10.126)).toBe(10.13);
     expect(centavosDesconto(10.124)).toBe(10.12);
+  });
+});
+
+describe("totalGruposComBdiGeral", () => {
+  it("soma G1, G2 e G3 e acrescenta o BDI Geral do contrato, com o BDI arredondado antes", () => {
+    expect(totalGruposComBdiGeral([2312.32, 0, 0], [{ bdiGeral: "24,14" }])).toMatchObject({ bdiGeral: 24.14, subtotal: 2312.32, valorBdi: 558.19, total: 2870.51 });
+    expect(totalGruposComBdiGeral([100, 50, 25], [{ bdiGeral: "10" }]).total).toBe(192.5);
+  });
+  it("sem BDI Geral no contrato, a barra repete a soma dos grupos", () => {
+    expect(totalGruposComBdiGeral([100, 50], [{ bdiGeral: "" }])).toMatchObject({ bdiGeral: 0, total: 150 });
+    expect(totalGruposComBdiGeral([100], undefined).total).toBe(100);
   });
 });

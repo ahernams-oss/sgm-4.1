@@ -62,3 +62,4 @@
 
 - O.S. PDF layout is chosen by model name through opcoesLayoutOs (layoutModeloOs); a renamed or copied model needs its name listed there, otherwise it silently prints in the default layout. secoesImpressasOs decides which value blocks print, keeping the grand total when both are hidden and all blocks on blank orders.
 - O.S. totals round the BDI/discount amount to cents first (ABNT half-to-even via centavosDesconto) and then add it to the items; screen, billing, Medição Controle, monitor and PDF all go through parcelasImpressasBdi/totalItensComBdi so the printed order and every list agree to the cent.
+- Jardim Botânico prints a final bar (rotuloBarraBdiGeral) via totalGruposComBdiGeral: printed group totals plus the contract BDI Geral; print-only, so the stored O.S. total and billing never include it.

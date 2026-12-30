@@ -46,6 +46,12 @@ const TITULOS_QUADROS: Record<string, TitulosQuadrosOs> = {
 };
 export const titulosQuadrosOs = (nomeModelo: string | null | undefined) => TITULOS_QUADROS[nome(nomeModelo)] ?? TITULOS_QUADROS_PADRAO;
 
+/** Barra final com a soma dos grupos acrescida do "BDI Geral" do contrato; só os modelos listados a imprimem. */
+const ROTULOS_BARRA_BDI_GERAL: Record<string, string> = {
+  [MODELO_JARDIM_BOTANICO]: "TOTAL (G1 + G2 + G3) + BDI",
+};
+export const rotuloBarraBdiGeralOs = (nomeModelo: string | null | undefined): string | undefined => ROTULOS_BARRA_BDI_GERAL[nome(nomeModelo)];
+
 export const opcoesLayoutOs = (nomeModelo: string | null | undefined) => ({
   fiocruz: usaLayoutFiocruz(nomeModelo),
   ocultarSecoesVazias: ocultaSecoesVazias(nomeModelo),
@@ -53,6 +59,7 @@ export const opcoesLayoutOs = (nomeModelo: string | null | undefined) => ({
   rotulosTabela: rotulosTotaisTabelaOs(nomeModelo),
   rotuloTotalGeral: rotuloTotalGeralOs(nomeModelo),
   titulosQuadros: titulosQuadrosOs(nomeModelo),
+  rotuloBarraBdiGeral: rotuloBarraBdiGeralOs(nomeModelo),
 });
 
 /**

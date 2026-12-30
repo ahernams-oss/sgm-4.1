@@ -7,7 +7,7 @@ import { formatNumeroAno } from "@/lib/formatNumero";
 import { supabase } from "@/integrations/supabase/client";
 import { renderOrdemServicoEducacao } from "@/lib/gerarPdfOrdemServicoEducacao";
 import { primeiroBdiInformado } from "@/lib/bdisContrato";
-import { parcelasImpressasBdi, somaImpressa } from "@/lib/valorTotalOs";
+import { parcelasImpressasBdi, somaImpressa, totalGruposComBdiGeral } from "@/lib/valorTotalOs";
 import { opcoesLayoutOs, ROTULO_BDI_PADRAO, ROTULO_TOTAL_GERAL_PADRAO, secoesImpressasOs, TITULOS_QUADROS_PADRAO, type TitulosQuadrosOs } from "@/lib/layoutModeloOs";
 
 import type { jsPDF } from "jspdf";
@@ -83,6 +83,8 @@ export interface RenderOSOptions {
   rotuloTotalGeral?: string;
   /** Títulos dos quadros de valores; padrão "Materiais de Estoque" e "Serviços Eventuais", sem título no quadro da tabela. */
   titulosQuadros?: TitulosQuadrosOs;
+  /** Texto da barra final com a soma dos grupos mais o "BDI Geral" do contrato; sem ele, a barra não é impressa. */
+  rotuloBarraBdiGeral?: string | undefined;
 }
 
 async function gerarQRCodeDataUrl(text: string): Promise<string | null> {
@@ -170,7 +172,7 @@ async function renderAssinaturas(doc: jsPDF, assinaturas: OsAssinatura[], y: num
   return y;
 }
 
-export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, numeroIdentificador, aprovacaoTexto, emBranco = false, fiocruz = false, ocultarSecoesVazias = false, rotuloBdi = ROTULO_BDI_PADRAO, rotulosTabela, rotuloTotalGeral = ROTULO_TOTAL_GERAL_PADRAO, titulosQuadros = TITULOS_QUADROS_PADRAO }: RenderOSOptions) {
+export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, numeroIdentificador, aprovacaoTexto, emBranco = false, fiocruz = false, ocultarSecoesVazias = false, rotuloBdi = ROTULO_BDI_PADRAO, rotulosTabela, rotuloTotalGeral = ROTULO_TOTAL_GERAL_PADRAO, titulosQuadros = TITULOS_QUADROS_PADRAO, rotuloBarraBdiGeral }: RenderOSOptions) {
   const secoes = secoesImpressasOs({
     ocultarSecoesVazias, emBranco, fiocruz,
     itensEstoque: (os.materiaisEstoque || []).length, itensEventuais: (os.servicosEventuais || []).length,
@@ -540,6 +542,17 @@ export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, 
       })(),
       margin: { left: ml, right: mr },
     });
+    }
+    if (rotuloBarraBdiGeral) {
+      const barra = totalGruposComBdiGeral([totalSCOcomBDI, totalEstcomBDI, totalEvComBdi], (cliente as any)?.contratos);
+      (await getAutoTable())(doc, {
+        startY: (doc as any).lastAutoTable.finalY + 2,
+        theme: "grid",
+        styles: { fontSize: 9, cellPadding: 1.8, lineColor: BORDER, lineWidth: 0.3, textColor: [30, 30, 30], fontStyle: "bold", halign: "right", valign: "middle", fillColor: [205, 205, 205] },
+        columnStyles: { 0: { cellWidth: cw * 0.87 }, 1: { cellWidth: cw * 0.13 } },
+        body: [[`${rotuloBarraBdiGeral} (${barra.bdiGeral.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%)`, valor(barra.total)]],
+        margin: { left: ml, right: mr },
+      });
     }
     y = (doc as any).lastAutoTable.finalY + 4;
 

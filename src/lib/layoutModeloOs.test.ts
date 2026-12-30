@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { opcoesLayoutOs, rotuloBdiOs, rotulosTotaisTabelaOs, rotuloTotalGeralOs, secoesImpressasOs, titulosQuadrosOs, usaLayoutFiocruz } from "./layoutModeloOs";
+import { opcoesLayoutOs, rotuloBarraBdiGeralOs, rotuloBdiOs, rotulosTotaisTabelaOs, rotuloTotalGeralOs, secoesImpressasOs, titulosQuadrosOs, usaLayoutFiocruz } from "./layoutModeloOs";
 
 describe("usaLayoutFiocruz", () => {
   it("a cópia Modelo_JardimBotanico imprime no mesmo layout do Modelo_FioCruz", () => {
@@ -82,5 +82,12 @@ describe("titulosQuadrosOs", () => {
   it("os demais modelos mantêm os títulos atuais, sem título no quadro da tabela", () => {
     for (const m of ["Modelo_FioCruz", "Modelo_Saude", ""])
       expect(titulosQuadrosOs(m)).toEqual({ estoque: "Materiais de Estoque", eventuais: "Serviços Eventuais" });
+  });
+});
+
+describe("rotuloBarraBdiGeralOs", () => {
+  it("só o Jardim Botânico imprime a barra final com o BDI Geral", () => {
+    expect(rotuloBarraBdiGeralOs("Modelo_JardimBotanico")).toBe("TOTAL (G1 + G2 + G3) + BDI");
+    for (const m of ["Modelo_FioCruz", "Modelo_Saude", ""]) expect(rotuloBarraBdiGeralOs(m)).toBeUndefined();
   });
 });

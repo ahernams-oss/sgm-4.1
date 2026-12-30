@@ -53,13 +53,26 @@ const centavos = (n: number) => {
 };
 
 /**
- * Parcelas impressas de um quadro de valores: o total com BDI é arredondado em centavos e a linha do BDI
- * (ou desconto) é a diferença entre ele e o subtotal, para que subtotal + BDI feche com o total impresso.
+ * Arredonda o valor do BDI/desconto em centavos pela regra da ABNT NBR 5891: acima de meio centavo sobe, abaixo desce
+ * e, quando sobra exatamente meio centavo, fica o centavo par (3.531,465 vira 3.531,46; 770,775 vira 770,78).
+ */
+export const centavosDesconto = (n: number) => {
+  const v = Number(n) || 0;
+  const x = Number((Math.abs(v) * 100).toPrecision(12));
+  const inteiro = Math.floor(x);
+  const meio = Math.abs(x - inteiro - 0.5) < 1e-6;
+  const arredondado = meio ? (inteiro % 2 === 0 ? inteiro : inteiro + 1) : Math.round(x);
+  return (Math.sign(v) * arredondado) / 100 || 0;
+};
+
+/**
+ * Parcelas impressas de um quadro de valores: primeiro arredonda o valor do BDI (ou desconto) em centavos e só então
+ * soma ao subtotal, de modo que o total é sempre o subtotal mais o BDI/desconto já arredondado.
  */
 export function parcelasImpressasBdi(subtotal: number, bdiPct: number) {
   const base = centavos(subtotal);
-  const total = centavos(subtotal + subtotal * (bdiPct / 100));
-  return { subtotal: base, valorBdi: centavos(total - base), total };
+  const valorBdi = centavosDesconto(base * (bdiPct / 100));
+  return { subtotal: base, valorBdi, total: centavos(base + valorBdi) };
 }
 
 /** Total final impresso: soma dos totais dos quadros, já em centavos. */

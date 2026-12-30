@@ -37,12 +37,24 @@ describe("valor total da barra de O.S. filtradas", () => {
 });
 
 describe("parcelasImpressasBdi", () => {
-  it("fecha a conta impressa: subtotal + desconto = total (O.S. 04-2026 do Jardim Botânico)", async () => {
+  it("total = itens menos o desconto já arredondado (exemplo do cliente)", async () => {
+    const { parcelasImpressasBdi } = await import("./valorTotalOs");
+    expect(parcelasImpressasBdi(14125.86, -25)).toEqual({ subtotal: 14125.86, valorBdi: -3531.46, total: 10594.4 });
+  });
+  it("fecha a conta impressa da O.S. 04-2026 do Jardim Botânico", async () => {
     const { parcelasImpressasBdi, somaImpressa } = await import("./valorTotalOs");
     const p = parcelasImpressasBdi(30 * 87.77 + 45 * 10, -25);
-    expect(p).toEqual({ subtotal: 3083.1, valorBdi: -770.77, total: 2312.33 });
+    expect(p).toEqual({ subtotal: 3083.1, valorBdi: -770.78, total: 2312.32 });
     expect(somaImpressa(p.subtotal, p.valorBdi)).toBe(p.total);
-    expect(parcelasImpressasBdi(989.99, 24.14).valorBdi).toBe(238.98);
+    expect(parcelasImpressasBdi(989.99, 24.14)).toEqual({ subtotal: 989.99, valorBdi: 238.98, total: 1228.97 });
     expect(somaImpressa(2312.33, 0.1, 0.2)).toBe(2312.63);
+  });
+  it("meio centavo exato fica no centavo par; o resto arredonda normalmente", async () => {
+    const { centavosDesconto } = await import("./valorTotalOs");
+    expect(centavosDesconto(3531.465)).toBe(3531.46);
+    expect(centavosDesconto(770.775)).toBe(770.78);
+    expect(centavosDesconto(-0.125)).toBe(-0.12);
+    expect(centavosDesconto(10.126)).toBe(10.13);
+    expect(centavosDesconto(10.124)).toBe(10.12);
   });
 });

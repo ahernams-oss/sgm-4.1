@@ -12,7 +12,9 @@ import { SolicitacaoServico } from "@/contexts/SolicitacoesServicosContext";
 import { useOrcamentos } from "@/contexts/OrcamentosContext";
 import { supabase } from "@/integrations/supabase/client";
 import { formatNumeroAno } from "@/lib/formatNumero";
-import { bdiEventuaisDoContrato, resumoValoresOs, entraNoValorTotal, somaValorTotalFiltrado } from "@/lib/valorTotalOs";
+import { bdiEventuaisDoContrato, resumoValoresOs, entraNoValorTotal, somaValorTotalFiltrado, totalGruposComBdiGeral } from "@/lib/valorTotalOs";
+import { rotuloBarraBdiGeralOs } from "@/lib/layoutModeloOs";
+import { useOsModelos } from "@/contexts/OsModelosContext";
 import { useNavigate, useSearchParams, Link } from "@/lib/router-compat";
 import { useOrdensServico, OrdemServico, MaterialOS, ProfissionalOS, AnexoOS, FotoOS, ObservacaoOS, ObservacaoFiscalizacao, TIPOS_OS, TipoOS } from "@/contexts/OrdensServicoContext";
 import { correspondeTipoOs, FILTRO_TIPO_OS_TODOS } from "@/lib/filtroTipoOs";
@@ -206,6 +208,7 @@ export default function OrdensServicoPage() {
   useEffect(() => { refresh(); /* eslint-disable-line react-hooks/exhaustive-deps */ }, []);
   const { assinaturas: assinaturasOs = [] } = useOsAssinaturas();
   const { clientes } = useClientes();
+  const { modelos: modelosOs } = useOsModelos();
   const { empresa } = useEmpresa();
   const { usuarioLogado } = useAuth();
   const { tem } = usePermissao();
@@ -964,6 +967,14 @@ export default function OrdensServicoPage() {
   const resumoOs = (os: { clienteId?: string; materiais?: any[]; materiaisEstoque?: any[]; servicosEventuais?: any[]; bdi?: any }) =>
     resumoValoresOs(os, bdiEventuaisDoContrato(contratosPorCliente.get(os.clienteId || "") as any, os.bdi));
   const totalOs = (os: Parameters<typeof resumoOs>[0]) => resumoOs(os).total;
+  // Mesma barra final da impressão: total da O.S. acrescido do BDI Geral do contrato, só nos modelos que a imprimem.
+  const barraBdiGeral = (clienteIdOs: string | undefined, total: number) => {
+    const cli = clientes.find(c => c.id === clienteIdOs);
+    const rotulo = rotuloBarraBdiGeralOs(modelosOs.find(m => m.id === (cli as any)?.modeloOsId)?.nome);
+    if (!rotulo) return null;
+    const b = totalGruposComBdiGeral([total], cli?.contratos as any);
+    return { rotulo: `${rotulo} (${b.bdiGeral.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%)`, total: b.total };
+  };
 
   const getI0Valor = (codSco: string) => {
     const contratos = clienteSelecionado?.contratos || [];
@@ -2235,6 +2246,12 @@ export default function OrdensServicoPage() {
                       <p className="font-bold text-base">{brl(r.valorBdiEventuais)}</p>
                     </div>
                   </>}
+                  {(() => { const b = barraBdiGeral(clienteId, r.total); return b ? (
+                    <div className="col-span-full flex flex-wrap items-baseline justify-between gap-2 border-t pt-3">
+                      <p className="text-xs font-semibold text-muted-foreground">{b.rotulo}</p>
+                      <p className="font-bold text-base text-primary">{brl(b.total)}</p>
+                    </div>
+                  ) : null; })()}
                 </div>
               </div>
               );
@@ -3082,6 +3099,12 @@ export default function OrdensServicoPage() {
                           <p className="font-bold">{brl(r.valorBdiEventuais)}</p>
                         </div>
                       </>}
+                  {(() => { const b = barraBdiGeral(viewOS.clienteId, r.total); return b ? (
+                    <div className="col-span-full flex flex-wrap items-baseline justify-between gap-2 border-t pt-3">
+                      <p className="text-xs font-semibold text-muted-foreground">{b.rotulo}</p>
+                      <p className="font-bold text-base text-primary">{brl(b.total)}</p>
+                    </div>
+                  ) : null; })()}
                     </div>
                   </div>
                 ) : null;

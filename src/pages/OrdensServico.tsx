@@ -973,7 +973,7 @@ export default function OrdensServicoPage() {
     const rotulo = rotuloBarraBdiGeralOs(modelosOs.find(m => m.id === (cli as any)?.modeloOsId)?.nome);
     if (!rotulo) return null;
     const b = totalGruposComBdiGeral([total], cli?.contratos as any);
-    return { rotulo: `${rotulo} (${b.bdiGeral.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%)`, total: b.total };
+    return { rotulo: `${rotulo} (${b.bdiGeral.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%)`, percentual: b.bdiGeral, valorBdi: b.valorBdi, total: b.total };
   };
   // Valor da O.S. na lista, na ordenação e nos totais da tela: nos modelos com a barra final, é o total já com o BDI Geral.
   const totalOs = (os: Parameters<typeof resumoOs>[0]) => {
@@ -2254,7 +2254,10 @@ export default function OrdensServicoPage() {
                   {(() => { const b = barraBdiGeral(clienteId, r.total); return b ? (
                     <div className="col-span-full flex flex-wrap items-baseline justify-between gap-2 border-t pt-3">
                       <p className="text-xs font-semibold text-muted-foreground">{b.rotulo}</p>
-                      <p className="font-bold text-base text-primary">{brl(b.total)}</p>
+                      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+                        <p className="text-xs text-muted-foreground">Valor BDI ({b.percentual.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%): <span className="text-sm font-bold text-foreground">{brl(b.valorBdi)}</span></p>
+                        <p className="font-bold text-base text-primary">{brl(b.total)}</p>
+                      </div>
                     </div>
                   ) : null; })()}
                 </div>
@@ -3107,7 +3110,10 @@ export default function OrdensServicoPage() {
                   {(() => { const b = barraBdiGeral(viewOS.clienteId, r.total); return b ? (
                     <div className="col-span-full flex flex-wrap items-baseline justify-between gap-2 border-t pt-3">
                       <p className="text-xs font-semibold text-muted-foreground">{b.rotulo}</p>
-                      <p className="font-bold text-base text-primary">{brl(b.total)}</p>
+                      <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
+                        <p className="text-xs text-muted-foreground">Valor BDI ({b.percentual.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%): <span className="text-sm font-bold text-foreground">{brl(b.valorBdi)}</span></p>
+                        <p className="font-bold text-base text-primary">{brl(b.total)}</p>
+                      </div>
                     </div>
                   ) : null; })()}
                     </div>

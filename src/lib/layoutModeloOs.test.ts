@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { opcoesLayoutOs, secoesImpressasOs, usaLayoutFiocruz } from "./layoutModeloOs";
+import { opcoesLayoutOs, rotuloBdiOs, secoesImpressasOs, usaLayoutFiocruz } from "./layoutModeloOs";
 
 describe("usaLayoutFiocruz", () => {
   it("a cópia Modelo_JardimBotanico imprime no mesmo layout do Modelo_FioCruz", () => {
@@ -39,5 +39,15 @@ describe("secoesImpressasOs", () => {
   it("layout padrão não tem quadro de eventuais e mantém o de estoque", () => {
     expect(secoesImpressasOs({ ...opcoesLayoutOs("Modelo_Saude"), itensEstoque: 0, itensEventuais: 0 }))
       .toEqual({ estoque: true, eventuais: false, totalGeralAvulso: false });
+  });
+});
+
+describe("rotuloBdiOs", () => {
+  it("Jardim Botânico troca o texto da linha de BDI", () => {
+    expect(rotuloBdiOs("Modelo_JardimBotanico")).toBe("DL (Desconto Concedido na Licitação)");
+  });
+  it("os demais modelos mantêm o texto de BDI", () => {
+    for (const m of ["Modelo_FioCruz", "Modelo_Saude", "Modelo_Educação", ""])
+      expect(rotuloBdiOs(m)).toBe("BDI (Benefícios e Despesas Indiretas)");
   });
 });

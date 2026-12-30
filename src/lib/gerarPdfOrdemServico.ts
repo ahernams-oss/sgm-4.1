@@ -7,7 +7,7 @@ import { formatNumeroAno } from "@/lib/formatNumero";
 import { supabase } from "@/integrations/supabase/client";
 import { renderOrdemServicoEducacao } from "@/lib/gerarPdfOrdemServicoEducacao";
 import { primeiroBdiInformado } from "@/lib/bdisContrato";
-import { opcoesLayoutOs, secoesImpressasOs } from "@/lib/layoutModeloOs";
+import { opcoesLayoutOs, ROTULO_BDI_PADRAO, secoesImpressasOs } from "@/lib/layoutModeloOs";
 
 import type { jsPDF } from "jspdf";
 const getJsPDF = async () => (await import("jspdf")).jsPDF;
@@ -74,6 +74,8 @@ export interface RenderOSOptions {
   fiocruz?: boolean;
   /** Não imprime "Materiais de Estoque" nem "Serviços Eventuais" quando não há lançamentos (Modelo_JardimBotanico). */
   ocultarSecoesVazias?: boolean;
+  /** Texto da linha de BDI nos três quadros de valores; padrão "BDI (Benefícios e Despesas Indiretas)". */
+  rotuloBdi?: string;
 }
 
 async function gerarQRCodeDataUrl(text: string): Promise<string | null> {
@@ -161,7 +163,7 @@ async function renderAssinaturas(doc: jsPDF, assinaturas: OsAssinatura[], y: num
   return y;
 }
 
-export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, numeroIdentificador, aprovacaoTexto, emBranco = false, fiocruz = false, ocultarSecoesVazias = false }: RenderOSOptions) {
+export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, numeroIdentificador, aprovacaoTexto, emBranco = false, fiocruz = false, ocultarSecoesVazias = false, rotuloBdi = ROTULO_BDI_PADRAO }: RenderOSOptions) {
   const secoes = secoesImpressasOs({
     ocultarSecoesVazias, emBranco, fiocruz,
     itensEstoque: (os.materiaisEstoque || []).length, itensEventuais: (os.servicosEventuais || []).length,
@@ -395,7 +397,7 @@ export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, 
         { content: valor(totalSCO), styles: { fontStyle: "bold", halign: "right" } },
       ]);
       rows.push([
-        { content: "BDI (Benefícios e Despesas Indiretas)", colSpan: 4, styles: { fontStyle: "bold", halign: "left" } },
+        { content: rotuloBdi, colSpan: 4, styles: { fontStyle: "bold", halign: "left" } },
         { content: emBranco ? "" : `${bdi.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`, styles: { fontStyle: "bold", halign: "right" } },
         { content: valor(bdiSCO), styles: { fontStyle: "bold", halign: "right" } },
       ]);
@@ -458,7 +460,7 @@ export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, 
         { content: valor(totalEst), styles: { fontStyle: "bold", halign: "right" } },
       ]);
       rows.push([
-        { content: "BDI (Benefícios e Despesas Indiretas)", colSpan: 4, styles: { fontStyle: "bold", halign: "left" } },
+        { content: rotuloBdi, colSpan: 4, styles: { fontStyle: "bold", halign: "left" } },
         { content: emBranco ? "" : `${bdi.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`, styles: { fontStyle: "bold", halign: "right" } },
         { content: valor(bdiEst), styles: { fontStyle: "bold", halign: "right" } },
       ]);
@@ -515,7 +517,7 @@ export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, 
           { content: valor(totalEv), styles: { fontStyle: "bold", halign: "right" } },
         ]);
         rows.push([
-          { content: "BDI (Benefícios e Despesas Indiretas)", colSpan: 4, styles: { fontStyle: "bold", halign: "left" } },
+          { content: rotuloBdi, colSpan: 4, styles: { fontStyle: "bold", halign: "left" } },
           { content: emBranco ? "" : `${bdiServ.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%`, styles: { fontStyle: "bold", halign: "right" } },
           { content: valor(bdiEv), styles: { fontStyle: "bold", halign: "right" } },
         ]);

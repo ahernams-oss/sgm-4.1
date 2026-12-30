@@ -15,9 +15,17 @@ export const usaLayoutFiocruz = (nomeModelo: string | null | undefined) =>
 export const ocultaSecoesVazias = (nomeModelo: string | null | undefined) =>
   MODELOS_OCULTAM_SECOES_VAZIAS.includes(nome(nomeModelo));
 
+export const ROTULO_BDI_PADRAO = "BDI (Benefícios e Despesas Indiretas)";
+/** Texto da linha de BDI nos três quadros de valores (tabela, estoque e eventuais), por modelo. */
+const ROTULOS_BDI: Record<string, string> = {
+  [MODELO_JARDIM_BOTANICO]: "DL (Desconto Concedido na Licitação)",
+};
+export const rotuloBdiOs = (nomeModelo: string | null | undefined) => ROTULOS_BDI[nome(nomeModelo)] ?? ROTULO_BDI_PADRAO;
+
 export const opcoesLayoutOs = (nomeModelo: string | null | undefined) => ({
   fiocruz: usaLayoutFiocruz(nomeModelo),
   ocultarSecoesVazias: ocultaSecoesVazias(nomeModelo),
+  rotuloBdi: rotuloBdiOs(nomeModelo),
 });
 
 /**

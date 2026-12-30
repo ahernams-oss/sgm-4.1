@@ -38,12 +38,21 @@ export const ROTULO_TOTAL_GERAL_PADRAO = "TOTAL GERAL";
 export const rotuloTotalGeralOs = (nomeModelo: string | null | undefined) =>
   nome(nomeModelo) === MODELO_JARDIM_BOTANICO ? "TOTAL" : ROTULO_TOTAL_GERAL_PADRAO;
 
+export interface TitulosQuadrosOs { tabela?: string; estoque: string; eventuais: string }
+export const TITULOS_QUADROS_PADRAO: TitulosQuadrosOs = { estoque: "Materiais de Estoque", eventuais: "Serviços Eventuais" };
+/** Títulos (cabeçalhos) dos quadros de valores, por modelo; sem título de tabela, o quadro de itens sai só com as colunas. */
+const TITULOS_QUADROS: Record<string, TitulosQuadrosOs> = {
+  [MODELO_JARDIM_BOTANICO]: { tabela: "Tabelas publicas - G1", estoque: "Materiais de Estoque - G2", eventuais: "Serviços Eventuais - G3" },
+};
+export const titulosQuadrosOs = (nomeModelo: string | null | undefined) => TITULOS_QUADROS[nome(nomeModelo)] ?? TITULOS_QUADROS_PADRAO;
+
 export const opcoesLayoutOs = (nomeModelo: string | null | undefined) => ({
   fiocruz: usaLayoutFiocruz(nomeModelo),
   ocultarSecoesVazias: ocultaSecoesVazias(nomeModelo),
   rotuloBdi: rotuloBdiOs(nomeModelo),
   rotulosTabela: rotulosTotaisTabelaOs(nomeModelo),
   rotuloTotalGeral: rotuloTotalGeralOs(nomeModelo),
+  titulosQuadros: titulosQuadrosOs(nomeModelo),
 });
 
 /**

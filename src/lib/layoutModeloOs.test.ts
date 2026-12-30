@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { opcoesLayoutOs, rotuloBdiOs, rotulosTotaisTabelaOs, rotuloTotalGeralOs, secoesImpressasOs, usaLayoutFiocruz } from "./layoutModeloOs";
+import { opcoesLayoutOs, rotuloBdiOs, rotulosTotaisTabelaOs, rotuloTotalGeralOs, secoesImpressasOs, titulosQuadrosOs, usaLayoutFiocruz } from "./layoutModeloOs";
 
 describe("usaLayoutFiocruz", () => {
   it("a cópia Modelo_JardimBotanico imprime no mesmo layout do Modelo_FioCruz", () => {
@@ -69,5 +69,18 @@ describe("rotuloTotalGeralOs", () => {
   });
   it("os demais modelos mantêm TOTAL GERAL", () => {
     for (const m of ["Modelo_FioCruz", "Modelo_Saude", ""]) expect(rotuloTotalGeralOs(m)).toBe("TOTAL GERAL");
+  });
+});
+
+describe("titulosQuadrosOs", () => {
+  it("Jardim Botânico identifica os três quadros como G1, G2 e G3", () => {
+    expect(titulosQuadrosOs("Modelo_JardimBotanico")).toEqual({
+      tabela: "Tabelas publicas - G1", estoque: "Materiais de Estoque - G2", eventuais: "Serviços Eventuais - G3",
+    });
+    expect(opcoesLayoutOs("Modelo_JardimBotanico").titulosQuadros.tabela).toBe("Tabelas publicas - G1");
+  });
+  it("os demais modelos mantêm os títulos atuais, sem título no quadro da tabela", () => {
+    for (const m of ["Modelo_FioCruz", "Modelo_Saude", ""])
+      expect(titulosQuadrosOs(m)).toEqual({ estoque: "Materiais de Estoque", eventuais: "Serviços Eventuais" });
   });
 });

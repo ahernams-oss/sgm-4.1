@@ -8,7 +8,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { renderOrdemServicoEducacao } from "@/lib/gerarPdfOrdemServicoEducacao";
 import { primeiroBdiInformado } from "@/lib/bdisContrato";
 import { parcelasImpressasBdi, somaImpressa } from "@/lib/valorTotalOs";
-import { opcoesLayoutOs, ROTULO_BDI_PADRAO, ROTULO_TOTAL_GERAL_PADRAO, secoesImpressasOs } from "@/lib/layoutModeloOs";
+import { opcoesLayoutOs, ROTULO_BDI_PADRAO, ROTULO_TOTAL_GERAL_PADRAO, secoesImpressasOs, TITULOS_QUADROS_PADRAO, type TitulosQuadrosOs } from "@/lib/layoutModeloOs";
 
 import type { jsPDF } from "jspdf";
 const getJsPDF = async () => (await import("jspdf")).jsPDF;
@@ -81,6 +81,8 @@ export interface RenderOSOptions {
   rotulosTabela?: { totalItens: string; totalComBdi: string };
   /** Texto da linha de total final; padrão "TOTAL GERAL". */
   rotuloTotalGeral?: string;
+  /** Títulos dos quadros de valores; padrão "Materiais de Estoque" e "Serviços Eventuais", sem título no quadro da tabela. */
+  titulosQuadros?: TitulosQuadrosOs;
 }
 
 async function gerarQRCodeDataUrl(text: string): Promise<string | null> {
@@ -168,7 +170,7 @@ async function renderAssinaturas(doc: jsPDF, assinaturas: OsAssinatura[], y: num
   return y;
 }
 
-export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, numeroIdentificador, aprovacaoTexto, emBranco = false, fiocruz = false, ocultarSecoesVazias = false, rotuloBdi = ROTULO_BDI_PADRAO, rotulosTabela, rotuloTotalGeral = ROTULO_TOTAL_GERAL_PADRAO }: RenderOSOptions) {
+export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, numeroIdentificador, aprovacaoTexto, emBranco = false, fiocruz = false, ocultarSecoesVazias = false, rotuloBdi = ROTULO_BDI_PADRAO, rotulosTabela, rotuloTotalGeral = ROTULO_TOTAL_GERAL_PADRAO, titulosQuadros = TITULOS_QUADROS_PADRAO }: RenderOSOptions) {
   const secoes = secoesImpressasOs({
     ocultarSecoesVazias, emBranco, fiocruz,
     itensEstoque: (os.materiaisEstoque || []).length, itensEventuais: (os.servicosEventuais || []).length,
@@ -383,7 +385,10 @@ export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, 
       4: { cellWidth: cw * 0.13, halign: "right" },
       5: { cellWidth: cw * 0.13, halign: "right" },
     },
-    head: [["Código", "Descrição", "Und", "Qtd", "Pr. Unit.", "Pr. Total"]],
+    head: [
+      ...(titulosQuadros.tabela ? [[{ content: titulosQuadros.tabela, colSpan: 6, styles: { fontStyle: "bold" as const, halign: "center" as const, fillColor: [240, 240, 240] as [number, number, number] } }]] : []),
+      ["Código", "Descrição", "Und", "Qtd", "Pr. Unit.", "Pr. Total"],
+    ],
     body: (() => {
       const rows: any[] = (os.materiais || []).map((m: MaterialOS) => [
         m.codigo || "",
@@ -441,7 +446,7 @@ export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, 
     },
     body: (() => {
       const rows: any[] = [
-        [{ content: "Materiais de Estoque", colSpan: 6, styles: { fontStyle: "bold", halign: "center", fillColor: [240, 240, 240] } }],
+        [{ content: titulosQuadros.estoque, colSpan: 6, styles: { fontStyle: "bold", halign: "center", fillColor: [240, 240, 240] } }],
       ];
       const itens = os.materiaisEstoque || [];
       if (itens.length === 0) {
@@ -498,7 +503,7 @@ export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, 
     doc.setFont("helvetica", "bolditalic");
     doc.setFontSize(7.5);
     doc.setTextColor(30, 30, 30);
-    doc.text("Serviços Eventuais", pw / 2, y + 3, { align: "center" });
+    doc.text(titulosQuadros.eventuais, pw / 2, y + 3, { align: "center" });
     y += 5;
     (await getAutoTable())(doc, {
       startY: y,

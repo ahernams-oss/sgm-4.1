@@ -22,10 +22,22 @@ const ROTULOS_BDI: Record<string, string> = {
 };
 export const rotuloBdiOs = (nomeModelo: string | null | undefined) => ROTULOS_BDI[nome(nomeModelo)] ?? ROTULO_BDI_PADRAO;
 
+/** Textos das linhas de total do quadro de itens da tabela, por modelo; sem entrada, vale o texto do layout. */
+const ROTULOS_TOTAIS_TABELA: Record<string, { totalItens: string; totalComBdi: string }> = {
+  [MODELO_JARDIM_BOTANICO]: { totalItens: "TOTAL ITENS TABELA", totalComBdi: "TOTAL TABELA + DESCONTO" },
+};
+export function rotulosTotaisTabelaOs(nomeModelo: string | null | undefined) {
+  return ROTULOS_TOTAIS_TABELA[nome(nomeModelo)]
+    ?? (usaLayoutFiocruz(nomeModelo)
+      ? { totalItens: "TOTAL MATERIAL SCO", totalComBdi: "TOTAL SCO + BDI" }
+      : { totalItens: "TOTAL MATERIAL TABELA", totalComBdi: "TOTAL TABELA + BDI" });
+}
+
 export const opcoesLayoutOs = (nomeModelo: string | null | undefined) => ({
   fiocruz: usaLayoutFiocruz(nomeModelo),
   ocultarSecoesVazias: ocultaSecoesVazias(nomeModelo),
   rotuloBdi: rotuloBdiOs(nomeModelo),
+  rotulosTabela: rotulosTotaisTabelaOs(nomeModelo),
 });
 
 /**

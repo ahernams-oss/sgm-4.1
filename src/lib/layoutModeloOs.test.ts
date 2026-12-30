@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { opcoesLayoutOs, rotuloBdiOs, secoesImpressasOs, usaLayoutFiocruz } from "./layoutModeloOs";
+import { opcoesLayoutOs, rotuloBdiOs, rotulosTotaisTabelaOs, secoesImpressasOs, usaLayoutFiocruz } from "./layoutModeloOs";
 
 describe("usaLayoutFiocruz", () => {
   it("a cópia Modelo_JardimBotanico imprime no mesmo layout do Modelo_FioCruz", () => {
@@ -49,5 +49,16 @@ describe("rotuloBdiOs", () => {
   it("os demais modelos mantêm o texto de BDI", () => {
     for (const m of ["Modelo_FioCruz", "Modelo_Saude", "Modelo_Educação", ""])
       expect(rotuloBdiOs(m)).toBe("BDI (Benefícios e Despesas Indiretas)");
+  });
+});
+
+describe("rotulosTotaisTabelaOs", () => {
+  it("Jardim Botânico usa os textos próprios nos totais da tabela", () => {
+    expect(rotulosTotaisTabelaOs("Modelo_JardimBotanico"))
+      .toEqual({ totalItens: "TOTAL ITENS TABELA", totalComBdi: "TOTAL TABELA + DESCONTO" });
+  });
+  it("FioCruz e o layout padrão mantêm os textos atuais", () => {
+    expect(rotulosTotaisTabelaOs("Modelo_FioCruz")).toEqual({ totalItens: "TOTAL MATERIAL SCO", totalComBdi: "TOTAL SCO + BDI" });
+    expect(rotulosTotaisTabelaOs("Modelo_Saude")).toEqual({ totalItens: "TOTAL MATERIAL TABELA", totalComBdi: "TOTAL TABELA + BDI" });
   });
 });

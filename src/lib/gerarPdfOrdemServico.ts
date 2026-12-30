@@ -76,6 +76,8 @@ export interface RenderOSOptions {
   ocultarSecoesVazias?: boolean;
   /** Texto da linha de BDI nos três quadros de valores; padrão "BDI (Benefícios e Despesas Indiretas)". */
   rotuloBdi?: string;
+  /** Textos das linhas de total do quadro de itens da tabela; sem eles, vale o texto do layout. */
+  rotulosTabela?: { totalItens: string; totalComBdi: string };
 }
 
 async function gerarQRCodeDataUrl(text: string): Promise<string | null> {
@@ -163,7 +165,7 @@ async function renderAssinaturas(doc: jsPDF, assinaturas: OsAssinatura[], y: num
   return y;
 }
 
-export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, numeroIdentificador, aprovacaoTexto, emBranco = false, fiocruz = false, ocultarSecoesVazias = false, rotuloBdi = ROTULO_BDI_PADRAO }: RenderOSOptions) {
+export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, numeroIdentificador, aprovacaoTexto, emBranco = false, fiocruz = false, ocultarSecoesVazias = false, rotuloBdi = ROTULO_BDI_PADRAO, rotulosTabela }: RenderOSOptions) {
   const secoes = secoesImpressasOs({
     ocultarSecoesVazias, emBranco, fiocruz,
     itensEstoque: (os.materiaisEstoque || []).length, itensEventuais: (os.servicosEventuais || []).length,
@@ -393,7 +395,7 @@ export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, 
         rows.push(emBranco ? ["", "", "", "", "", ""] : [{ content: "Sem materiais SCO", colSpan: 6, styles: { fontStyle: "italic", textColor: [120, 120, 120] } }]);
       }
       rows.push([
-        { content: fiocruz ? "TOTAL MATERIAL SCO" : "TOTAL MATERIAL TABELA", colSpan: 5, styles: { fontStyle: "bold", halign: "right" } },
+        { content: rotulosTabela?.totalItens ?? (fiocruz ? "TOTAL MATERIAL SCO" : "TOTAL MATERIAL TABELA"), colSpan: 5, styles: { fontStyle: "bold", halign: "right" } },
         { content: valor(totalSCO), styles: { fontStyle: "bold", halign: "right" } },
       ]);
       rows.push([
@@ -402,7 +404,7 @@ export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, 
         { content: valor(bdiSCO), styles: { fontStyle: "bold", halign: "right" } },
       ]);
       rows.push([
-        { content: fiocruz ? "TOTAL SCO + BDI" : "TOTAL TABELA + BDI", colSpan: 5, styles: { fontStyle: "bold", halign: "right", fillColor: [240, 240, 240] } },
+        { content: rotulosTabela?.totalComBdi ?? (fiocruz ? "TOTAL SCO + BDI" : "TOTAL TABELA + BDI"), colSpan: 5, styles: { fontStyle: "bold", halign: "right", fillColor: [240, 240, 240] } },
         { content: valor(totalSCOcomBDI), styles: { fontStyle: "bold", halign: "right", fillColor: [240, 240, 240] } },
       ]);
       return rows;

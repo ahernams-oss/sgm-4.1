@@ -967,7 +967,6 @@ export default function OrdensServicoPage() {
   // Valores da O.S. incluindo serviços eventuais (BDI Serviços do contrato; sem ele, o BDI da O.S.)
   const resumoOs = (os: { clienteId?: string; materiais?: any[]; materiaisEstoque?: any[]; servicosEventuais?: any[]; bdi?: any }) =>
     resumoValoresOs(os, bdiEventuaisDoContrato(contratosPorCliente.get(os.clienteId || "") as any, os.bdi));
-  const totalOs = (os: Parameters<typeof resumoOs>[0]) => resumoOs(os).total;
   // Mesma barra final da impressão: total da O.S. acrescido do BDI Geral do contrato, só nos modelos que a imprimem.
   const barraBdiGeral = (clienteIdOs: string | undefined, total: number) => {
     const cli = clientes.find(c => c.id === clienteIdOs);
@@ -975,6 +974,11 @@ export default function OrdensServicoPage() {
     if (!rotulo) return null;
     const b = totalGruposComBdiGeral([total], cli?.contratos as any);
     return { rotulo: `${rotulo} (${b.bdiGeral.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%)`, total: b.total };
+  };
+  // Valor da O.S. na lista, na ordenação e nos totais da tela: nos modelos com a barra final, é o total já com o BDI Geral.
+  const totalOs = (os: Parameters<typeof resumoOs>[0]) => {
+    const total = resumoOs(os).total;
+    return barraBdiGeral(os.clienteId, total)?.total ?? total;
   };
 
   const getI0Valor = (codSco: string) => {

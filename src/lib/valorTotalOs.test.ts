@@ -35,3 +35,14 @@ describe("valor total da barra de O.S. filtradas", () => {
     expect(somaValorTotalFiltrado(ordens, (o) => o.v)).toBe(150);
   });
 });
+
+describe("parcelasImpressasBdi", () => {
+  it("fecha a conta impressa: subtotal + desconto = total (O.S. 04-2026 do Jardim Botânico)", async () => {
+    const { parcelasImpressasBdi, somaImpressa } = await import("./valorTotalOs");
+    const p = parcelasImpressasBdi(30 * 87.77 + 45 * 10, -25);
+    expect(p).toEqual({ subtotal: 3083.1, valorBdi: -770.77, total: 2312.33 });
+    expect(somaImpressa(p.subtotal, p.valorBdi)).toBe(p.total);
+    expect(parcelasImpressasBdi(989.99, 24.14).valorBdi).toBe(238.98);
+    expect(somaImpressa(2312.33, 0.1, 0.2)).toBe(2312.63);
+  });
+});

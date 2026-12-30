@@ -45,3 +45,22 @@ export const entraNoValorTotal = (os: { situacao?: string | null }) => os.situac
 export function somaValorTotalFiltrado<T extends { situacao?: string | null }>(ordens: T[], valor: (os: T) => number): number {
   return ordens.filter(entraNoValorTotal).reduce((acc, os) => acc + valor(os), 0);
 }
+
+/** Arredonda em centavos como a formatação em reais da tela (meio centavo sobe, pelo valor decimal e não pelo binário). */
+const centavos = (n: number) => {
+  const v = Number(n) || 0;
+  return (Math.sign(v) * Math.round(Number((Math.abs(v) * 100).toPrecision(12)))) / 100 || 0;
+};
+
+/**
+ * Parcelas impressas de um quadro de valores: o total com BDI é arredondado em centavos e a linha do BDI
+ * (ou desconto) é a diferença entre ele e o subtotal, para que subtotal + BDI feche com o total impresso.
+ */
+export function parcelasImpressasBdi(subtotal: number, bdiPct: number) {
+  const base = centavos(subtotal);
+  const total = centavos(subtotal + subtotal * (bdiPct / 100));
+  return { subtotal: base, valorBdi: centavos(total - base), total };
+}
+
+/** Total final impresso: soma dos totais dos quadros, já em centavos. */
+export const somaImpressa = (...totais: number[]) => centavos(totais.reduce((s, t) => s + t, 0));

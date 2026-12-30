@@ -7,6 +7,7 @@ import { formatNumeroAno } from "@/lib/formatNumero";
 import { supabase } from "@/integrations/supabase/client";
 import { renderOrdemServicoEducacao } from "@/lib/gerarPdfOrdemServicoEducacao";
 import { primeiroBdiInformado } from "@/lib/bdisContrato";
+import { parcelasImpressasBdi, somaImpressa } from "@/lib/valorTotalOs";
 import { opcoesLayoutOs, ROTULO_BDI_PADRAO, ROTULO_TOTAL_GERAL_PADRAO, secoesImpressasOs } from "@/lib/layoutModeloOs";
 
 import type { jsPDF } from "jspdf";
@@ -367,8 +368,7 @@ export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, 
   })();
   const bdi = contratoBdi ?? primeiroBdiInformado([os.bdi]) ?? 0;
   const totalSCO = (os.materiais || []).reduce((s, m) => s + (Number(m.valorTotal) || 0), 0);
-  const bdiSCO = totalSCO * (bdi / 100);
-  const totalSCOcomBDI = totalSCO + bdiSCO;
+  const { valorBdi: bdiSCO, total: totalSCOcomBDI } = parcelasImpressasBdi(totalSCO, bdi);
 
   (await getAutoTable())(doc, {
     startY: y,
@@ -417,8 +417,7 @@ export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, 
 
   // ===== MATERIAIS DE ESTOQUE =====
   const totalEst = (os.materiaisEstoque || []).reduce((s, m) => s + (Number(m.valorTotal) || 0), 0);
-  const bdiEst = totalEst * (bdi / 100);
-  const totalEstcomBDI = totalEst + bdiEst;
+  const { valorBdi: bdiEst, total: totalEstcomBDI } = parcelasImpressasBdi(totalEst, bdi);
 
   if (secoes.totalGeralAvulso) (await getAutoTable())(doc, {
     startY: y - 2,
@@ -474,7 +473,7 @@ export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, 
       ]);
       rows.push([
         { content: rotuloTotalGeral, colSpan: 5, styles: { fontStyle: "bold", halign: "right", fillColor: [220, 220, 220], fontSize: 9 } },
-        { content: valor(totalSCOcomBDI + totalEstcomBDI), styles: { fontStyle: "bold", halign: "right", fillColor: [220, 220, 220], fontSize: 9 } },
+        { content: valor(somaImpressa(totalSCOcomBDI, totalEstcomBDI)), styles: { fontStyle: "bold", halign: "right", fillColor: [220, 220, 220], fontSize: 9 } },
       ]);
       return rows;
     })(),
@@ -494,8 +493,7 @@ export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, 
       const contratos = (cliente as any)?.contratos || [];
       return primeiroBdiInformado(contratos.map((c: any) => c?.bdiServicos)) ?? bdi;
     })();
-    const bdiEv = totalEv * (bdiServ / 100);
-    const totalEvComBdi = totalEv + bdiEv;
+    const { valorBdi: bdiEv, total: totalEvComBdi } = parcelasImpressasBdi(totalEv, bdiServ);
     if (secoes.eventuais) {
     doc.setFont("helvetica", "bolditalic");
     doc.setFontSize(7.5);
@@ -531,7 +529,7 @@ export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, 
         ]);
         rows.push([
           { content: rotuloTotalGeral, colSpan: 5, styles: { fontStyle: "bold", halign: "right", fillColor: [220, 220, 220], fontSize: 9 } },
-          { content: valor(totalSCOcomBDI + totalEstcomBDI + totalEvComBdi), styles: { fontStyle: "bold", halign: "right", fillColor: [220, 220, 220], fontSize: 9 } },
+          { content: valor(somaImpressa(totalSCOcomBDI, totalEstcomBDI, totalEvComBdi)), styles: { fontStyle: "bold", halign: "right", fillColor: [220, 220, 220], fontSize: 9 } },
         ]);
         return rows;
       })(),

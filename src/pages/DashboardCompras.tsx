@@ -682,15 +682,22 @@ export default function DashboardCompras() {
             {categoriaData.length === 0 ? (
               <p className="text-center text-muted-foreground py-10">Sem dados</p>
             ) : (
-              <ResponsiveContainer width="100%" height={280}>
-                <PieChart>
-                  <Pie data={categoriaData} dataKey="value" nameKey="name" cx="50%" cy="50%" innerRadius={60} outerRadius={100} label>
-                    {categoriaData.map((_, i) => <Cell key={i} fill={PIE_COLORS[i % PIE_COLORS.length]} />)}
-                  </Pie>
-                  <Tooltip />
-                  <Legend />
-                </PieChart>
-              </ResponsiveContainer>
+              <ol className="max-h-[420px] space-y-2.5 overflow-y-auto pr-2">
+                {categoriaData.map((c, i) => {
+                  const maior = Math.max(...categoriaData.map((x) => x.value), 1);
+                  const total = categoriaData.reduce((soma, x) => soma + x.value, 0) || 1;
+                  return (
+                    <li key={c.name} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+                      <span className="text-right text-xs tabular-nums text-muted-foreground">{i + 1}</span>
+                      <span className="min-w-0 truncate text-sm" title={c.name}>{c.name}</span>
+                      <span className="text-sm font-semibold tabular-nums">{c.value.toLocaleString("pt-BR")} <span className="text-xs font-normal text-muted-foreground">({((c.value / total) * 100).toFixed(1).replace(".", ",")}%)</span></span>
+                      <div className="col-start-2 col-span-2 h-2 overflow-hidden rounded-full bg-muted">
+                        <div className="h-full rounded-full" style={{ width: `${Math.max((c.value / maior) * 100, 1)}%`, backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
             )}
           </CardContent>
         </Card>

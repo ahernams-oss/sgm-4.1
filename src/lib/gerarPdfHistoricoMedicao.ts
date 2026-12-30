@@ -8,7 +8,13 @@ const getAutoTable = async () => (await import("jspdf-autotable")).default;
 const fmt = (v: number) =>
   v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 
-const fmtPerc = (v: number) => `${v.toFixed(2)}%`;
+const fmtPerc = (v: number) => `${v.toFixed(2).replace(".", ",")}%`;
+
+/** Data civil AAAA-MM-DD exibida como DD/MM/AAAA, sem conversão de fuso. */
+const fmtData = (v?: string | null) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || "");
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : v || "—";
+};
 
 export async function gerarPdfHistoricoMedicao(med: MedicaoServico): Promise<jsPDF> {
   const doc = new (await getJsPDF())({ compress: true });
@@ -23,29 +29,24 @@ export async function gerarPdfHistoricoMedicao(med: MedicaoServico): Promise<jsP
   doc.setTextColor(30, 30, 30);
   let y = 50;
 
-  // Info
+  // Info: cada campo quebra a linha dentro da própria largura, sem invadir o vizinho
   doc.setFontSize(10);
-  doc.setFont("helvetica", "bold");
-  doc.text("Cliente / Obra:", 14, y);
-  doc.setFont("helvetica", "normal");
-  doc.text(med.cliente_nome || "—", 55, y);
-
-  doc.setFont("helvetica", "bold");
-  doc.text("Fornecedor:", 110, y);
-  doc.setFont("helvetica", "normal");
-  doc.text((med as any).fornecedor_nome || "—", 145, y);
-  y += 7;
-
-  doc.setFont("helvetica", "bold");
-  doc.text("Contrato:", 14, y);
-  doc.setFont("helvetica", "normal");
-  doc.text(med.contrato || "—", 55, y);
-
-  doc.setFont("helvetica", "bold");
-  doc.text("Data Pgto:", 110, y);
-  doc.setFont("helvetica", "normal");
-  doc.text((med as any).data_pagamento || "—", 145, y);
-  y += 10;
+  const campo = (rotulo: string, valor: string, x: number, largura: number, yBase: number) => {
+    doc.setFont("helvetica", "bold");
+    doc.text(rotulo, x, yBase);
+    doc.setFont("helvetica", "normal");
+    const xValor = x + 30;
+    const linhas = doc.splitTextToSize(valor || "—", largura - 30) as string[];
+    doc.text(linhas, xValor, yBase);
+    return linhas.length * 5;
+  };
+  const larguraTotal = pw - 28;
+  y += campo("Cliente / Obra:", med.cliente_nome || "—", 14, larguraTotal, y) + 2;
+  y += campo("Fornecedor:", (med as any).fornecedor_nome || "—", 14, larguraTotal, y) + 2;
+  const metade = larguraTotal / 2;
+  const hContrato = campo("Contrato:", med.contrato || "—", 14, metade - 4, y);
+  const hPgto = campo("Data Pgto:", fmtData((med as any).data_pagamento), 14 + metade, metade, y);
+  y += Math.max(hContrato, hPgto) + 5;
 
   // Summary box
   const saldo = (med.valor_total_contratado || 0) - (med.valor_total_medido || 0);
@@ -111,7 +112,7 @@ export async function gerarPdfHistoricoMedicao(med: MedicaoServico): Promise<jsP
       head: [["#", "Data", "Tipo", "Valor", "%", "Status", "Observação"]],
       body: med.medicoes.map((l) => [
         l.numero.toString(),
-        l.data,
+        fmtData(l.data),
         l.tipo === "percentual" ? "Percentual" : "Valor",
         fmt(l.valor_total),
         fmtPerc(l.percentual_total),
@@ -121,7 +122,7 @@ export async function gerarPdfHistoricoMedicao(med: MedicaoServico): Promise<jsP
       theme: "striped",
       styles: { fontSize: 8, cellPadding: 2.5 },
       headStyles: { fillColor: [30, 58, 107], textColor: [255, 255, 255], fontStyle: "bold" },
-      columnStyles: { 0: { cellWidth: 10 }, 6: { cellWidth: 40 } },
+      columnStyles: { 0: { cellWidth: 10 }, 6: { cellWidth: 50 } },
       margin: { left: 14, right: 14 },
     });
     y = (doc as any).lastAutoTable.finalY + 10;

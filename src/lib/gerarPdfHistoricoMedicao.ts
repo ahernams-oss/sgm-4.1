@@ -1,3 +1,4 @@
+import { contaComoMedido } from "./aprovacaoMedicao";
 import { MedicaoServico } from "@/contexts/MedicoesContext";
 import { addHeader, addFooter } from "@/lib/gerarRelatorioEstoque";
 
@@ -128,12 +129,13 @@ export async function gerarPdfHistoricoMedicao(med: MedicaoServico): Promise<jsP
     y = (doc as any).lastAutoTable.finalY + 10;
 
     // Totals row
-    const totalValor = med.medicoes.reduce((s, l) => s + (l.valor_total || 0), 0);
-    const totalPerc = med.medicoes.reduce((s, l) => s + (l.percentual_total || 0), 0);
+    const liberadas = med.medicoes.filter(contaComoMedido);
+    const totalValor = liberadas.reduce((s, l) => s + (l.valor_total || 0), 0);
+    const totalPerc = liberadas.reduce((s, l) => s + (l.percentual_total || 0), 0);
     doc.setFontSize(9);
     doc.setFont("helvetica", "bold");
     doc.setTextColor(30, 30, 30);
-    doc.text(`Total das Medições: ${fmt(totalValor)} | ${fmtPerc(totalPerc)}`, 14, y);
+    doc.text(`Total Liberado: ${fmt(totalValor)} | ${fmtPerc(totalPerc)}`, 14, y);
   } else {
     y += 6;
     doc.setFontSize(8);

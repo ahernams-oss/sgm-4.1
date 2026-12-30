@@ -30,6 +30,12 @@ export interface LancamentoMedicao {
   status: string;
   observacao: string;
   anexos?: { nome: string; path: string; tamanho: number }[];
+  lancado_por?: string;
+  aprovado_por?: string;
+  aprovado_em?: string;
+  reprovado_por?: string;
+  reprovado_em?: string;
+  motivo_reprovacao?: string;
 }
 
 export interface MedicaoServico {
@@ -54,7 +60,7 @@ interface MedicoesContextType {
   medicoes: MedicaoServico[];
   loading: boolean;
   addMedicao: (m: Omit<MedicaoServico, "id">) => Promise<boolean>;
-  updateMedicao: (id: string, m: Partial<MedicaoServico>) => Promise<void>;
+  updateMedicao: (id: string, m: Partial<MedicaoServico>) => Promise<boolean>;
   deleteMedicao: (id: string) => Promise<void>;
 }
 
@@ -80,7 +86,7 @@ export function MedicoesProvider({ children }: { children: ReactNode }) {
   const invalidate = () => qc.invalidateQueries({ queryKey: QK });
 
   const addMedicao = async (m: Omit<MedicaoServico, "id">) => { const criada = await insertRow("medicoes_servicos", m); invalidate(); return !!criada; };
-  const updateMedicao = async (id: string, m: Partial<MedicaoServico>) => { await updateRow("medicoes_servicos", id, m); invalidate(); };
+  const updateMedicao = async (id: string, m: Partial<MedicaoServico>) => { const ok = await updateRow("medicoes_servicos", id, m); invalidate(); return ok; };
   const deleteMedicao = async (id: string) => { await deleteRow("medicoes_servicos", id); invalidate(); };
 
   return (

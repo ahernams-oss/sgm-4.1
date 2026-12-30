@@ -1,6 +1,7 @@
 // Book de relatórios da Medição de Serviços de Obras.
 // Cada relatório é uma tabela montada só com as medições já filtradas na tela;
 // o mesmo resultado alimenta o PDF e o Excel (gerarBookGestaoPessoas).
+import { contaComoMedido } from "./aprovacaoMedicao";
 import { exibirData } from "@/lib/exibirData";
 import type { Celula, TabelaBook } from "@/lib/bookGestaoPessoas";
 
@@ -70,7 +71,7 @@ const oc = (m: MedBook) => (m.ordem_compra_numero ? String(m.ordem_compra_numero
 
 /** Valor já medido de um item: soma do item em todos os lançamentos da medição. */
 export function medidoDoItem(m: MedBook, item: ItemMedBook): number {
-  return r2((m.medicoes ?? []).reduce((s, l) => s + (l.itens ?? []).filter((i) => i.item_id === item.id)
+  return r2((m.medicoes ?? []).filter(contaComoMedido).reduce((s, l) => s + (l.itens ?? []).filter((i) => i.item_id === item.id)
     .reduce((t, i) => t + (i.valor != null ? n(i.valor) : (n(i.percentual) / 100) * n(item.valor_total_contratado)), 0), 0));
 }
 
@@ -123,12 +124,13 @@ function lancAnalitico(meds: MedBook[]): TabelaBook {
     exibirData(l.data, ""), m.numero, l.numero, m.cliente_nome, fornecedor(m), l.tipo === "valor" ? "Valor" : "Percentual",
     r2(n(l.valor_total)), `${n(l.percentual_total).toFixed(2).replace(".", ",")}%`, ou(l.status, ""), ou(l.observacao, ""),
   ]);
-  if (lista.length) body.push(["TOTAL", "", "", `${lista.length} lançamento(s)`, "", "", r2(lista.reduce((s, x) => s + n(x.l.valor_total), 0)), "", "", ""]);
+  // O total soma só o que foi liberado; pendentes e reprovados aparecem na lista com o próprio status.
+  if (lista.length) body.push(["TOTAL LIBERADO", "", "", `${lista.length} lançamento(s)`, "", "", r2(lista.filter((x) => contaComoMedido(x.l)).reduce((s, x) => s + n(x.l.valor_total), 0)), "", "", ""]);
   return { head: ["Data", "Medição", "Lançamento", "Cliente / Obra", "Fornecedor", "Tipo", "Valor", "% do Contrato", "Status", "Observação"], body, moeda: [6] };
 }
 
 function lancPor(meds: MedBook[], titulo: string, chave: (x: { m: MedBook; l: LancMedBook }) => string, rotulo: (k: string) => string): TabelaBook {
-  const lista = lancamentos(meds);
+  const lista = lancamentos(meds).filter((x) => contaComoMedido(x.l));
   const mapa = new Map<string, { qtd: number; valor: number }>();
   for (const x of lista) { const k = chave(x); const a = mapa.get(k) ?? { qtd: 0, valor: 0 }; mapa.set(k, { qtd: a.qtd + 1, valor: a.valor + n(x.l.valor_total) }); }
   const total = r2(lista.reduce((s, x) => s + n(x.l.valor_total), 0));

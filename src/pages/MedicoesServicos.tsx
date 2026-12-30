@@ -919,7 +919,7 @@ const MedicoesServicos = () => {
                     </TableHeader>
                     <TableBody>
                       {detailMedicao.medicoes.map(l => (
-                        <TableRow key={l.id}>
+                        <TableRow key={l.id} className={cn(aguardaAprovacao(l) && "text-destructive")}>
                           <TableCell>{l.numero}</TableCell>
                           <TableCell>{exibirData(l.data)}</TableCell>
                           <TableCell className="capitalize">{l.tipo}</TableCell>
@@ -929,7 +929,7 @@ const MedicoesServicos = () => {
                             <div className="flex flex-col items-start gap-1">
                               <Badge
                                 variant={l.status === LANC_REPROVADO ? "destructive" : "outline"}
-                                className={cn("whitespace-nowrap", l.status === LANC_AGUARDANDO && "border-amber-500 text-amber-700 dark:text-amber-400")}
+                                className={cn("whitespace-nowrap", l.status === LANC_AGUARDANDO && "border-destructive text-destructive")}
                               >
                                 {l.status}
                               </Badge>

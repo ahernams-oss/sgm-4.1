@@ -1,4 +1,4 @@
-import { contaComoMedido } from "./aprovacaoMedicao";
+import { aguardaAprovacao, contaComoMedido } from "./aprovacaoMedicao";
 import { MedicaoServico } from "@/contexts/MedicoesContext";
 import { addHeader, addFooter } from "@/lib/gerarRelatorioEstoque";
 
@@ -125,6 +125,11 @@ export async function gerarPdfHistoricoMedicao(med: MedicaoServico): Promise<jsP
       headStyles: { fillColor: [30, 58, 107], textColor: [255, 255, 255], fontStyle: "bold" },
       columnStyles: { 0: { cellWidth: 10 }, 6: { cellWidth: 50 } },
       margin: { left: 14, right: 14 },
+      // Lançamento que ainda aguarda aprovação sai em vermelho; depois de aprovado volta à cor normal.
+      didParseCell: (data: any) => {
+        const l = data.section === "body" ? med.medicoes[data.row.index] : undefined;
+        if (l && aguardaAprovacao(l)) data.cell.styles.textColor = [200, 30, 30];
+      },
     });
     y = (doc as any).lastAutoTable.finalY + 10;
 

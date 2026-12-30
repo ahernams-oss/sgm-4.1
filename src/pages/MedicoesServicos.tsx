@@ -4,7 +4,7 @@ import { GRUPOS_BOOK_MEDICAO, montarRelatorioBookMedicao, type MedBook, type Tip
 import { DoubleConfirmDelete, useDoubleConfirmDelete } from "@/components/DoubleConfirmDelete";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
 import { format } from "date-fns";
-import { Plus, Ruler, Trash2, Edit, Eye, X, ChevronDown, ChevronUp, CalendarIcon, FileText, Download, Search, Filter, DownloadCloud, BookOpen } from "lucide-react";
+import { Plus, Ruler, Trash2, Edit, Eye, X, ChevronDown, ChevronUp, CalendarIcon, FileText, Download, Search, Filter, DownloadCloud, BookOpen, Check } from "lucide-react";
 import { downloadPdfMedicoes } from "@/lib/gerarPdfMedicoes";
 import { downloadExcelMedicoes } from "@/lib/gerarExcelMedicoes";
 import { downloadPdfHistoricoMedicao } from "@/lib/gerarPdfHistoricoMedicao";
@@ -34,6 +34,9 @@ import { useMateriaisServicos } from "@/contexts/MateriaisServicosContext";
 import { usePermissao } from "@/hooks/usePermissao";
 import { ContratosTerceirosProvider, useContratosTerceiros } from "@/contexts/ContratosTerceirosContext";
 import { formatNumeroAno } from "@/lib/formatNumero";
+import { useAuth } from "@/contexts/AuthContext";
+import { enviarWhatsApp } from "@/lib/whatsapp";
+import { LANC_AGUARDANDO, LANC_APROVADO, LANC_REPROVADO, PERMISSAO_APROVAR_MEDICAO, aguardaAprovacao, decidirLancamento, mensagemMedicaoLancada, totaisMedicao, valorComprometido } from "@/lib/aprovacaoMedicao";
 import { exibirData } from "@/lib/exibirData";
 
 const emptyItem = (): ItemServico => ({
@@ -56,6 +59,10 @@ const MedicoesServicos = () => {
   const { tem } = usePermissao();
   const { contratos: contratosTerceiros } = useContratosTerceiros();
   const podeExcluir = tem("medicoes.excluir");
+  const podeAprovar = tem(PERMISSAO_APROVAR_MEDICAO);
+  const { usuarioLogado } = useAuth();
+  const [reprovando, setReprovando] = useState<{ lancId: string; motivo: string } | null>(null);
+  const [decidindo, setDecidindo] = useState(false);
 
   const { deleteId, requestDelete, cancelDelete } = useDoubleConfirmDelete();
   const [showForm, setShowForm] = useState(false);
@@ -281,18 +288,17 @@ const MedicoesServicos = () => {
     });
 
     const valorLanc = lancItensCalc.reduce((s, li) => s + li.valor, 0);
-    const novoMedido = med.valor_total_medido + valorLanc;
-    const novoPerc = med.valor_total_contratado > 0 ? (novoMedido / med.valor_total_contratado) * 100 : 0;
-
-    if (novoPerc > 100) {
-      toast({ title: "Erro: A medição ultrapassaria 100% do valor contratado", variant: "destructive" });
+    if (!(valorLanc > 0)) {
+      toast({ title: "Informe o percentual ou o valor a medir", variant: "destructive" });
       return;
     }
-    if (novoMedido > med.valor_total_contratado) {
-      toast({ title: "Erro: O valor medido não pode ser maior que o valor contratado", variant: "destructive" });
+    // Lançamentos que ainda aguardam aprovação também ocupam o saldo do contrato.
+    if (valorComprometido(med.medicoes || []) + valorLanc > med.valor_total_contratado + 0.005) {
+      toast({ title: "Erro: A medição ultrapassaria 100% do valor contratado", description: "Lançamentos aguardando aprovação também contam para o limite.", variant: "destructive" });
       return;
     }
 
+    const percentualLanc = med.valor_total_contratado > 0 ? (valorLanc / med.valor_total_contratado) * 100 : 0;
     const novasMedicoes: LancamentoMedicao[] = [
       ...(med.medicoes || []),
       {
@@ -302,22 +308,67 @@ const MedicoesServicos = () => {
         tipo: lancTipo,
         itens: lancItensCalc,
         valor_total: valorLanc,
-        percentual_total: med.valor_total_contratado > 0 ? (valorLanc / med.valor_total_contratado) * 100 : 0,
-        status: "Liberada",
+        percentual_total: percentualLanc,
+        // Só entra no valor medido depois de aprovado por quem tem a permissão.
+        status: LANC_AGUARDANDO,
         observacao: lancObs,
+        lancado_por: usuarioLogado?.nome || "",
       },
     ];
 
-    await updateMedicao(med.id, {
+    const ok = await updateMedicao(med.id, {
       medicoes: novasMedicoes,
-      valor_total_medido: novoMedido,
-      percentual_medido: novoPerc,
-      status: novoPerc >= 100 ? "Concluída" : "Em Andamento",
       data_pagamento: lancDataPagamento ? format(lancDataPagamento, "yyyy-MM-dd") : null,
     } as any);
+    if (!ok) return;
 
-    toast({ title: `Medição #${numMedicao} lançada com sucesso` });
+    toast({ title: `Medição #${numMedicao} lançada`, description: "Aguardando aprovação." });
     setShowLancamento(false);
+
+    // Aviso ao grupo de WhatsApp do cliente; a falha do aviso não desfaz o lançamento.
+    const cliente = clientes.find(c => c.id === med.cliente_id);
+    const grupo = (cliente?.grupoWhatsapp || "").trim();
+    if (!grupo) {
+      toast({ title: "Aviso não enviado", description: "O cliente não tem o Código do Grupo de WhatsApp (JID) cadastrado." });
+    } else {
+      const mensagem = mensagemMedicaoLancada({
+        cliente: med.cliente_nome,
+        numeroMedicao: med.numero,
+        numeroLancamento: numMedicao,
+        descricao: med.descricao,
+        contrato: med.contrato,
+        ordemCompra: (med as any).ordem_compra_numero,
+        fornecedor: (med as any).fornecedor_nome,
+        valor: valorLanc,
+        percentual: percentualLanc,
+        lancadoPor: usuarioLogado?.nome,
+        observacao: lancObs,
+      });
+      void enviarWhatsApp(grupo, mensagem).then(r => {
+        if (r.success) toast({ title: "Grupo do cliente avisado pelo WhatsApp" });
+        else toast({ title: "Medição lançada, mas o aviso pelo WhatsApp não foi enviado", variant: "destructive" });
+      });
+    }
+  };
+
+  const decidir = async (med: MedicaoServico, lancId: string, decisao: "aprovar" | "reprovar", motivo = "") => {
+    if (!podeAprovar || decidindo) return;
+    const novas = decidirLancamento(med.medicoes || [], lancId, {
+      decisao, por: usuarioLogado?.nome || "", em: new Date().toISOString(), motivo,
+    });
+    if (!novas) {
+      toast({ title: "Este lançamento não está mais aguardando aprovação", variant: "destructive" });
+      return;
+    }
+    setDecidindo(true);
+    try {
+      const ok = await updateMedicao(med.id, { medicoes: novas, ...totaisMedicao(med.valor_total_contratado, novas) });
+      if (!ok) return;
+      toast({ title: decisao === "aprovar" ? "Lançamento aprovado" : "Lançamento reprovado" });
+      setReprovando(null);
+    } finally {
+      setDecidindo(false);
+    }
   };
 
   const fmt = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -768,7 +819,16 @@ const MedicoesServicos = () => {
                     <TableCell className="text-right">{fmt(m.valor_total_contratado)}</TableCell>
                     <TableCell className="text-right">{fmt(m.valor_total_medido)}</TableCell>
                     <TableCell className="text-right">{fmtPerc(m.percentual_medido)}</TableCell>
-                    <TableCell><Badge variant={statusColor(m.status)}>{m.status}</Badge></TableCell>
+                    <TableCell>
+                      <div className="flex flex-col items-start gap-1">
+                        <Badge variant={statusColor(m.status)}>{m.status}</Badge>
+                        {m.medicoes.some(aguardaAprovacao) && (
+                          <Badge variant="outline" className="border-amber-500 text-amber-700 dark:text-amber-400 whitespace-nowrap" title="Lançamentos aguardando aprovação">
+                            {m.medicoes.filter(aguardaAprovacao).length} aguardando aprovação
+                          </Badge>
+                        )}
+                      </div>
+                    </TableCell>
                     <TableCell>
                       <div className="flex justify-end gap-1">
                         <Button variant="ghost" size="icon" title="Lançar Medição" onClick={() => openLancamento(m)}>
@@ -860,7 +920,36 @@ const MedicoesServicos = () => {
                           <TableCell className="capitalize">{l.tipo}</TableCell>
                           <TableCell className="text-right">{fmt(l.valor_total)}</TableCell>
                           <TableCell className="text-right">{fmtPerc(l.percentual_total)}</TableCell>
-                          <TableCell><Badge variant="outline">{l.status}</Badge></TableCell>
+                          <TableCell>
+                            <div className="flex flex-col items-start gap-1">
+                              <Badge
+                                variant={l.status === LANC_REPROVADO ? "destructive" : "outline"}
+                                className={cn("whitespace-nowrap", l.status === LANC_AGUARDANDO && "border-amber-500 text-amber-700 dark:text-amber-400")}
+                              >
+                                {l.status}
+                              </Badge>
+                              {l.status === LANC_APROVADO && l.aprovado_por && (
+                                <span className="text-xs text-muted-foreground">por {l.aprovado_por}</span>
+                              )}
+                              {l.status === LANC_REPROVADO && (
+                                <span className="text-xs text-muted-foreground max-w-[180px]">
+                                  {l.reprovado_por ? `por ${l.reprovado_por}` : ""}{l.motivo_reprovacao ? ` — ${l.motivo_reprovacao}` : ""}
+                                </span>
+                              )}
+                              {aguardaAprovacao(l) && (podeAprovar ? (
+                                <div className="flex gap-1">
+                                  <Button size="sm" className="h-7 px-2" disabled={decidindo} onClick={() => decidir(detailMedicao, l.id, "aprovar")}>
+                                    <Check className="mr-1 h-3 w-3" /> Aprovar
+                                  </Button>
+                                  <Button size="sm" variant="outline" className="h-7 px-2" disabled={decidindo} onClick={() => setReprovando({ lancId: l.id, motivo: "" })}>
+                                    Reprovar
+                                  </Button>
+                                </div>
+                              ) : (
+                                <span className="text-xs text-muted-foreground">Depende de usuário com permissão</span>
+                              ))}
+                            </div>
+                          </TableCell>
                           <TableCell>
                             <div className="flex flex-col gap-1">
                               {(l.anexos || []).map((a, i) => (
@@ -936,6 +1025,33 @@ const MedicoesServicos = () => {
                     </TableBody>
                   </Table>
                 )}
+              </div>
+            </DialogContent>
+          </Dialog>
+        )}
+
+        {/* Reprovação do lançamento */}
+        {reprovando && detailMedicao && (
+          <Dialog open onOpenChange={() => setReprovando(null)}>
+            <DialogContent className="max-w-md">
+              <DialogHeader>
+                <DialogTitle>Reprovar lançamento</DialogTitle>
+              </DialogHeader>
+              <div className="space-y-3">
+                <div className="space-y-2">
+                  <Label>Motivo da reprovação</Label>
+                  <Textarea rows={3} value={reprovando.motivo} onChange={e => setReprovando({ ...reprovando, motivo: e.target.value })} />
+                </div>
+                <div className="flex justify-end gap-2">
+                  <Button variant="outline" onClick={() => setReprovando(null)}>Cancelar</Button>
+                  <Button
+                    variant="destructive"
+                    disabled={decidindo || !reprovando.motivo.trim()}
+                    onClick={() => decidir(detailMedicao, reprovando.lancId, "reprovar", reprovando.motivo)}
+                  >
+                    Reprovar
+                  </Button>
+                </div>
               </div>
             </DialogContent>
           </Dialog>

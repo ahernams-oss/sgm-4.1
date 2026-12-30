@@ -15,6 +15,7 @@ import { formatNumeroAno } from "@/lib/formatNumero";
 import { bdiEventuaisDoContrato, resumoValoresOs, entraNoValorTotal, somaValorTotalFiltrado, totalGruposComBdiGeral } from "@/lib/valorTotalOs";
 import { rotuloBarraBdiGeralOs } from "@/lib/layoutModeloOs";
 import { useOsModelos } from "@/contexts/OsModelosContext";
+import { SiglaBdi } from "@/components/os/SiglaBdi";
 import { useNavigate, useSearchParams, Link } from "@/lib/router-compat";
 import { useOrdensServico, OrdemServico, MaterialOS, ProfissionalOS, AnexoOS, FotoOS, ObservacaoOS, ObservacaoFiscalizacao, TIPOS_OS, TipoOS } from "@/contexts/OrdensServicoContext";
 import { correspondeTipoOs, FILTRO_TIPO_OS_TODOS } from "@/lib/filtroTipoOs";
@@ -2221,15 +2222,15 @@ export default function OrdensServicoPage() {
                     <p className="font-bold text-base">{brl(r.itens)}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground">BDI (Contrato)</p>
+                    <p className="text-xs text-muted-foreground"><SiglaBdi percentual={r.bdi} /> (Contrato)</p>
                     <p className="font-bold text-base">{bdiPercentual}%</p>
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground">Valor BDI</p>
+                    <p className="text-xs text-muted-foreground">Valor <SiglaBdi percentual={r.bdi} /></p>
                     <p className="font-bold text-base">{brl(r.valorBdi)}</p>
                   </div>
                   <div>
-                    <p className="text-xs text-muted-foreground">{r.eventuais > 0 ? "Valor Total (Itens + Eventuais + BDI)" : "Valor Total (Itens + BDI)"}</p>
+                    <p className="text-xs text-muted-foreground">{r.eventuais > 0 ? "Valor Total (Itens + Eventuais + " : "Valor Total (Itens + "}<SiglaBdi percentual={r.bdi} />)</p>
                     <p className="font-bold text-base text-primary">{brl(r.total)}</p>
                   </div>
                   {r.eventuais > 0 && <>
@@ -2238,11 +2239,11 @@ export default function OrdensServicoPage() {
                       <p className="font-bold text-base">{brl(r.eventuais)}</p>
                     </div>
                     <div>
-                      <p className="text-xs text-muted-foreground">BDI Serviços (Contrato)</p>
+                      <p className="text-xs text-muted-foreground"><SiglaBdi percentual={r.bdiEventuais} /> Serviços (Contrato)</p>
                       <p className="font-bold text-base">{r.bdiEventuais.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%</p>
                     </div>
                     <div>
-                      <p className="text-xs text-muted-foreground">Valor BDI Eventuais</p>
+                      <p className="text-xs text-muted-foreground">Valor <SiglaBdi percentual={r.bdiEventuais} /> Eventuais</p>
                       <p className="font-bold text-base">{brl(r.valorBdiEventuais)}</p>
                     </div>
                   </>}
@@ -3074,11 +3075,11 @@ export default function OrdensServicoPage() {
                         <p className="font-bold">{brl(r.itens)}</p>
                       </div>
                       <div>
-                        <p className="text-xs text-muted-foreground">BDI</p>
+                        <p className="text-xs text-muted-foreground"><SiglaBdi percentual={r.bdi} /></p>
                         <p className="font-bold">{r.bdi}%</p>
                       </div>
                       <div>
-                        <p className="text-xs text-muted-foreground">Valor BDI</p>
+                        <p className="text-xs text-muted-foreground">Valor <SiglaBdi percentual={r.bdi} /></p>
                         <p className="font-bold">{brl(r.valorBdi)}</p>
                       </div>
                       <div>
@@ -3091,11 +3092,11 @@ export default function OrdensServicoPage() {
                           <p className="font-bold">{brl(r.eventuais)}</p>
                         </div>
                         <div>
-                          <p className="text-xs text-muted-foreground">BDI Serviços</p>
+                          <p className="text-xs text-muted-foreground"><SiglaBdi percentual={r.bdiEventuais} /> Serviços</p>
                           <p className="font-bold">{r.bdiEventuais.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%</p>
                         </div>
                         <div>
-                          <p className="text-xs text-muted-foreground">Valor BDI Eventuais</p>
+                          <p className="text-xs text-muted-foreground">Valor <SiglaBdi percentual={r.bdiEventuais} /> Eventuais</p>
                           <p className="font-bold">{brl(r.valorBdiEventuais)}</p>
                         </div>
                       </>}

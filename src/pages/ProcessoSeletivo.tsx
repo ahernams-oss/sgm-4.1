@@ -1,3 +1,4 @@
+import { reduzirFoto } from "@/lib/fotoFuncionario";
 import { podeReverterCancelarRP } from "@/lib/cargosReversaoRP";
 import LocalEntrevistaSelect from "@/components/LocalEntrevistaSelect";
 import { lerArquivoBase64 } from "@/lib/compressFile";
@@ -1522,7 +1523,7 @@ const ProcessoSeletivoPage = () => {
                                     ficha.observacoes_rh && `Observações do RH: ${ficha.observacoes_rh}`,
                                   ].filter(Boolean); return l.length > 1 ? l.join("\n") : ""; })(),
                                   status: "Ativo" as const,
-                                  foto: dp.foto || "",
+                                  foto: dp.foto ? await reduzirFoto(dp.foto) : "",
                                 });
 
                                 // Promove credencial do portal (candidato → funcionário) e avisa por WhatsApp

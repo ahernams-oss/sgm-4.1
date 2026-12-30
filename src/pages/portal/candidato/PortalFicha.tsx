@@ -1,3 +1,4 @@
+import { fotoDoArquivo } from "@/lib/fotoFuncionario";
 import { useEffect, useState } from "react";
 import PortalLayout from "@/components/portal/PortalLayout";
 import { CONSELHOS_CLASSE } from "@/components/ConselhoClasseSection";
@@ -296,10 +297,10 @@ export default function PortalFicha() {
                       onChange={(e) => {
                         const f = e.target.files?.[0];
                         if (!f) return;
-                        if (f.size > 3 * 1024 * 1024) { toast.error("Imagem deve ter até 3MB."); return; }
-                        const r = new FileReader();
-                        r.onload = () => setDp({ ...dp, foto: r.result as string });
-                        r.readAsDataURL(f);
+                        e.target.value = "";
+                        fotoDoArquivo(f)
+                          .then(foto => setDp((atual: any) => ({ ...atual, foto })))
+                          .catch(() => toast.error("Não foi possível ler a imagem."));
                       }}
                     />
                     <input
@@ -311,10 +312,10 @@ export default function PortalFicha() {
                       onChange={(e) => {
                         const f = e.target.files?.[0];
                         if (!f) return;
-                        if (f.size > 3 * 1024 * 1024) { toast.error("Imagem deve ter até 3MB."); return; }
-                        const r = new FileReader();
-                        r.onload = () => setDp({ ...dp, foto: r.result as string });
-                        r.readAsDataURL(f);
+                        e.target.value = "";
+                        fotoDoArquivo(f)
+                          .then(foto => setDp((atual: any) => ({ ...atual, foto })))
+                          .catch(() => toast.error("Não foi possível ler a imagem."));
                       }}
                     />
                     <Button type="button" size="sm" variant="outline" onClick={() => document.getElementById("foto-upload")?.click()}>Enviar arquivo</Button>

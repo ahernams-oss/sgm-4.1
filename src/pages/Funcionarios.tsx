@@ -1,5 +1,6 @@
 import { lerArquivoBase64 } from "@/lib/compressFile";
 import React, { useState, useMemo, useEffect, ReactNode } from "react";
+import { useRef } from "react";
 import { useColumnOrder } from "@/hooks/useColumnOrder";
 import { SortableHeaderRow, SortableTableHead } from "@/components/SortableTableHead";
 import { supabase } from "@/integrations/supabase/client";
@@ -39,6 +40,7 @@ import { useCategoriasCompras } from "@/contexts/CategoriasComprasContext";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, CommandList } from "@/components/ui/command";
 import { Check, ChevronsUpDown, FilterX, ArrowUp, ArrowDown } from "lucide-react";
+import { fotoDoArquivo } from "@/lib/fotoFuncionario";
 import { cn } from "@/lib/utils";
 import BuscaSelect from "@/components/BuscaSelect";
 import { toast } from "sonner";
@@ -898,6 +900,7 @@ const Funcionarios = () => {
     return () => { active = false; supabase.removeChannel(ch); };
   }, []);
 
+  const fotoInputRef = useRef<HTMLInputElement>(null);
   const update = (field: string, value: any) =>
     setForm((prev) => ({ ...prev, [field]: value }));
 
@@ -1073,12 +1076,36 @@ const Funcionarios = () => {
 
               {/* DADOS PESSOAIS */}
               <AbaFuncionarioContent value="pessoal" allowed={podeAcessarAbaFuncionario(tem, "pessoal")} readOnly={editingId ? !podeEditar : !podeCriar}>
-                {form.foto && (
-                  <div className="mb-4 flex items-center gap-4">
-                    <img src={form.foto} alt="Foto do funcionário" className="w-24 h-24 rounded-full object-cover border" />
-                    <span className="text-xs text-muted-foreground">Foto enviada pelo colaborador via portal.</span>
+                <div className="mb-4 flex flex-wrap items-center gap-4">
+                  <div className="flex h-32 w-24 shrink-0 items-center justify-center overflow-hidden rounded-lg border-2 border-dashed border-muted-foreground/30 bg-muted/30">
+                    {form.foto
+                      ? <img src={form.foto} alt="Foto do funcionário" className="h-full w-full object-cover" />
+                      : <span className="px-1 text-center text-xs text-muted-foreground">Sem foto</span>}
                   </div>
-                )}
+                  <div className="flex flex-col items-start gap-2">
+                    <span className="text-sm font-medium">Foto</span>
+                    <input
+                      ref={fotoInputRef}
+                      type="file"
+                      accept="image/*"
+                      className="hidden"
+                      onChange={async (e) => {
+                        const arquivo = e.target.files?.[0];
+                        e.target.value = "";
+                        if (!arquivo) return;
+                        try { update("foto", await fotoDoArquivo(arquivo)); }
+                        catch { toast.error("Não foi possível ler a imagem."); }
+                      }}
+                    />
+                    <div className="flex flex-wrap gap-2">
+                      <Button type="button" size="sm" variant="outline" onClick={() => fotoInputRef.current?.click()}>
+                        {form.foto ? "Trocar foto" : "Adicionar foto"}
+                      </Button>
+                      {form.foto && <Button type="button" size="sm" variant="ghost" className="text-destructive" onClick={() => update("foto", "")}>Remover</Button>}
+                    </div>
+                    <span className="text-xs text-muted-foreground">A foto enviada na ficha do portal aparece aqui na contratação.</span>
+                  </div>
+                </div>
                 <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
                   <Field label="Nome Completo" required>
                     <Input value={form.nome} onChange={(e) => update("nome", e.target.value)} placeholder="Nome completo" />

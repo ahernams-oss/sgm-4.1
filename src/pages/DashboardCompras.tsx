@@ -634,15 +634,22 @@ export default function DashboardCompras() {
             {centroCustoData.length === 0 ? (
               <p className="text-center text-muted-foreground py-10">Sem dados</p>
             ) : (
-              <ResponsiveContainer width="100%" height={280}>
-                <BarChart data={centroCustoData} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis type="number" allowDecimals={false} />
-                  <YAxis type="category" dataKey="name" width={120} fontSize={10} />
-                  <Tooltip />
-                  <Bar dataKey="value" name="Requisições" fill="hsl(210, 70%, 55%)" radius={[0, 4, 4, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+              <ol className="max-h-[420px] space-y-2.5 overflow-y-auto pr-2">
+                {centroCustoData.map((c, i) => {
+                  const maior = centroCustoData[0]?.value || 1;
+                  const total = centroCustoData.reduce((soma, x) => soma + x.value, 0) || 1;
+                  return (
+                    <li key={c.name} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+                      <span className="text-right text-xs tabular-nums text-muted-foreground">{i + 1}</span>
+                      <span className="min-w-0 truncate text-sm" title={c.name}>{c.name}</span>
+                      <span className="text-sm font-semibold tabular-nums">{c.value} <span className="text-xs font-normal text-muted-foreground">({((c.value / total) * 100).toFixed(1).replace(".", ",")}%)</span></span>
+                      <div className="col-start-2 col-span-2 h-2 overflow-hidden rounded-full bg-muted">
+                        <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max((c.value / maior) * 100, 1)}%` }} />
+                      </div>
+                    </li>
+                  );
+                })}
+              </ol>
             )}
           </CardContent>
         </Card>

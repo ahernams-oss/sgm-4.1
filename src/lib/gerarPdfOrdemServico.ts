@@ -7,6 +7,7 @@ import { formatNumeroAno } from "@/lib/formatNumero";
 import { supabase } from "@/integrations/supabase/client";
 import { renderOrdemServicoEducacao } from "@/lib/gerarPdfOrdemServicoEducacao";
 import { primeiroBdiInformado } from "@/lib/bdisContrato";
+import { usaLayoutFiocruz } from "@/lib/layoutModeloOs";
 
 import type { jsPDF } from "jspdf";
 const getJsPDF = async () => (await import("jspdf")).jsPDF;
@@ -21,7 +22,7 @@ async function resolverModeloNome(cliente?: Cliente): Promise<string> {
   } catch { return ""; }
 }
 
-export const MODELO_FIOCRUZ = "Modelo_FioCruz";
+export { MODELO_FIOCRUZ } from "@/lib/layoutModeloOs";
 
 const DARK = [60, 60, 60] as const;
 const BORDER: [number, number, number] = [60, 60, 60];
@@ -698,7 +699,7 @@ export async function visualizarPdfOrdemServicoVazia(opts: RenderOSOptions): Pro
   if (modelo === "Modelo_Educação") {
     await renderOrdemServicoEducacao(doc, { ...opts, emBranco: true });
   } else {
-    await renderOS(doc, { ...opts, emBranco: true, fiocruz: modelo === MODELO_FIOCRUZ });
+    await renderOS(doc, { ...opts, emBranco: true, fiocruz: usaLayoutFiocruz(modelo) });
   }
   addContinuationHeaders(doc, "", opts.cliente?.nome || "");
   return doc.output("blob");
@@ -710,7 +711,7 @@ export async function gerarPdfOrdemServico(opts: RenderOSOptions) {
   if (modelo === "Modelo_Educação") {
     await renderOrdemServicoEducacao(doc, opts);
   } else {
-    await renderOS(doc, { ...opts, fiocruz: modelo === MODELO_FIOCRUZ });
+    await renderOS(doc, { ...opts, fiocruz: usaLayoutFiocruz(modelo) });
   }
   const c: any = opts.cliente || {};
   const ident = [c.relLinha1, c.relLinha2, c.relLinha3, c.relLinha4]
@@ -730,7 +731,7 @@ export async function gerarPdfOrdemServicoLote(lista: RenderOSOptions[]) {
     if (modelo === "Modelo_Educação") {
       await renderOrdemServicoEducacao(doc, lista[i]);
     } else {
-      await renderOS(doc, { ...lista[i], fiocruz: modelo === MODELO_FIOCRUZ });
+      await renderOS(doc, { ...lista[i], fiocruz: usaLayoutFiocruz(modelo) });
     }
   }
   addContinuationHeaders(doc);

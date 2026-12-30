@@ -8,6 +8,7 @@ import { opcoesCentroCustoCompras } from "@/lib/centroCustoCompras";
 import { subtotalItensProposta } from "@/lib/itensPropostaCotacao";
 import { matchNumero } from "@/lib/matchNumero";
 import FiltroCentroCustoDestacado from "@/components/compras/FiltroCentroCustoDestacado";
+import PaginationControls, { paginate } from "@/components/PaginationControls";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -18,6 +19,7 @@ import { toast } from "sonner";
 const brl = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const normal = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const dataBr = (d: string) => (d ? d.slice(0, 10).split("-").reverse().join("/") : "");
+const POR_PAGINA = 7;
 
 export default function AprovacaoSmart() {
   const { cotacoes } = useCotacaoCompras();
@@ -31,6 +33,7 @@ export default function AprovacaoSmart() {
 
   const [centroCusto, setCentroCusto] = useState("Todos");
   const [busca, setBusca] = useState("");
+  const [pagina, setPagina] = useState(1);
   const [alvoId, setAlvoId] = useState("");
   const [confirmando, setConfirmando] = useState(false);
 
@@ -87,11 +90,11 @@ export default function AprovacaoSmart() {
       </div>
     </header>
 
-    <FiltroCentroCustoDestacado value={centroCusto} onValueChange={setCentroCusto} options={centros} />
+    <FiltroCentroCustoDestacado value={centroCusto} onValueChange={v => { setCentroCusto(v); setPagina(1); }} options={centros} />
 
     <div className="relative">
       <Search className="absolute left-3 top-3.5 h-4 w-4 text-muted-foreground" />
-      <Input className="h-11 pl-9" aria-label="Buscar cotação" placeholder="Nº da cotação ou RCS, comprador, fornecedor, item..." value={busca} onChange={e => setBusca(e.target.value)} />
+      <Input className="h-11 pl-9" aria-label="Buscar cotação" placeholder="Nº da cotação ou RCS, comprador, fornecedor, item..." value={busca} onChange={e => { setBusca(e.target.value); setPagina(1); }} />
     </div>
 
     <p className="text-sm text-muted-foreground" data-testid="aprovacao-smart-total">
@@ -104,7 +107,7 @@ export default function AprovacaoSmart() {
 
     {lista.length === 0
       ? <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">Nenhuma cotação aguardando aprovação.</p>
-      : <ul className="space-y-3">{lista.map(p => <li key={p.cotacao.id}>
+      : <ul className="space-y-3">{paginate(lista, pagina, POR_PAGINA).paginated.map(p => <li key={p.cotacao.id}>
         <button type="button" onClick={() => abrir(p)} className="w-full rounded-xl border bg-card p-4 text-left shadow-sm active:scale-[0.99]">
           <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
             <span className="text-lg font-bold text-primary">Cotação #{p.cotacao.numero} <span className="text-sm font-medium text-muted-foreground">· RCS #{p.reqNumero}</span></span>
@@ -121,6 +124,8 @@ export default function AprovacaoSmart() {
           </div>
         </button>
       </li>)}</ul>}
+
+    {lista.length > POR_PAGINA && <PaginationControls currentPage={pagina} totalItems={lista.length} onPageChange={setPagina} pageSize={POR_PAGINA} />}
 
     <Sheet open={!!alvo} onOpenChange={v => !v && fechar()}>
       <SheetContent side="bottom" className="max-h-[92vh] overflow-y-auto rounded-t-2xl">

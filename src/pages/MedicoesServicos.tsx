@@ -1,8 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import BookRelatoriosDialog from "@/components/BookRelatoriosDialog";
+import { GRUPOS_BOOK_MEDICAO, montarRelatorioBookMedicao, type MedBook, type TipoBookMedicao } from "@/lib/bookMedicoes";
 import { DoubleConfirmDelete, useDoubleConfirmDelete } from "@/components/DoubleConfirmDelete";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
 import { format } from "date-fns";
-import { Plus, Ruler, Trash2, Edit, Eye, X, ChevronDown, ChevronUp, CalendarIcon, FileText, Download, Search, Filter, DownloadCloud } from "lucide-react";
+import { Plus, Ruler, Trash2, Edit, Eye, X, ChevronDown, ChevronUp, CalendarIcon, FileText, Download, Search, Filter, DownloadCloud, BookOpen } from "lucide-react";
 import { downloadPdfMedicoes } from "@/lib/gerarPdfMedicoes";
 import { downloadExcelMedicoes } from "@/lib/gerarExcelMedicoes";
 import { downloadPdfHistoricoMedicao } from "@/lib/gerarPdfHistoricoMedicao";
@@ -338,6 +340,18 @@ const MedicoesServicos = () => {
   const hasActiveFilters = filterBusca || filterStatus !== "todos" || filterCliente !== "todos" || filterFornecedor !== "todos";
   const clearFilters = () => { setFilterBusca(""); setFilterStatus("todos"); setFilterCliente("todos"); setFilterFornecedor("todos"); setPageMed(1); };
 
+  // Book de relatórios: usa as medições filtradas na tela.
+  const [bookOpen, setBookOpen] = useState(false);
+  const chaveBook = medicoesFiltradas.map(m => m.id).join(",");
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const montarBook = useCallback((tipo: TipoBookMedicao) => montarRelatorioBookMedicao(tipo, medicoesFiltradas as MedBook[]), [chaveBook, medicoes]);
+  const filtrosBook = [
+    filterBusca && `Busca: ${filterBusca}`,
+    filterStatus !== "todos" && `Status: ${filterStatus}`,
+    filterCliente !== "todos" && `Cliente: ${clientesMedicao.find(([id]) => id === filterCliente)?.[1] ?? ""}`,
+    filterFornecedor !== "todos" && `Fornecedor: ${fornecedoresMedicao.find(([id]) => id === filterFornecedor)?.[1] ?? ""}`,
+  ].filter(Boolean).join(" · ") || "Todas as medições";
+
   const detailMedicao = medicoes.find(m => m.id === detailId);
 
   const statusColor = (s: string) => {
@@ -362,6 +376,9 @@ const MedicoesServicos = () => {
           </div>
           {!showForm && (
             <div className="flex gap-2">
+              <Button variant="outline" size="sm" onClick={() => setBookOpen(true)}>
+                <BookOpen className="mr-1 h-4 w-4" /> Book de Relatórios
+              </Button>
               <Button variant="outline" size="sm" onClick={() => downloadPdfMedicoes(medicoes)}>
                 <FileText className="mr-1 h-4 w-4" /> PDF
               </Button>
@@ -1044,6 +1061,7 @@ const MedicoesServicos = () => {
           </Dialog>
         )}
       </div>
+      <BookRelatoriosDialog open={bookOpen} onOpenChange={setBookOpen} modulo="Medição de Serviços de Obras" grupos={GRUPOS_BOOK_MEDICAO} montar={montarBook} filtrosLabel={filtrosBook} />
       <DoubleConfirmDelete open={!!deleteId} onOpenChange={(open) => !open && cancelDelete()} onConfirm={handleConfirmDelete} />
     </div>
   );

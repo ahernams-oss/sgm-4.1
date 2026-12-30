@@ -35,7 +35,12 @@ export interface DadosBook {
   hoje: Date;
 }
 
-export interface TabelaBook { head: string[]; body: Celula[][] }
+export interface TabelaBook {
+  head: string[];
+  body: Celula[][];
+  /** Colunas (índice) com valores em reais: saem como R$ no PDF e com duas casas no Excel. */
+  moeda?: number[];
+}
 
 export type TipoBook =
   | "req_analitico" | "req_status" | "req_unidade" | "req_cargo"

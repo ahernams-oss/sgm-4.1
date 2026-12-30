@@ -59,3 +59,5 @@
 - Maintenance-plan activities store contract price-table items in an itens JSON column and executions snapshot executed quantities, BDI and totals; itensPlanoManutencao computes in integer cents with the plan contract table and BDI, so later price or BDI changes never rewrite recorded executions.
 - Maintenance-plan activities and executions are scoped by the plan's client through a restrictive policy on plano_id (equipment is optional and, when set, must also be in scope), so activities without equipment can be saved without widening client access.
 - Plan activities generate ordinary ordens_servico rows (type Preventiva) through ordemPreventivaDaAtividade and useOsPreventivaPlano; the activity holds only the current cycle's open OS link, cleared on execution, and execution edits the OS only while it is still Aberta, so validated or invoiced orders are never rewritten.
+
+- O.S. PDF layout is chosen by model name through usaLayoutFiocruz (layoutModeloOs); a renamed or copied model needs its name listed there, otherwise it silently prints in the default layout.

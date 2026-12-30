@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback } from "react";
+import BuscaSelect from "@/components/BuscaSelect";
 import BookRelatoriosDialog from "@/components/BookRelatoriosDialog";
 import { GRUPOS_BOOK_MEDICAO, montarRelatorioBookMedicao, type MedBook, type TipoBookMedicao } from "@/lib/bookMedicoes";
 import { DoubleConfirmDelete, useDoubleConfirmDelete } from "@/components/DoubleConfirmDelete";
@@ -84,6 +85,19 @@ const MedicoesServicos = () => {
     const tiposItems = materialIds.map(mid => materiais.find(m => m.id === mid)?.tipo);
     return tiposItems.length > 0 && tiposItems.every(t => t === "Serviço");
   });
+  // Opções da busca de OC: mais recente primeiro, com cliente e valor para localizar pela digitação.
+  const opcoesOc = pedidosServico
+    .slice()
+    .sort((a, b) => b.numero - a.numero)
+    .map(p => {
+      const cliente = requisicoes.find(r => r.id === p.requisicaoId)?.centroCustoNome || "";
+      const valor = p.valorTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+      return {
+        id: p.id,
+        descricao: [`OC #${p.numero}`, p.fornecedorNome, cliente, valor].filter(Boolean).join(" — "),
+        textoBusca: `${p.numero} oc${p.numero} oc ${p.numero} rcs ${p.requisicaoNumero} ${p.fornecedorNome} ${cliente} ${valor} ${p.valorTotal.toFixed(2)}`,
+      };
+    });
   const [detailId, setDetailId] = useState<string | null>(null);
   const [showLancamento, setShowLancamento] = useState(false);
   const [pageMed, setPageMed] = useState(1);
@@ -460,7 +474,7 @@ const MedicoesServicos = () => {
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div className="space-y-2">
                   <Label>Ordem de Compra (Serviço) *</Label>
-                  <Select value={ordemCompraId} onValueChange={(v) => {
+                  <BuscaSelect label="Ordem de Compra (Serviço)" placeholder="Selecione a OC" placeholderBusca="Digite o nº da OC, fornecedor, cliente ou valor..." value={ordemCompraId} options={opcoesOc} onValueChange={(v) => {
                     setOrdemCompraId(v);
                     const oc = pedidosServico.find(p => p.id === v);
                     if (oc) {
@@ -492,16 +506,7 @@ const MedicoesServicos = () => {
                        setItens(ocItens.length > 0 ? ocItens : [emptyItem()]);
                        setValorEmpreiteiro(Number(oc.valorTotal) || 0);
                      }
-                  }}>
-                    <SelectTrigger><SelectValue placeholder="Selecione a OC" /></SelectTrigger>
-                    <SelectContent>
-                      {pedidosServico.map(p => (
-                        <SelectItem key={p.id} value={p.id}>
-                          OC #{p.numero} — {p.fornecedorNome}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  }} />
                 </div>
                 <div className="space-y-2">
                   <Label>Contrato</Label>

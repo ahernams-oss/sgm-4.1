@@ -50,6 +50,32 @@ const STATUS_COLORS: Record<string, string> = {
 
 const PIE_COLORS = ["#3b82f6", "#f59e0b", "#ef4444", "#10b981", "#8b5cf6", "#ec4899", "#06b6d4", "#84cc16", "#f97316", "#6366f1", "#14b8a6", "#9ca3af"];
 
+/** Lista classificada com nome completo, quantidade, percentual e barra proporcional. */
+function ListaClassificada({ dados, cores, cor }: { dados: { name: string; value: number }[]; cores?: string[]; cor?: string }) {
+  const maior = Math.max(...dados.map((x) => x.value), 1);
+  const total = dados.reduce((soma, x) => soma + x.value, 0) || 1;
+  return (
+    <ol className="max-h-[420px] space-y-2.5 overflow-y-auto pr-2">
+      {dados.map((c, i) => (
+        <li key={c.name} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
+          <span className="text-right text-xs tabular-nums text-muted-foreground">{i + 1}</span>
+          <span className="min-w-0 truncate text-sm" title={c.name}>{c.name}</span>
+          <span className="text-sm font-semibold tabular-nums">
+            {c.value.toLocaleString("pt-BR")}{" "}
+            <span className="text-xs font-normal text-muted-foreground">({((c.value / total) * 100).toFixed(1).replace(".", ",")}%)</span>
+          </span>
+          <div className="col-start-2 col-span-2 h-2 overflow-hidden rounded-full bg-muted">
+            <div
+              className={cores || cor ? "h-full rounded-full" : "h-full rounded-full bg-primary"}
+              style={{ width: `${Math.max((c.value / maior) * 100, 1)}%`, backgroundColor: cores ? cores[i % cores.length] : cor }}
+            />
+          </div>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
 const GRADIENT_STYLES = [
   { bg: "from-blue-500/10 to-blue-600/5", icon: "text-blue-600", border: "border-blue-200/50" },
   { bg: "from-amber-500/10 to-amber-600/5", icon: "text-amber-600", border: "border-amber-200/50" },
@@ -634,22 +660,7 @@ export default function DashboardCompras() {
             {centroCustoData.length === 0 ? (
               <p className="text-center text-muted-foreground py-10">Sem dados</p>
             ) : (
-              <ol className="max-h-[420px] space-y-2.5 overflow-y-auto pr-2">
-                {centroCustoData.map((c, i) => {
-                  const maior = centroCustoData[0]?.value || 1;
-                  const total = centroCustoData.reduce((soma, x) => soma + x.value, 0) || 1;
-                  return (
-                    <li key={c.name} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
-                      <span className="text-right text-xs tabular-nums text-muted-foreground">{i + 1}</span>
-                      <span className="min-w-0 truncate text-sm" title={c.name}>{c.name}</span>
-                      <span className="text-sm font-semibold tabular-nums">{c.value} <span className="text-xs font-normal text-muted-foreground">({((c.value / total) * 100).toFixed(1).replace(".", ",")}%)</span></span>
-                      <div className="col-start-2 col-span-2 h-2 overflow-hidden rounded-full bg-muted">
-                        <div className="h-full rounded-full bg-primary" style={{ width: `${Math.max((c.value / maior) * 100, 1)}%` }} />
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
+              <ListaClassificada dados={centroCustoData} />
             )}
           </CardContent>
         </Card>
@@ -682,22 +693,7 @@ export default function DashboardCompras() {
             {categoriaData.length === 0 ? (
               <p className="text-center text-muted-foreground py-10">Sem dados</p>
             ) : (
-              <ol className="max-h-[420px] space-y-2.5 overflow-y-auto pr-2">
-                {categoriaData.map((c, i) => {
-                  const maior = Math.max(...categoriaData.map((x) => x.value), 1);
-                  const total = categoriaData.reduce((soma, x) => soma + x.value, 0) || 1;
-                  return (
-                    <li key={c.name} className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] items-center gap-x-3 gap-y-1">
-                      <span className="text-right text-xs tabular-nums text-muted-foreground">{i + 1}</span>
-                      <span className="min-w-0 truncate text-sm" title={c.name}>{c.name}</span>
-                      <span className="text-sm font-semibold tabular-nums">{c.value.toLocaleString("pt-BR")} <span className="text-xs font-normal text-muted-foreground">({((c.value / total) * 100).toFixed(1).replace(".", ",")}%)</span></span>
-                      <div className="col-start-2 col-span-2 h-2 overflow-hidden rounded-full bg-muted">
-                        <div className="h-full rounded-full" style={{ width: `${Math.max((c.value / maior) * 100, 1)}%`, backgroundColor: PIE_COLORS[i % PIE_COLORS.length] }} />
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
+              <ListaClassificada dados={categoriaData} cores={PIE_COLORS} />
             )}
           </CardContent>
         </Card>
@@ -708,15 +704,7 @@ export default function DashboardCompras() {
             {solicitanteData.length === 0 ? (
               <p className="text-center text-muted-foreground py-10">Sem dados</p>
             ) : (
-              <ResponsiveContainer width="100%" height={280}>
-                <BarChart data={solicitanteData} layout="vertical">
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis type="number" allowDecimals={false} />
-                  <YAxis type="category" dataKey="name" width={120} fontSize={10} />
-                  <Tooltip />
-                  <Bar dataKey="value" name="Requisições" fill="hsl(260, 60%, 55%)" radius={[0, 4, 4, 0]} />
-                </BarChart>
-              </ResponsiveContainer>
+              <ListaClassificada dados={solicitanteData} cor="hsl(260, 60%, 55%)" />
             )}
           </CardContent>
         </Card>

@@ -76,6 +76,8 @@ export default function PlmOperacaoSmart() {
   const itensExec = itensExecutados(alvo?.itens, qtds);
   const resumo = resumoItensPlano(itensExec.map(i => ({ valorUnitario: i.valorUnitario, quantidade: i.quantidadeExecutada })), bdi);
   const responsaveis = useMemo(() => responsaveisDoCliente(funcionarios, planoAlvo?.cliente_id, responsavel), [funcionarios, planoAlvo?.cliente_id, responsavel]);
+  // Sem funcionário vinculado ao cliente, o responsável é digitado: o campo é obrigatório e a lista ficaria vazia.
+  const semVinculados = useMemo(() => responsaveisDoCliente(funcionarios, planoAlvo?.cliente_id).length === 0, [funcionarios, planoAlvo?.cliente_id]);
   const ABAS: { id: Aba; label: string; total: number }[] = [
     { id: "executar", label: "A executar", total: doCliente.length },
     { id: "atrasadas", label: "Atrasadas", total: atrasadas.length },
@@ -216,9 +218,16 @@ export default function PlmOperacaoSmart() {
               <div className="space-y-1"><Label htmlFor="plm-conformidade">Conformidade (%) *</Label><Input id="plm-conformidade" className="h-11" type="number" min={0} max={100} value={conformidade} disabled={busy} onChange={e => setConformidade(e.target.value)} /></div>
             </div>
             <div className="space-y-1">
-              <Label>Responsável pela execução *</Label>
-              <BuscaSelect value={responsavel} onValueChange={setResponsavel} options={responsaveis} disabled={busy || responsaveis.length === 0} label="Responsável pela execução"
-                placeholder={responsaveis.length ? "Selecione o funcionário" : "Nenhum funcionário vinculado ao cliente"} placeholderBusca="Digite o nome..." className="min-h-11" />
+              <Label htmlFor="plm-responsavel">Responsável pela execução *</Label>
+              {semVinculados ? (
+                <>
+                  <Input id="plm-responsavel" className="h-11" value={responsavel} disabled={busy} onChange={e => setResponsavel(e.target.value)} placeholder="Digite o nome do responsável" />
+                  <p className="text-xs text-muted-foreground">Nenhum funcionário vinculado a este cliente; informe o nome.</p>
+                </>
+              ) : (
+                <BuscaSelect value={responsavel} onValueChange={setResponsavel} options={responsaveis} disabled={busy} label="Responsável pela execução"
+                  placeholder="Selecione o funcionário" placeholderBusca="Digite o nome..." className="min-h-11" />
+              )}
             </div>
 
             {Boolean(alvo.checklist?.length) && <fieldset className="space-y-2"><legend className="mb-2 text-sm font-semibold">Checklist ({checks.length}/{alvo.checklist.length})</legend>

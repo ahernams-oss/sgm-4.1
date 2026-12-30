@@ -4,6 +4,7 @@ import { loadPersistedFilters, usePersistFilters } from "@/lib/persistedFilters"
 import { useSolicitacoesServicos, SolicitacaoServico, HistoricoEntry } from "@/contexts/SolicitacoesServicosContext";
 import { useClientes } from "@/contexts/ClientesContext";
 import { valorOrcamentoComBdi } from "@/lib/bdiOrcamento";
+import { useRegraOrcamentoCliente } from "@/hooks/useRegraOrcamentoCliente";
 import { useOrdensServico } from "@/contexts/OrdensServicoContext";
 import { useOrcamentos } from "@/contexts/OrcamentosContext";
 import { useAuth } from "@/contexts/AuthContext";
@@ -35,6 +36,7 @@ const PRIORIDADES = [
 export default function AprovarLoteSS() {
   const { solicitacoes, updateSolicitacao } = useSolicitacoesServicos();
   const { clientes } = useClientes();
+  const regraOrcamento = useRegraOrcamentoCliente();
   const { addOrdem } = useOrdensServico();
   const { orcamentos: orcamentosAll } = useOrcamentos();
   const { usuarioLogado } = useAuth();
@@ -470,8 +472,8 @@ export default function AprovarLoteSS() {
                         <p className="text-sm font-bold">{(orc as any).valorTotal?.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p>
                       </div>
                       <div>
-                        <Label className="text-xs text-muted-foreground">Valor Total com BDI</Label>
-                        <p className="text-sm font-bold">{valorOrcamentoComBdi(orc as any, clientes.find(c => c.id === (orc as any).clienteId)?.contratos).toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p>
+                        <Label className="text-xs text-muted-foreground">Valor Final (com desconto/BDI)</Label>
+                        <p className="text-sm font-bold">{(() => { const r = regraOrcamento((orc as any).clienteId); return valorOrcamentoComBdi(orc as any, r.contratos, r.modelo); })().toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p>
                       </div>
                     </div>
                   </div>

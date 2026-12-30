@@ -52,6 +52,9 @@ const ROTULOS_BARRA_BDI_GERAL: Record<string, string> = {
 };
 export const rotuloBarraBdiGeralOs = (nomeModelo: string | null | undefined): string | undefined => ROTULOS_BARRA_BDI_GERAL[nome(nomeModelo)];
 
+/** Nos modelos com a barra final, o orçamento da SS segue a conta da O.S.: desconto/BDI do contrato e, depois, o BDI Geral. */
+export const orcamentoSegueCalculoOs = (nomeModelo: string | null | undefined) => rotuloBarraBdiGeralOs(nomeModelo) !== undefined;
+
 export const opcoesLayoutOs = (nomeModelo: string | null | undefined) => ({
   fiocruz: usaLayoutFiocruz(nomeModelo),
   ocultarSecoesVazias: ocultaSecoesVazias(nomeModelo),

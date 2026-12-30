@@ -26,7 +26,9 @@ import PaginationControls, { paginate } from "@/components/PaginationControls";
 import OrcamentoDialog from "@/components/OrcamentoDialog";
 import BlocosTabelaOrcamento from "@/components/orcamento/BlocosTabelaOrcamento";
 import { gerarPdfOrcamento } from "@/lib/gerarPdfOrcamento";
-import { formatarPercentualBdi, resumoBdiOrcamento, valorLimiteOrcamento, valorOrcamentoComBdi } from "@/lib/bdiOrcamento";
+import { resumoBdiOrcamento, valorLimiteOrcamento, valorOrcamentoComBdi } from "@/lib/bdiOrcamento";
+import { ResumoValoresOrcamento } from "@/components/orcamento/ResumoValoresOrcamento";
+import { useRegraOrcamentoCliente } from "@/hooks/useRegraOrcamentoCliente";
 import { gerarPdfMemoriaCalculo, gerarPdfMemoriaCalculoLote } from "@/lib/gerarPdfMemoriaCalculo";
 import { gerarPdfMemoriaCalculoFotos, gerarPdfMemoriaCalculoFotosLote } from "@/lib/gerarPdfMemoriaCalculoFotos";
 import { gerarPdfSolicitacao, gerarPdfSolicitacaoLote } from "@/lib/gerarPdfSolicitacao";
@@ -111,6 +113,11 @@ export default function SolicitacaoServicosPage() {
   // Recarrega a grade do banco ao abrir a tela, sem precisar de F5
   useEffect(() => { refresh(); /* eslint-disable-line react-hooks/exhaustive-deps */ }, []);
   const { clientes: todosClientes } = useClientes();
+  const regraOrcamento = useRegraOrcamentoCliente();
+  const limiteOrcamento = (orc: Parameters<typeof valorLimiteOrcamento>[0], clienteId?: string) => {
+    const r = regraOrcamento(clienteId);
+    return valorLimiteOrcamento(orc, r.contratos, r.modelo);
+  };
   const clientes = todosClientes.filter((c) => c.ativo !== false);
   const { equipamentos } = useEquipamentos();
   const { empresa } = useEmpresa();
@@ -483,7 +490,7 @@ export default function SolicitacaoServicosPage() {
       // Valida limite de aprovação (valor da SS, geralmente sem orçamento ainda = 0)
       const ssAux = solicitacoes.find(s => s.id === approvalTargetId);
       const orcVinc = orcamentos.find(o => o.solicitacaoId === approvalTargetId);
-      const valorSS = orcVinc ? valorLimiteOrcamento(orcVinc, contratosDoCliente(orcVinc.clienteId)) : Number((ssAux as any)?.valorTotal ?? 0);
+      const valorSS = orcVinc ? limiteOrcamento(orcVinc, orcVinc.clienteId) : Number((ssAux as any)?.valorTotal ?? 0);
       if (!podeAprovar(valorSS, "os")) return;
       const ss = solicitacoes.find(s => s.id === approvalTargetId);
       await updateSolicitacao(approvalTargetId, {
@@ -659,7 +666,7 @@ export default function SolicitacaoServicosPage() {
       return;
     }
 
-    const valorOrc = valorLimiteOrcamento(orcamento, contratosDoCliente(orcamento?.clienteId));
+    const valorOrc = limiteOrcamento(orcamento, orcamento?.clienteId);
     if (!podeAprovar(valorOrc, "os")) return;
 
     await updateSolicitacao(ss.id, {
@@ -747,7 +754,8 @@ export default function SolicitacaoServicosPage() {
       toast({ title: "Orçamento não encontrado", variant: "destructive" });
       return;
     }
-    const bdi = resumoBdiOrcamento(orc.itensSco, orc.itensMateriais, clientes.find(c => c.id === s.clienteId)?.contratos);
+    const regra = regraOrcamento(s.clienteId);
+    const bdi = resumoBdiOrcamento(orc.itensSco, orc.itensMateriais, regra.contratos, regra.modelo);
     if (tipo === "pdf") {
       gerarPdfOrcamento(orc, empresa, bdi);
     } else if (tipo === "memoria") {
@@ -792,8 +800,10 @@ export default function SolicitacaoServicosPage() {
     </span>
   );
 
-  const contratosDoCliente = (clienteId?: string) => todosClientes.find(c => c.id === clienteId)?.contratos;
-  const valorComBdi = (orc?: (typeof orcamentos)[number]) => valorOrcamentoComBdi(orc, contratosDoCliente(orc?.clienteId));
+  const valorComBdi = (orc?: (typeof orcamentos)[number]) => {
+    const regra = regraOrcamento(orc?.clienteId);
+    return valorOrcamentoComBdi(orc, regra.contratos, regra.modelo);
+  };
 
   const filtered = useMemo(() => {
     let result = solicitacoes;
@@ -2028,31 +2038,14 @@ export default function SolicitacaoServicosPage() {
                 {orc && podeVisualizarValorOrcamento(viewTarget.situacao, podeVerValorAntesEnvio) && (
                   <div className="border-t pt-4">
                     <h4 className="text-sm font-semibold mb-3 text-muted-foreground">Orçamento nº {orc.numero}</h4>
-                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-3">
+                    <div className="mb-3 space-y-3">
                       <div>
                         <Label className="text-xs text-muted-foreground">Status</Label>
                         <Badge variant="outline" className="mt-1">{orc.status}</Badge>
                       </div>
-                      <div>
-                        <Label className="text-xs text-muted-foreground">Valor Total</Label>
-                        <p className="text-sm font-bold">{orc.valorTotal.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })}</p>
-                      </div>
                       {(() => {
-                        const bdi = resumoBdiOrcamento(orc.itensSco, orc.itensMateriais, clientes.find(c => c.id === viewTarget.clienteId)?.contratos);
-                        if (!bdi) return null;
-                        const moeda = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
-                        return (
-                          <>
-                            <div data-testid="bdi-orcamento-ss">
-                              <Label className="text-xs text-muted-foreground">BDI Material do contrato ({formatarPercentualBdi(bdi.percentual)})</Label>
-                              <p className="text-sm font-bold">{moeda(bdi.valorBdi)}</p>
-                            </div>
-                            <div>
-                              <Label className="text-xs text-muted-foreground">Valor Total com BDI</Label>
-                              <p className="text-sm font-bold">{moeda(bdi.totalComBdi)}</p>
-                            </div>
-                          </>
-                        );
+                        const regra = regraOrcamento(viewTarget.clienteId);
+                        return <ResumoValoresOrcamento valorItens={orc.valorTotal} resumo={resumoBdiOrcamento(orc.itensSco, orc.itensMateriais, regra.contratos, regra.modelo)} />;
                       })()}
                     </div>
                     <Tabs defaultValue="itens" className="w-full">

@@ -1,4 +1,4 @@
-import { formatarPercentualBdi, type ResumoBdiOrcamento } from "@/lib/bdiOrcamento";
+import { linhasResumoOrcamento, type ResumoBdiOrcamento } from "@/lib/bdiOrcamento";
 import { Orcamento } from "@/contexts/OrcamentosContext";
 import { Empresa } from "@/contexts/EmpresaContext";
 
@@ -194,11 +194,7 @@ export async function gerarExcelOrcamento(orc: Orcamento, empresa?: Empresa, bdi
   }
   ws.getRow(cursor).height = 20;
   if (bdi) {
-    const linhas: [string, number, boolean][] = [
-      [`BDI Material (${formatarPercentualBdi(bdi.percentual)}):`, bdi.valorBdi, false],
-      ["TOTAL COM BDI:", bdi.totalComBdi, true],
-    ];
-    for (const [rotulo, valor, destaque] of linhas) {
+    for (const { rotulo, valor, destaque } of linhasResumoOrcamento(bdi)) {
       cursor++;
       const cor = destaque ? "FFFFFFFF" : "FF000000";
       const label = ws.getCell(cursor, 1);

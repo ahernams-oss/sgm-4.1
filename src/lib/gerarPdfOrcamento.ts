@@ -1,4 +1,4 @@
-import { formatarPercentualBdi, type ResumoBdiOrcamento } from "@/lib/bdiOrcamento";
+import { linhasResumoOrcamento, type ResumoBdiOrcamento } from "@/lib/bdiOrcamento";
 import { Orcamento } from "@/contexts/OrcamentosContext";
 import { Empresa } from "@/contexts/EmpresaContext";
 
@@ -165,14 +165,13 @@ export async function gerarPdfOrcamento(orc: Orcamento, empresa?: Empresa, bdi?:
       { content: "TOTAL GERAL:", colSpan: 5, styles: { halign: "right", fontStyle: "bold", fillColor: [30, 58, 107], textColor: 255 } },
       { content: fmt(orc.valorTotal), styles: { fontStyle: "bold", fillColor: [30, 58, 107], textColor: 255 } },
     ]);
-    if (bdi) {
+    for (const linha of bdi ? linhasResumoOrcamento(bdi) : []) {
+      const estilo = linha.destaque
+        ? { fontStyle: "bold" as const, fillColor: [30, 58, 107] as [number, number, number], textColor: 255 }
+        : { fontStyle: "bold" as const, fillColor: [245, 247, 252] as [number, number, number] };
       body.push([
-        { content: `BDI Material (${formatarPercentualBdi(bdi.percentual)}):`, colSpan: 5, styles: { halign: "right", fontStyle: "bold", fillColor: [245, 247, 252] } },
-        { content: fmt(bdi.valorBdi), styles: { fontStyle: "bold", fillColor: [245, 247, 252] } },
-      ]);
-      body.push([
-        { content: "TOTAL COM BDI:", colSpan: 5, styles: { halign: "right", fontStyle: "bold", fillColor: [30, 58, 107], textColor: 255 } },
-        { content: fmt(bdi.totalComBdi), styles: { fontStyle: "bold", fillColor: [30, 58, 107], textColor: 255 } },
+        { content: linha.rotulo, colSpan: 5, styles: { halign: "right", ...estilo } },
+        { content: fmt(linha.valor), styles: estilo },
       ]);
     }
 

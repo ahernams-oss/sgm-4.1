@@ -24,7 +24,9 @@ import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
 import { Plus, Trash2, Upload, X, FileText, Check, RotateCcw, ChevronsUpDown, Download, FileSpreadsheet, Maximize2, Minimize2 } from "lucide-react";
 import { gerarPdfOrcamento } from "@/lib/gerarPdfOrcamento";
-import { formatarPercentualBdi, resumoBdiOrcamento, valorLimiteOrcamento } from "@/lib/bdiOrcamento";
+import { resumoBdiOrcamento, valorLimiteOrcamento } from "@/lib/bdiOrcamento";
+import { ResumoValoresOrcamento } from "@/components/orcamento/ResumoValoresOrcamento";
+import { useRegraOrcamentoCliente } from "@/hooks/useRegraOrcamentoCliente";
 import { gerarPdfMemoriaCalculo } from "@/lib/gerarPdfMemoriaCalculo";
 import { gerarPdfMemoriaCalculoFotos } from "@/lib/gerarPdfMemoriaCalculoFotos";
 import { useEmpresa } from "@/contexts/EmpresaContext";
@@ -66,6 +68,7 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
     return tipos.length === 1 ? tipos[0] : "-";
   };
   const { clientes } = useClientes();
+  const regraOrcamento = useRegraOrcamentoCliente();
   const { items: i0Items } = useI0();
   const { materiais } = useMateriaisServicos();
   const { addOrcamento, updateOrcamento } = useOrcamentos();
@@ -287,9 +290,9 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
   const totalMat = useMemo(() => itensMateriais.reduce((s, i) => s + i.valorTotal, 0), [itensMateriais]);
   const totalEventuais = useMemo(() => itensEventuais.reduce((total, item) => total + item.valorTotal, 0), [itensEventuais]);
   const valorTotal = totalSco + totalMat + totalEventuais;
-  const contratosCliente = clientes.find(c => c.id === (solicitacao?.clienteId || existingOrcamento?.clienteId))?.contratos;
-  const bdiAtual = resumoBdiOrcamento([...itensSco, ...itensEventuais], itensMateriais, contratosCliente);
-  const bdiSalvo = existingOrcamento ? resumoBdiOrcamento(existingOrcamento.itensSco, existingOrcamento.itensMateriais, contratosCliente) : undefined;
+  const { contratos: contratosCliente, modelo: modeloCliente } = regraOrcamento(solicitacao?.clienteId || existingOrcamento?.clienteId);
+  const bdiAtual = resumoBdiOrcamento([...itensSco, ...itensEventuais], itensMateriais, contratosCliente, modeloCliente);
+  const bdiSalvo = existingOrcamento ? resumoBdiOrcamento(existingOrcamento.itensSco, existingOrcamento.itensMateriais, contratosCliente, modeloCliente) : undefined;
 
   const handleAddAnexo = (e: React.ChangeEvent<HTMLInputElement>) => {
     const files = e.target.files;
@@ -408,7 +411,7 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
       toast({ title: "Você não possui permissão para aprovar este orçamento.", variant: "destructive" });
       return;
     }
-    if (!podeAprovar(valorLimiteOrcamento(existingOrcamento, contratosCliente), "os")) return;
+    if (!podeAprovar(valorLimiteOrcamento(existingOrcamento, contratosCliente, modeloCliente), "os")) return;
     const data = {
       status: "Aprovado",
       aprovado_por: usuarioLogado?.nome || "",
@@ -758,18 +761,7 @@ export default function OrcamentoDialog({ open, onOpenChange, solicitacao, exist
         </Tabs>
 
         {/* Total */}
-        <div className="flex flex-wrap items-center justify-between gap-2 p-4 bg-muted/50 rounded-lg border">
-          <span className="text-lg font-bold">Valor Total do Orçamento:</span>
-          <span className="text-xl sm:text-2xl font-bold text-primary">{fmt(valorTotal)}</span>
-          {bdiAtual && (
-            <div className="w-full grid grid-cols-[minmax(0,1fr)_auto] gap-x-4 gap-y-1 border-t pt-2 text-sm" data-testid="resumo-bdi-orcamento">
-              <span className="min-w-0">BDI Material do contrato ({formatarPercentualBdi(bdiAtual.percentual)}):</span>
-              <span className="text-right font-semibold">{fmt(bdiAtual.valorBdi)}</span>
-              <span className="min-w-0 font-bold">Valor Total com BDI:</span>
-              <span className="text-right font-bold text-primary">{fmt(bdiAtual.totalComBdi)}</span>
-            </div>
-          )}
-        </div>
+        <ResumoValoresOrcamento valorItens={valorTotal} resumo={bdiAtual} />
 
         {/* Observações */}
         <div>

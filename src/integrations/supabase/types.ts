@@ -6307,6 +6307,7 @@ export type Database = {
       ordens_servico: {
         Row: {
           anexos: Json | null
+          ano_numero: number | null
           avaliacao: number | null
           avaliacao_data: string | null
           avaliacao_justificativa: string | null
@@ -6364,6 +6365,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           anexos?: Json | null
+          ano_numero?: number | null
           avaliacao?: number | null
           avaliacao_data?: string | null
           avaliacao_justificativa?: string | null
@@ -6420,6 +6422,7 @@ export type Database = {
         }
         Update: {
           anexos?: Json | null
+          ano_numero?: number | null
           avaliacao?: number | null
           avaliacao_data?: string | null
           avaliacao_justificativa?: string | null
@@ -10007,8 +10010,31 @@ export type Database = {
           },
         ]
       }
+      sgm_numeracao_anual: {
+        Row: {
+          ano: number
+          entidade: string
+          ultimo: number
+          updated_at: string
+        }
+        ComputedFields: never
+        Insert: {
+          ano: number
+          entidade: string
+          ultimo?: number
+          updated_at?: string
+        }
+        Update: {
+          ano?: number
+          entidade?: string
+          ultimo?: number
+          updated_at?: string
+        }
+        Relationships: []
+      }
       solicitacoes_servicos: {
         Row: {
+          ano_numero: number | null
           cliente_id: string | null
           cliente_nome: string | null
           created_at: string | null
@@ -10043,6 +10069,7 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
+          ano_numero?: number | null
           cliente_id?: string | null
           cliente_nome?: string | null
           created_at?: string | null
@@ -10076,6 +10103,7 @@ export type Database = {
           visitado?: boolean
         }
         Update: {
+          ano_numero?: number | null
           cliente_id?: string | null
           cliente_nome?: string | null
           created_at?: string | null
@@ -10627,6 +10655,10 @@ export type Database = {
           _itens_sco: Json
           _valor_total: number
         }
+        Returns: number
+      }
+      sgm_proximo_numero_anual: {
+        Args: { _ano: number; _entidade: string }
         Returns: number
       }
       sgm_reservar_envio_whatsapp: {

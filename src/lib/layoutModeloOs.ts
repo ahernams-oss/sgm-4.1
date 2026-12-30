@@ -1,6 +1,35 @@
-/** Modelos de O.S. que usam o layout FioCruz (sem bloco de fiscalização e com Serviços Eventuais). O layout é escolhido pelo nome do modelo. */
+/** O layout do PDF da O.S. é escolhido pelo nome do modelo vinculado ao cliente. */
 export const MODELO_FIOCRUZ = "Modelo_FioCruz";
-export const MODELOS_LAYOUT_FIOCRUZ: readonly string[] = [MODELO_FIOCRUZ, "Modelo_JardimBotanico"];
+export const MODELO_JARDIM_BOTANICO = "Modelo_JardimBotanico";
+
+/** Modelos que usam o layout FioCruz (sem bloco de fiscalização e com Serviços Eventuais). */
+export const MODELOS_LAYOUT_FIOCRUZ: readonly string[] = [MODELO_FIOCRUZ, MODELO_JARDIM_BOTANICO];
+/** Modelos que não imprimem "Materiais de Estoque" nem "Serviços Eventuais" quando não há lançamentos. */
+export const MODELOS_OCULTAM_SECOES_VAZIAS: readonly string[] = [MODELO_JARDIM_BOTANICO];
+
+const nome = (n: string | null | undefined) => (n || "").trim();
 
 export const usaLayoutFiocruz = (nomeModelo: string | null | undefined) =>
-  MODELOS_LAYOUT_FIOCRUZ.includes((nomeModelo || "").trim());
+  MODELOS_LAYOUT_FIOCRUZ.includes(nome(nomeModelo));
+
+export const ocultaSecoesVazias = (nomeModelo: string | null | undefined) =>
+  MODELOS_OCULTAM_SECOES_VAZIAS.includes(nome(nomeModelo));
+
+export const opcoesLayoutOs = (nomeModelo: string | null | undefined) => ({
+  fiocruz: usaLayoutFiocruz(nomeModelo),
+  ocultarSecoesVazias: ocultaSecoesVazias(nomeModelo),
+});
+
+/**
+ * Quais quadros de valores a O.S. imprime. A O.S. em branco mantém todos, para preenchimento manual.
+ * Sem nenhum dos dois quadros, o TOTAL GERAL sai em linha própria logo abaixo dos itens de tabela.
+ */
+export function secoesImpressasOs(p: {
+  ocultarSecoesVazias?: boolean; emBranco?: boolean; fiocruz?: boolean;
+  itensEstoque: number; itensEventuais: number;
+}) {
+  const ocultar = !!p.ocultarSecoesVazias && !p.emBranco;
+  const estoque = !ocultar || p.itensEstoque > 0;
+  const eventuais = !!p.fiocruz && (!ocultar || p.itensEventuais > 0);
+  return { estoque, eventuais, totalGeralAvulso: !estoque && !eventuais };
+}

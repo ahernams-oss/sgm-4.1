@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { usaLayoutFiocruz } from "./layoutModeloOs";
+import { opcoesLayoutOs, secoesImpressasOs, usaLayoutFiocruz } from "./layoutModeloOs";
 
 describe("usaLayoutFiocruz", () => {
   it("a cópia Modelo_JardimBotanico imprime no mesmo layout do Modelo_FioCruz", () => {
@@ -11,5 +11,33 @@ describe("usaLayoutFiocruz", () => {
     expect(usaLayoutFiocruz("Modelo_Educação")).toBe(false);
     expect(usaLayoutFiocruz("")).toBe(false);
     expect(usaLayoutFiocruz(undefined)).toBe(false);
+  });
+});
+
+describe("secoesImpressasOs", () => {
+  const jb = opcoesLayoutOs("Modelo_JardimBotanico");
+  const fio = opcoesLayoutOs("Modelo_FioCruz");
+
+  it("Jardim Botânico sem lançamentos não imprime estoque nem eventuais e mantém o total geral", () => {
+    expect(secoesImpressasOs({ ...jb, itensEstoque: 0, itensEventuais: 0 }))
+      .toEqual({ estoque: false, eventuais: false, totalGeralAvulso: true });
+  });
+  it("Jardim Botânico imprime só o quadro que tem lançamento", () => {
+    expect(secoesImpressasOs({ ...jb, itensEstoque: 2, itensEventuais: 0 }))
+      .toEqual({ estoque: true, eventuais: false, totalGeralAvulso: false });
+    expect(secoesImpressasOs({ ...jb, itensEstoque: 0, itensEventuais: 1 }))
+      .toEqual({ estoque: false, eventuais: true, totalGeralAvulso: false });
+  });
+  it("O.S. em branco do Jardim Botânico mantém os quadros para preenchimento", () => {
+    expect(secoesImpressasOs({ ...jb, emBranco: true, itensEstoque: 0, itensEventuais: 0 }))
+      .toEqual({ estoque: true, eventuais: true, totalGeralAvulso: false });
+  });
+  it("FioCruz continua imprimindo os dois quadros vazios", () => {
+    expect(secoesImpressasOs({ ...fio, itensEstoque: 0, itensEventuais: 0 }))
+      .toEqual({ estoque: true, eventuais: true, totalGeralAvulso: false });
+  });
+  it("layout padrão não tem quadro de eventuais e mantém o de estoque", () => {
+    expect(secoesImpressasOs({ ...opcoesLayoutOs("Modelo_Saude"), itensEstoque: 0, itensEventuais: 0 }))
+      .toEqual({ estoque: true, eventuais: false, totalGeralAvulso: false });
   });
 });

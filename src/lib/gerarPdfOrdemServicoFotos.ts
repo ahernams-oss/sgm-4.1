@@ -4,6 +4,7 @@ import { formatNumeroAno } from "@/lib/formatNumero";
 import { supabase } from "@/integrations/supabase/client";
 import { renderOS, addContinuationHeaders, type RenderOSOptions } from "@/lib/gerarPdfOrdemServico";
 import { renderOrdemServicoEducacao } from "@/lib/gerarPdfOrdemServicoEducacao";
+import { ocultaSecoesVazias, opcoesLayoutOs } from "@/lib/layoutModeloOs";
 
 import type { jsPDF } from "jspdf";
 const getJsPDF = async () => (await import("jspdf")).jsPDF;
@@ -351,7 +352,8 @@ async function renderBase(doc: jsPDF, opts: RenderOSOptions) {
   if (modelo === "Modelo_Educação") {
     await renderOrdemServicoEducacao(doc, opts);
   } else {
-    await renderOS(doc, opts);
+    // Só os modelos que ocultam quadros vazios levam as opções de layout para as impressões com fotos; os demais seguem como estavam.
+    await renderOS(doc, ocultaSecoesVazias(modelo) ? { ...opts, ...opcoesLayoutOs(modelo) } : opts);
   }
 }
 

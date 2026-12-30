@@ -7,7 +7,7 @@ import { formatNumeroAno } from "@/lib/formatNumero";
 import { supabase } from "@/integrations/supabase/client";
 import { renderOrdemServicoEducacao } from "@/lib/gerarPdfOrdemServicoEducacao";
 import { primeiroBdiInformado } from "@/lib/bdisContrato";
-import { usaLayoutFiocruz } from "@/lib/layoutModeloOs";
+import { opcoesLayoutOs, secoesImpressasOs } from "@/lib/layoutModeloOs";
 
 import type { jsPDF } from "jspdf";
 const getJsPDF = async () => (await import("jspdf")).jsPDF;
@@ -72,6 +72,8 @@ export interface RenderOSOptions {
   emBranco?: boolean;
   /** Layout Modelo_FioCruz: sem bloco de fiscalização/dados finais e com seção de Serviços Eventuais. */
   fiocruz?: boolean;
+  /** Não imprime "Materiais de Estoque" nem "Serviços Eventuais" quando não há lançamentos (Modelo_JardimBotanico). */
+  ocultarSecoesVazias?: boolean;
 }
 
 async function gerarQRCodeDataUrl(text: string): Promise<string | null> {
@@ -159,7 +161,11 @@ async function renderAssinaturas(doc: jsPDF, assinaturas: OsAssinatura[], y: num
   return y;
 }
 
-export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, numeroIdentificador, aprovacaoTexto, emBranco = false, fiocruz = false }: RenderOSOptions) {
+export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, numeroIdentificador, aprovacaoTexto, emBranco = false, fiocruz = false, ocultarSecoesVazias = false }: RenderOSOptions) {
+  const secoes = secoesImpressasOs({
+    ocultarSecoesVazias, emBranco, fiocruz,
+    itensEstoque: (os.materiaisEstoque || []).length, itensEventuais: (os.servicosEventuais || []).length,
+  });
   const vazio = emBranco ? "" : "-";
   const valor = (n: number) => emBranco ? "" : fmtBRL(n);
   const pw = doc.internal.pageSize.getWidth();
@@ -408,7 +414,15 @@ export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, 
   const bdiEst = totalEst * (bdi / 100);
   const totalEstcomBDI = totalEst + bdiEst;
 
-  (await getAutoTable())(doc, {
+  if (secoes.totalGeralAvulso) (await getAutoTable())(doc, {
+    startY: y - 2,
+    theme: "grid",
+    styles: { fontSize: 9, cellPadding: 1.5, lineColor: BORDER, lineWidth: 0.3, textColor: [30, 30, 30], fontStyle: "bold", halign: "right", valign: "middle", fillColor: [220, 220, 220] },
+    columnStyles: { 0: { cellWidth: cw * 0.87 }, 1: { cellWidth: cw * 0.13 } },
+    body: [["TOTAL GERAL", valor(totalSCOcomBDI)]],
+    margin: { left: ml, right: mr },
+  });
+  if (secoes.estoque) (await getAutoTable())(doc, {
     startY: y,
     theme: "grid",
     styles: { fontSize: 7.5, cellPadding: 1.5, lineColor: BORDER, lineWidth: 0.3, textColor: [30, 30, 30], halign: "center", valign: "middle" },
@@ -476,6 +490,7 @@ export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, 
     })();
     const bdiEv = totalEv * (bdiServ / 100);
     const totalEvComBdi = totalEv + bdiEv;
+    if (secoes.eventuais) {
     doc.setFont("helvetica", "bolditalic");
     doc.setFontSize(7.5);
     doc.setTextColor(30, 30, 30);
@@ -516,6 +531,7 @@ export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, 
       })(),
       margin: { left: ml, right: mr },
     });
+    }
     y = (doc as any).lastAutoTable.finalY + 4;
 
     // ===== Carimbo e assinatura (caixa à direita) =====
@@ -699,7 +715,7 @@ export async function visualizarPdfOrdemServicoVazia(opts: RenderOSOptions): Pro
   if (modelo === "Modelo_Educação") {
     await renderOrdemServicoEducacao(doc, { ...opts, emBranco: true });
   } else {
-    await renderOS(doc, { ...opts, emBranco: true, fiocruz: usaLayoutFiocruz(modelo) });
+    await renderOS(doc, { ...opts, emBranco: true, ...opcoesLayoutOs(modelo) });
   }
   addContinuationHeaders(doc, "", opts.cliente?.nome || "");
   return doc.output("blob");
@@ -711,7 +727,7 @@ export async function gerarPdfOrdemServico(opts: RenderOSOptions) {
   if (modelo === "Modelo_Educação") {
     await renderOrdemServicoEducacao(doc, opts);
   } else {
-    await renderOS(doc, { ...opts, fiocruz: usaLayoutFiocruz(modelo) });
+    await renderOS(doc, { ...opts, ...opcoesLayoutOs(modelo) });
   }
   const c: any = opts.cliente || {};
   const ident = [c.relLinha1, c.relLinha2, c.relLinha3, c.relLinha4]
@@ -731,7 +747,7 @@ export async function gerarPdfOrdemServicoLote(lista: RenderOSOptions[]) {
     if (modelo === "Modelo_Educação") {
       await renderOrdemServicoEducacao(doc, lista[i]);
     } else {
-      await renderOS(doc, { ...lista[i], fiocruz: usaLayoutFiocruz(modelo) });
+      await renderOS(doc, { ...lista[i], ...opcoesLayoutOs(modelo) });
     }
   }
   addContinuationHeaders(doc);

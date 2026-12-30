@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { opcoesLayoutOs, rotuloBdiOs, rotulosTotaisTabelaOs, secoesImpressasOs, usaLayoutFiocruz } from "./layoutModeloOs";
+import { opcoesLayoutOs, rotuloBdiOs, rotulosTotaisTabelaOs, rotuloTotalGeralOs, secoesImpressasOs, usaLayoutFiocruz } from "./layoutModeloOs";
 
 describe("usaLayoutFiocruz", () => {
   it("a cópia Modelo_JardimBotanico imprime no mesmo layout do Modelo_FioCruz", () => {
@@ -60,5 +60,14 @@ describe("rotulosTotaisTabelaOs", () => {
   it("FioCruz e o layout padrão mantêm os textos atuais", () => {
     expect(rotulosTotaisTabelaOs("Modelo_FioCruz")).toEqual({ totalItens: "TOTAL MATERIAL SCO", totalComBdi: "TOTAL SCO + BDI" });
     expect(rotulosTotaisTabelaOs("Modelo_Saude")).toEqual({ totalItens: "TOTAL MATERIAL TABELA", totalComBdi: "TOTAL TABELA + BDI" });
+  });
+});
+
+describe("rotuloTotalGeralOs", () => {
+  it("Jardim Botânico imprime TOTAL no lugar de TOTAL GERAL", () => {
+    expect(rotuloTotalGeralOs("Modelo_JardimBotanico")).toBe("TOTAL");
+  });
+  it("os demais modelos mantêm TOTAL GERAL", () => {
+    for (const m of ["Modelo_FioCruz", "Modelo_Saude", ""]) expect(rotuloTotalGeralOs(m)).toBe("TOTAL GERAL");
   });
 });

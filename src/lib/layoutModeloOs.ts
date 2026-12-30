@@ -33,11 +33,17 @@ export function rotulosTotaisTabelaOs(nomeModelo: string | null | undefined) {
       : { totalItens: "TOTAL MATERIAL TABELA", totalComBdi: "TOTAL TABELA + BDI" });
 }
 
+export const ROTULO_TOTAL_GERAL_PADRAO = "TOTAL GERAL";
+/** Texto da linha de total final da O.S., por modelo. */
+export const rotuloTotalGeralOs = (nomeModelo: string | null | undefined) =>
+  nome(nomeModelo) === MODELO_JARDIM_BOTANICO ? "TOTAL" : ROTULO_TOTAL_GERAL_PADRAO;
+
 export const opcoesLayoutOs = (nomeModelo: string | null | undefined) => ({
   fiocruz: usaLayoutFiocruz(nomeModelo),
   ocultarSecoesVazias: ocultaSecoesVazias(nomeModelo),
   rotuloBdi: rotuloBdiOs(nomeModelo),
   rotulosTabela: rotulosTotaisTabelaOs(nomeModelo),
+  rotuloTotalGeral: rotuloTotalGeralOs(nomeModelo),
 });
 
 /**

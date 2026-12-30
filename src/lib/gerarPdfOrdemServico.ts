@@ -7,7 +7,7 @@ import { formatNumeroAno } from "@/lib/formatNumero";
 import { supabase } from "@/integrations/supabase/client";
 import { renderOrdemServicoEducacao } from "@/lib/gerarPdfOrdemServicoEducacao";
 import { primeiroBdiInformado } from "@/lib/bdisContrato";
-import { opcoesLayoutOs, ROTULO_BDI_PADRAO, secoesImpressasOs } from "@/lib/layoutModeloOs";
+import { opcoesLayoutOs, ROTULO_BDI_PADRAO, ROTULO_TOTAL_GERAL_PADRAO, secoesImpressasOs } from "@/lib/layoutModeloOs";
 
 import type { jsPDF } from "jspdf";
 const getJsPDF = async () => (await import("jspdf")).jsPDF;
@@ -78,6 +78,8 @@ export interface RenderOSOptions {
   rotuloBdi?: string;
   /** Textos das linhas de total do quadro de itens da tabela; sem eles, vale o texto do layout. */
   rotulosTabela?: { totalItens: string; totalComBdi: string };
+  /** Texto da linha de total final; padrão "TOTAL GERAL". */
+  rotuloTotalGeral?: string;
 }
 
 async function gerarQRCodeDataUrl(text: string): Promise<string | null> {
@@ -165,7 +167,7 @@ async function renderAssinaturas(doc: jsPDF, assinaturas: OsAssinatura[], y: num
   return y;
 }
 
-export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, numeroIdentificador, aprovacaoTexto, emBranco = false, fiocruz = false, ocultarSecoesVazias = false, rotuloBdi = ROTULO_BDI_PADRAO, rotulosTabela }: RenderOSOptions) {
+export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, numeroIdentificador, aprovacaoTexto, emBranco = false, fiocruz = false, ocultarSecoesVazias = false, rotuloBdi = ROTULO_BDI_PADRAO, rotulosTabela, rotuloTotalGeral = ROTULO_TOTAL_GERAL_PADRAO }: RenderOSOptions) {
   const secoes = secoesImpressasOs({
     ocultarSecoesVazias, emBranco, fiocruz,
     itensEstoque: (os.materiaisEstoque || []).length, itensEventuais: (os.servicosEventuais || []).length,
@@ -423,7 +425,7 @@ export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, 
     theme: "grid",
     styles: { fontSize: 9, cellPadding: 1.5, lineColor: BORDER, lineWidth: 0.3, textColor: [30, 30, 30], fontStyle: "bold", halign: "right", valign: "middle", fillColor: [220, 220, 220] },
     columnStyles: { 0: { cellWidth: cw * 0.87 }, 1: { cellWidth: cw * 0.13 } },
-    body: [["TOTAL GERAL", valor(totalSCOcomBDI)]],
+    body: [[rotuloTotalGeral, valor(totalSCOcomBDI)]],
     margin: { left: ml, right: mr },
   });
   if (secoes.estoque) (await getAutoTable())(doc, {
@@ -471,7 +473,7 @@ export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, 
         { content: valor(totalEstcomBDI), styles: { fontStyle: "bold", halign: "right", fillColor: [240, 240, 240] } },
       ]);
       rows.push([
-        { content: "TOTAL GERAL", colSpan: 5, styles: { fontStyle: "bold", halign: "right", fillColor: [220, 220, 220], fontSize: 9 } },
+        { content: rotuloTotalGeral, colSpan: 5, styles: { fontStyle: "bold", halign: "right", fillColor: [220, 220, 220], fontSize: 9 } },
         { content: valor(totalSCOcomBDI + totalEstcomBDI), styles: { fontStyle: "bold", halign: "right", fillColor: [220, 220, 220], fontSize: 9 } },
       ]);
       return rows;
@@ -528,7 +530,7 @@ export async function renderOS(doc: jsPDF, { os, empresa, cliente, assinaturas, 
           { content: valor(totalEvComBdi), styles: { fontStyle: "bold", halign: "right", fillColor: [240, 240, 240] } },
         ]);
         rows.push([
-          { content: "TOTAL GERAL", colSpan: 5, styles: { fontStyle: "bold", halign: "right", fillColor: [220, 220, 220], fontSize: 9 } },
+          { content: rotuloTotalGeral, colSpan: 5, styles: { fontStyle: "bold", halign: "right", fillColor: [220, 220, 220], fontSize: 9 } },
           { content: valor(totalSCOcomBDI + totalEstcomBDI + totalEvComBdi), styles: { fontStyle: "bold", halign: "right", fillColor: [220, 220, 220], fontSize: 9 } },
         ]);
         return rows;

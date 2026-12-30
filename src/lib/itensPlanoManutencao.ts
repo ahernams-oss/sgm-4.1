@@ -1,3 +1,4 @@
+import { centavosDesconto } from "@/lib/valorTotalOs";
 import { primeiroBdiInformado } from "@/lib/bdisContrato";
 
 /** Item da tabela do contrato previsto em uma atividade do plano (mesmo formato dos itens da O.S.). */
@@ -26,14 +27,14 @@ export function valorItem(valorUnitario: number, quantidade: number): number {
   return centavos((Number(valorUnitario) || 0) * (Number(quantidade) || 0)) / 100;
 }
 
-/** Soma dos itens, BDI do contrato e total, calculados em centavos inteiros. */
+/** Soma dos itens, BDI do contrato e total, calculados em centavos inteiros; o BDI/desconto arredonda como na O.S. (meio centavo exato fica no centavo par). */
 export function resumoItensPlano(
   itens: Array<{ valorUnitario: number; quantidade: number }> | null | undefined,
   bdi: unknown,
 ): ResumoItensPlano {
   const soma = (itens ?? []).reduce((s, i) => s + centavos(valorItem(i.valorUnitario, i.quantidade)), 0);
   const percentual = primeiroBdiInformado([bdi]) ?? 0;
-  const valorBdi = Math.round(soma * percentual / 100);
+  const valorBdi = Math.round(centavosDesconto(soma * percentual / 10000) * 100);
   return { itens: soma / 100, bdi: percentual, valorBdi: valorBdi / 100, total: (soma + valorBdi) / 100 };
 }
 

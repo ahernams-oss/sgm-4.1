@@ -8,10 +8,10 @@ describe("valores da O.S. com serviços eventuais", () => {
       servicosEventuais: [{ valorTotal: 1000 }], bdi: "25",
     }, bdiEventuaisDoContrato([{ bdiServicos: "10,8" }], 25));
     expect(r.itens).toBeCloseTo(72.66);
-    expect(r.valorBdi).toBeCloseTo(18.165);
+    expect(r.valorBdi).toBeCloseTo(12.5 + 5.66);
     expect(r.eventuais).toBe(1000);
     expect(r.valorBdiEventuais).toBeCloseTo(108);
-    expect(r.total).toBeCloseTo(72.66 + 18.165 + 1108);
+    expect(r.total).toBeCloseTo(72.66 + 18.16 + 1108);
   });
   it("BDI de serviços zerado no contrato não acrescenta BDI aos eventuais", () => {
     expect(bdiEventuaisDoContrato([{ bdiServicos: "0" }], 24.14)).toBe(0);
@@ -21,7 +21,7 @@ describe("valores da O.S. com serviços eventuais", () => {
     expect(resumoValoresOs({ servicosEventuais: [{ valorTotal: 100 }], bdi: 25 }).total).toBe(125);
   });
   it("sem eventuais, o total continua itens + BDI", () => {
-    expect(resumoValoresOs({ materiais: [{ valorTotal: 72.66 }], bdi: 25 }).total).toBeCloseTo(90.825);
+    expect(resumoValoresOs({ materiais: [{ valorTotal: 72.66 }], bdi: 25 }).total).toBeCloseTo(90.82);
   });
 });
 
@@ -33,6 +33,15 @@ describe("valor total da barra de O.S. filtradas", () => {
       { situacao: "Validada", v: 50 },
     ];
     expect(somaValorTotalFiltrado(ordens, (o) => o.v)).toBe(150);
+  });
+});
+
+describe("tela, faturamento e impressão mostram o mesmo total", () => {
+  it("total da O.S. = itens menos o desconto já arredondado", async () => {
+    const { calcularValorTotalOS } = await import("./faturamentoClientes");
+    const os = { materiais: [{ valorTotal: 14125.86 }], materiaisEstoque: [], bdi: -25 };
+    expect(resumoValoresOs(os)).toMatchObject({ itens: 14125.86, valorBdi: -3531.46, total: 10594.4 });
+    expect(calcularValorTotalOS(os as never)).toBe(10594.4);
   });
 });
 

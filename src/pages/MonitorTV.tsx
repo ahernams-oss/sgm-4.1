@@ -1,3 +1,4 @@
+import { totalItensComBdi } from "@/lib/valorTotalOs";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Navigate, useNavigate } from "@/lib/router-compat";
 import { useAuth } from "@/contexts/AuthContext";
@@ -265,11 +266,7 @@ const MonitorTV = () => {
 
   const valorOsCliente = useMemo(() => {
     return osCliente.reduce((sum, o) => {
-      const subtotal =
-        (o.materiais || []).reduce((s, m) => s + (Number(m.valorTotal) || 0), 0) +
-        (o.materiaisEstoque || []).reduce((s, m) => s + (Number(m.valorTotal) || 0), 0);
-      const bdi = Number(o.bdi) || 0;
-      return sum + subtotal * (1 + bdi / 100);
+      return sum + totalItensComBdi(o, Number(o.bdi) || 0).total;
     }, 0);
   }, [osCliente]);
 

@@ -8,6 +8,7 @@ import { opcoesClientesFaturamentoLote } from "@/lib/buscaClientesFaturamentoLot
 import PaginationControls, { paginate } from "@/components/PaginationControls";
 import { formatNumeroAno } from "@/lib/formatNumero";
 import { somarOrdensSelecionadas } from "@/lib/faturamentoClientes";
+import { totalItensComBdi } from "@/lib/valorTotalOs";
 import { usePermissao } from "@/hooks/usePermissao";
 
 import { Button } from "@/components/ui/button";
@@ -59,11 +60,8 @@ export default function FaturarLoteOs() {
   };
 
   const calcularValorTotalOS = (os: OrdemServico): number => {
-    const totalItens = (os.materiais || []).reduce((s, m) => s + (Number(m.valorTotal) || 0), 0)
-      + (os.materiaisEstoque || []).reduce((s, m) => s + (Number(m.valorTotal) || 0), 0);
     const bdi = (() => { const n = Number(String(os.bdi || 0).replace(",", ".")); return isNaN(n) ? 0 : n; })();
-    const valorBDI = totalItens * (bdi / 100);
-    return totalItens + valorBDI;
+    return totalItensComBdi(os, bdi).total;
   };
 
   const disponiveis = useMemo(

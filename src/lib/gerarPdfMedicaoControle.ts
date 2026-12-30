@@ -1,3 +1,4 @@
+import { totalItensComBdi } from "@/lib/valorTotalOs";
 import type { Cliente, Contrato, Faturamento } from "@/contexts/ClientesContext";
 import type { OrdemServico } from "@/contexts/OrdensServicoContext";
 
@@ -30,10 +31,7 @@ function siglaFromCategoria(cat: string): { sigla: string; nome: string } {
 
 function valorOS(os: OrdemServico): number {
   const bdi = Number(os.bdi || 0);
-  const totalMat = (os.materiais || []).reduce((s: number, m: any) => s + (Number(m.valorTotal) || 0), 0);
-  const totalEst = (os.materiaisEstoque || []).reduce((s: number, m: any) => s + (Number(m.valorTotal) || 0), 0);
-  const subtotal = totalMat + totalEst;
-  return subtotal * (1 + bdi / 100);
+  return totalItensComBdi(os, bdi).total;
 }
 
 interface Params {

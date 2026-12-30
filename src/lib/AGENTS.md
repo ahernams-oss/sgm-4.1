@@ -61,3 +61,4 @@
 - Plan activities generate ordinary ordens_servico rows (type Preventiva) through ordemPreventivaDaAtividade and useOsPreventivaPlano; the activity holds only the current cycle's open OS link, cleared on execution, and execution edits the OS only while it is still Aberta, so validated or invoiced orders are never rewritten.
 
 - O.S. PDF layout is chosen by model name through opcoesLayoutOs (layoutModeloOs); a renamed or copied model needs its name listed there, otherwise it silently prints in the default layout. secoesImpressasOs decides which value blocks print, keeping the grand total when both are hidden and all blocks on blank orders.
+- O.S. totals round the BDI/discount amount to cents first (ABNT half-to-even via centavosDesconto) and then add it to the items; screen, billing, Medição Controle, monitor and PDF all go through parcelasImpressasBdi/totalItensComBdi so the printed order and every list agree to the cent.

@@ -1,5 +1,6 @@
 import type { OrdemServico } from "@/contexts/OrdensServicoContext";
 import type { Cliente } from "@/contexts/ClientesContext";
+import { totalItensComBdi } from "@/lib/valorTotalOs";
 
 export const MESES_PT = [
   "Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho",
@@ -17,16 +18,13 @@ export const parseMoedaBR = (s?: string | number | null): number => {
 export const formatBRLValor = (v: number) =>
   v.toLocaleString("pt-BR", { style: "currency", currency: "BRL", minimumFractionDigits: 2 });
 
-/** Valor total da OS = materiais (SCO + estoque) + BDI */
+/** Valor total da OS = materiais (SCO + estoque) + BDI já arredondado em centavos, como na O.S. impressa */
 export const calcularValorTotalOS = (os: Pick<OrdemServico, "materiais" | "materiaisEstoque" | "bdi">): number => {
-  const totalItens =
-    (os.materiais || []).reduce((s: number, m: any) => s + (Number(m.valorTotal) || 0), 0) +
-    (os.materiaisEstoque || []).reduce((s: number, m: any) => s + (Number(m.valorTotal) || 0), 0);
   const bdi = (() => {
     const n = Number(String((os as any).bdi || 0).replace(",", "."));
     return isNaN(n) ? 0 : n;
   })();
-  return totalItens + totalItens * (bdi / 100);
+  return totalItensComBdi(os, bdi).total;
 };
 
 /** Soma apenas as OS marcadas, independentemente da página em exibição. */

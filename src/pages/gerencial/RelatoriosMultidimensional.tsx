@@ -1,3 +1,4 @@
+import { totalItensComBdi } from "@/lib/valorTotalOs";
 import { useEffect, useMemo, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -277,10 +278,7 @@ export default function RelatoriosMultidimensional() {
             key: "valor",
             label: "Valor da OS",
             get: (r) => {
-              const itens = (r.materiais || []).reduce((s: number, m: any) => s + (Number(m.valorTotal) || 0), 0)
-                + (r.materiaisEstoque || []).reduce((s: number, m: any) => s + (Number(m.valorTotal) || 0), 0);
-              const bdi = itens * (Number(r.bdi || 0) / 100);
-              return itens + bdi;
+              return totalItensComBdi(r, Number(r.bdi || 0)).total;
             },
             format: formatBRL,
           },

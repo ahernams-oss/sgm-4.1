@@ -29,13 +29,15 @@ export function resumoValoresOs(os: {
   servicosEventuais?: ItemValor[] | null;
   bdi?: unknown;
 }, bdiEventuaisPct?: number): ResumoValoresOs {
-  const itens = somar(os.materiais) + somar(os.materiaisEstoque);
   const bdi = percentual(os.bdi);
-  const valorBdi = itens * (bdi / 100);
-  const eventuais = somar(os.servicosEventuais);
+  const tabela = totalItensComBdi(os, bdi);
   const bdiEventuais = bdiEventuaisPct ?? bdi;
-  const valorBdiEventuais = eventuais * (bdiEventuais / 100);
-  return { itens, bdi, valorBdi, eventuais, bdiEventuais, valorBdiEventuais, total: itens + valorBdi + eventuais + valorBdiEventuais };
+  const ev = parcelasImpressasBdi(somar(os.servicosEventuais), bdiEventuais);
+  return {
+    itens: tabela.itens, bdi, valorBdi: tabela.valorBdi,
+    eventuais: ev.subtotal, bdiEventuais, valorBdiEventuais: ev.valorBdi,
+    total: somaImpressa(tabela.total, ev.total),
+  };
 }
 
 /** O.S. cancelada continua na grade, mas não entra no valor total da barra de filtros. */
@@ -77,3 +79,21 @@ export function parcelasImpressasBdi(subtotal: number, bdiPct: number) {
 
 /** Total final impresso: soma dos totais dos quadros, já em centavos. */
 export const somaImpressa = (...totais: number[]) => centavos(totais.reduce((s, t) => s + t, 0));
+
+/**
+ * Itens de tabela e de estoque com o BDI/desconto, como nos quadros impressos da O.S.: em cada quadro o BDI é
+ * arredondado em centavos antes de entrar no total. Telas, faturamento e relatórios usam este cálculo para
+ * mostrar o mesmo valor da ordem impressa.
+ */
+export function totalItensComBdi(
+  os: { materiais?: ItemValor[] | null; materiaisEstoque?: ItemValor[] | null },
+  bdiPct: number,
+) {
+  const tabela = parcelasImpressasBdi(somar(os.materiais), bdiPct);
+  const estoque = parcelasImpressasBdi(somar(os.materiaisEstoque), bdiPct);
+  return {
+    itens: somaImpressa(tabela.subtotal, estoque.subtotal),
+    valorBdi: somaImpressa(tabela.valorBdi, estoque.valorBdi),
+    total: somaImpressa(tabela.total, estoque.total),
+  };
+}

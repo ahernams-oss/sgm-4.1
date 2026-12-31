@@ -15,6 +15,7 @@ import { enfileirarWhatsApp, iniciarEnvioDaFila, lerFilaWhatsApp } from "@/lib/f
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { TELEFONE_NOVO_CANDIDATO, telefoneNovoCandidato } from "@/lib/telefoneNovoCandidato";
 import { useClientes } from "@/contexts/ClientesContext";
+import { clienteIdDaUnidade } from "@/lib/unidadeRequisicao";
 import { useState, useRef, useEffect, useCallback } from "react";
 import { ArrowLeft, Plus, UserPlus, ClipboardCheck, ShieldCheck, CheckCircle2, XCircle, Clock, MinusCircle, Paperclip, FileText, Trash2, Pencil, CalendarDays, FileCheck, Zap, MoreVertical, Users, Printer, MessageCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -1427,6 +1428,13 @@ const ProcessoSeletivoPage = () => {
                                   return;
                                 }
 
+                                // A requisição guarda o nome da unidade; o funcionário é vinculado pelo ID do cliente
+                                const clienteId = clienteIdDaUnidade(requisicao?.unidade, clientes);
+                                if (!clienteId) {
+                                  toast.error("Não foi possível identificar o cliente desta requisição no cadastro de clientes. O funcionário não foi cadastrado.");
+                                  return;
+                                }
+
                                 // Recupera dados da requisição/processo seletivo
                                 const cargoId = requisicao?.cargoId || requisicao?.cargoNome || "";
                                 const salario = requisicao?.salarioVaga || "";
@@ -1469,7 +1477,7 @@ const ProcessoSeletivoPage = () => {
                                   cep: end.cep || "", logradouro: end.logradouro || "",
                                   numero: end.numero || "", complemento: end.complemento || "",
                                   bairro: end.bairro || "", cidade: end.cidade || "", uf: end.uf || "",
-                                  clienteId: requisicao?.unidade || "", dataAdmissao,
+                                  clienteId, dataAdmissao,
                                   dataDemissao: "", tipoContrato: "CLT", salario,
                                   jornadaTrabalho: requisicao?.jornada || "",
                                   ctps: dpDocs.ctpsNumero || "",
@@ -1525,6 +1533,12 @@ const ProcessoSeletivoPage = () => {
                                   status: "Ativo" as const,
                                   foto: dp.foto ? await reduzirFoto(dp.foto) : "",
                                 });
+
+                                // Sem o cadastro gravado a contratação não é dada como finalizada
+                                if (!novoFuncId) {
+                                  toast.error("O funcionário não foi cadastrado; a contratação continua em aberto. Tente novamente.");
+                                  return;
+                                }
 
                                 // Promove credencial do portal (candidato → funcionário) e avisa por WhatsApp
                                 const cpfNorm = String(dpDocs.cpf || c.cpf || "").replace(/\D/g, "");

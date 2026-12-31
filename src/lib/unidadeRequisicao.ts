@@ -28,3 +28,20 @@ export function opcoesUnidades(nomesCadastro: string[], nomesRequisicoes: string
   }
   return Array.from(porChave.values()).sort((a, b) => a.localeCompare(b, "pt-BR", { sensitivity: "base" }));
 }
+
+/**
+ * Cliente do cadastro que corresponde à unidade da requisição. O funcionário é gravado
+ * com o ID do cliente, nunca com o nome; sem correspondência única devolve "" para que
+ * a contratação pare em vez de gravar um vínculo errado.
+ */
+export function clienteIdDaUnidade(
+  unidade: string | null | undefined,
+  clientes: { id: string; nome: string }[],
+): string {
+  const texto = (unidade ?? "").trim();
+  if (!texto) return "";
+  const porId = clientes.find((c) => c.id === texto);
+  if (porId) return porId.id;
+  const porNome = clientes.filter((c) => mesmaUnidade(c.nome, texto));
+  return porNome.length === 1 ? porNome[0].id : "";
+}

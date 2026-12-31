@@ -1,3 +1,4 @@
+import GradeReordenavel from "@/components/dashboard/GradeReordenavel";
 import { requisicaoCancelada } from "@/lib/statusProcessoSeletivo";
 import DashboardKpiCard from "@/components/dashboard/DashboardKpiCard";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
@@ -13,6 +14,7 @@ import {
   BookOpen, LayoutDashboard, CalendarIcon, X, FileDown, Send, MessageSquare, Loader2,
   Users, UserCheck, HardHat, Stethoscope, ClipboardCheck, Clock,
   TrendingUp, ClipboardList, FileText, AlertTriangle, ArrowUpRight, ArrowDownRight,
+  Move,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -105,6 +107,9 @@ const Dashboard = () => {
   const { empresa } = useEmpresa();
   const { cargos } = useCargos();
   const [showBook, setShowBook] = useState(false);
+  // Organização dos cartões e gráficos: só apresentação, guardada por usuário.
+  const [organizando, setOrganizando] = useState(false);
+  const [restaurar, setRestaurar] = useState(0);
   const { toast } = useToast();
   const [filters, setFilters] = useState<DashboardFiltersState>(() => loadDashboardFilters("dashboard:filters"));
   const dateFrom = filters.dateFrom;
@@ -448,6 +453,12 @@ const Dashboard = () => {
             clienteOptions={clientes.filter(c => c.tipo === "Cliente").map(c => ({ value: c.id, label: c.nomeFantasia || c.nome }))}
             statusOptions={["Pendente", "Em Análise", "Aprovada", "Reprovada", "Concluída"].map(s => ({ value: s, label: s }))}
           />
+          <Button variant={organizando ? "default" : "outline"} size="sm" className="h-9 text-xs gap-1.5" aria-pressed={organizando} onClick={() => setOrganizando(v => !v)}>
+            <Move className="h-3.5 w-3.5" />{organizando ? "Concluir organização" : "Organizar painel"}
+          </Button>
+          {organizando && (
+            <Button variant="outline" size="sm" className="h-9 text-xs" onClick={() => setRestaurar(n => n + 1)}>Restaurar ordem original</Button>
+          )}
         </div>
 
 
@@ -473,8 +484,8 @@ const Dashboard = () => {
               <h2 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
                 <TrendingUp className="h-4 w-4 text-primary" /> Requisições de Colaboradores
               </h2>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-                <GradientKpiCard icon={ClipboardList} label="Total" value={totalReqs} gradientIdx={0} />
+              <GradeReordenavel pageKey="dash_pessoas.requisicoes" organizando={organizando} restaurar={restaurar} className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <GradientKpiCard key="total" icon={ClipboardList} label="Total" value={totalReqs} gradientIdx={0} />
                 {["Pendente", "Em Análise", "Aprovada", "Reprovada", "Concluída"].map((status, i) => {
                   const count = filteredReqs.filter((r) => r.status === status).length;
                   return (
@@ -488,21 +499,21 @@ const Dashboard = () => {
                     />
                   );
                 })}
-                <GradientKpiCard
+                <GradientKpiCard key="taxa"
                   icon={ArrowUpRight}
                   label="Taxa Aprovação"
                   value={`${taxaAprovacao.toFixed(0)}%`}
                   gradientIdx={2}
                   subtitle="Aprovadas / Decididas"
                 />
-                <GradientKpiCard
+                <GradientKpiCard key="tempo"
                   icon={Clock}
                   label="Tempo Médio"
                   value={tempoMedioAnalise > 0 ? `${tempoMedioAnalise.toFixed(1)}d` : "N/A"}
                   gradientIdx={5}
                   subtitle="Pendente → Decisão"
                 />
-              </div>
+              </GradeReordenavel>
             </div>
 
             {/* Processos Seletivos KPIs */}
@@ -510,17 +521,17 @@ const Dashboard = () => {
               <h2 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
                 <ClipboardCheck className="h-4 w-4 text-primary" /> Processos Seletivos
               </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-4 gap-3">
-                <GradientKpiCard icon={ClipboardCheck} label="Processos" value={psStats.total} gradientIdx={0} />
-                <GradientKpiCard icon={Users} label="Candidatos" value={psStats.candidatosTotal} gradientIdx={1} />
-                <GradientKpiCard icon={UserCheck} label="Contratados" value={psStats.contratados} color="hsl(160, 84%, 39%)" gradientIdx={2} />
-                <GradientKpiCard icon={Clock} label="Em Andamento" value={psStats.emAndamento} color="hsl(217, 91%, 50%)" gradientIdx={0} />
-              </div>
+              <GradeReordenavel pageKey="dash_pessoas.processos" organizando={organizando} restaurar={restaurar} className="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-4 gap-3">
+                <GradientKpiCard key="processos" icon={ClipboardCheck} label="Processos" value={psStats.total} gradientIdx={0} />
+                <GradientKpiCard key="candidatos" icon={Users} label="Candidatos" value={psStats.candidatosTotal} gradientIdx={1} />
+                <GradientKpiCard key="contratados" icon={UserCheck} label="Contratados" value={psStats.contratados} color="hsl(160, 84%, 39%)" gradientIdx={2} />
+                <GradientKpiCard key="andamento" icon={Clock} label="Em Andamento" value={psStats.emAndamento} color="hsl(217, 91%, 50%)" gradientIdx={0} />
+              </GradeReordenavel>
             </div>
 
             {/* Gráficos */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card data-chart-card>
+            <GradeReordenavel pageKey="dash_pessoas.graficos_req" organizando={organizando} restaurar={restaurar} classes={{ evolucao: "lg:col-span-2", cliente: "lg:col-span-2", cargo: "lg:col-span-2" }} className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card key="status" data-chart-card>
                 <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
                   <CardTitle className="text-sm font-semibold">Requisições por Status</CardTitle>
                   <ChartPngExportButton filename="requisicoes-por-status" />
@@ -542,7 +553,7 @@ const Dashboard = () => {
                 </CardContent>
               </Card>
 
-              <Card data-chart-card>
+              <Card key="etapa" data-chart-card>
                 <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
                   <CardTitle className="text-sm font-semibold">Candidatos por Etapa</CardTitle>
                   <ChartPngExportButton filename="candidatos-por-etapa" />
@@ -566,7 +577,7 @@ const Dashboard = () => {
                 </CardContent>
               </Card>
 
-              <Card className="lg:col-span-2" data-chart-card>
+              <Card key="evolucao" className="lg:col-span-2" data-chart-card>
                 <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
                   <CardTitle className="text-sm font-semibold">Evolução Temporal das Requisições</CardTitle>
                   <ChartPngExportButton filename="evolucao-temporal-requisicoes" />
@@ -594,7 +605,7 @@ const Dashboard = () => {
                 </CardContent>
               </Card>
 
-              <Card className="lg:col-span-2" data-chart-card>
+              <Card key="cliente" className="lg:col-span-2" data-chart-card>
                 <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
                   <CardTitle className="text-sm font-semibold">Requisições por Cliente/Unidade</CardTitle>
                   <ChartPngExportButton filename="requisicoes-por-cliente-unidade" />
@@ -619,7 +630,7 @@ const Dashboard = () => {
               </Card>
 
               {/* Requisições por Cargo */}
-              <Card className="lg:col-span-2" data-chart-card>
+              <Card key="cargo" className="lg:col-span-2" data-chart-card>
                 <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
                   <CardTitle className="text-sm font-semibold">Requisições por Cargo</CardTitle>
                   <ChartPngExportButton filename="requisicoes-por-cargo" />
@@ -642,7 +653,7 @@ const Dashboard = () => {
                   )}
                 </CardContent>
               </Card>
-            </div>
+            </GradeReordenavel>
           </TabsContent>
 
           {/* ==================== ABA 2: FUNCIONÁRIOS, EPIs, EXAMES, ATESTADOS, FÉRIAS ==================== */}
@@ -652,13 +663,13 @@ const Dashboard = () => {
               <h2 className="text-sm font-semibold text-foreground mb-3 flex items-center gap-2">
                 <UserCheck className="h-4 w-4 text-primary" /> Funcionários
               </h2>
-              <div className="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-                <GradientKpiCard icon={Users} label="Total" value={funcStats.total} gradientIdx={0} />
-                <GradientKpiCard icon={UserCheck} label="Ativos" value={funcStats.ativos} color="hsl(160, 84%, 39%)" gradientIdx={2} />
-                <GradientKpiCard icon={Users} label="Inativos" value={funcStats.inativos} color="hsl(0, 72%, 51%)" gradientIdx={3} />
-                <GradientKpiCard icon={Users} label="Afastados" value={funcStats.afastados} color="hsl(38, 92%, 50%)" gradientIdx={1} />
-                <GradientKpiCard icon={Users} label="Férias" value={funcStats.ferias} color="hsl(217, 91%, 50%)" gradientIdx={0} />
-              </div>
+              <GradeReordenavel pageKey="dash_pessoas.funcionarios" organizando={organizando} restaurar={restaurar} className="grid grid-cols-1 sm:grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
+                <GradientKpiCard key="total" icon={Users} label="Total" value={funcStats.total} gradientIdx={0} />
+                <GradientKpiCard key="ativos" icon={UserCheck} label="Ativos" value={funcStats.ativos} color="hsl(160, 84%, 39%)" gradientIdx={2} />
+                <GradientKpiCard key="inativos" icon={Users} label="Inativos" value={funcStats.inativos} color="hsl(0, 72%, 51%)" gradientIdx={3} />
+                <GradientKpiCard key="afastados" icon={Users} label="Afastados" value={funcStats.afastados} color="hsl(38, 92%, 50%)" gradientIdx={1} />
+                <GradientKpiCard key="ferias" icon={Users} label="Férias" value={funcStats.ferias} color="hsl(217, 91%, 50%)" gradientIdx={0} />
+              </GradeReordenavel>
             </div>
 
             {/* Alertas Experiência */}
@@ -702,8 +713,8 @@ const Dashboard = () => {
             )}
 
             {/* EPIs, Exames e Atestados KPIs */}
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-              <Card>
+            <GradeReordenavel pageKey="dash_pessoas.saude" organizando={organizando} restaurar={restaurar} className="grid grid-cols-1 md:grid-cols-3 gap-6">
+              <Card key="epis">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-semibold flex items-center gap-2">
                     <HardHat className="h-4 w-4 text-primary" /> EPIs
@@ -727,7 +738,7 @@ const Dashboard = () => {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card key="exames">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-semibold flex items-center gap-2">
                     <Stethoscope className="h-4 w-4 text-primary" /> Exames Periódicos
@@ -751,7 +762,7 @@ const Dashboard = () => {
                 </CardContent>
               </Card>
 
-              <Card>
+              <Card key="atestados">
                 <CardHeader className="pb-2">
                   <CardTitle className="text-sm font-semibold flex items-center gap-2">
                     <FileText className="h-4 w-4 text-primary" /> Faltas
@@ -778,7 +789,7 @@ const Dashboard = () => {
                   </div>
                 </CardContent>
               </Card>
-            </div>
+            </GradeReordenavel>
 
             {/* Funcionários em Férias */}
             {funcionariosFerias.length > 0 && (
@@ -807,8 +818,8 @@ const Dashboard = () => {
             )}
 
             {/* Gráficos */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-              <Card data-chart-card>
+            <GradeReordenavel pageKey="dash_pessoas.graficos_func" organizando={organizando} restaurar={restaurar} classes={{ exames: "lg:col-span-2" }} className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+              <Card key="status" data-chart-card>
                 <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
                   <CardTitle className="text-sm font-semibold">Funcionários por Status</CardTitle>
                   <ChartPngExportButton filename="funcionarios-por-status" />
@@ -830,7 +841,7 @@ const Dashboard = () => {
                 </CardContent>
               </Card>
 
-              <Card data-chart-card>
+              <Card key="unidade" data-chart-card>
                 <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
                   <CardTitle className="text-sm font-semibold">Funcionários Ativos por Unidade</CardTitle>
                   <ChartPngExportButton filename="funcionarios-ativos-por-unidade" />
@@ -854,7 +865,7 @@ const Dashboard = () => {
                 </CardContent>
               </Card>
 
-              <Card className="lg:col-span-2" data-chart-card>
+              <Card key="exames" className="lg:col-span-2" data-chart-card>
                 <CardHeader className="pb-2 flex flex-row items-center justify-between space-y-0">
                   <CardTitle className="text-sm font-semibold">Exames por Tipo</CardTitle>
                   <ChartPngExportButton filename="exames-por-tipo" />
@@ -877,7 +888,7 @@ const Dashboard = () => {
                   )}
                 </CardContent>
               </Card>
-            </div>
+            </GradeReordenavel>
           </TabsContent>
         </Tabs>
 

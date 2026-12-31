@@ -45,7 +45,7 @@ export default function GradeReordenavel({ pageKey, className, organizando, rest
   classes?: Record<string, string>;
   children: ReactNode;
 }) {
-  const itens = Children.toArray(children).filter(isValidElement).map((el) => ({ id: String(el.key ?? "").replace(/^\.\$/, ""), el }));
+  const itens = Children.toArray(children).filter(isValidElement).map((el) => ({ id: String(el.key ?? "").replace(/^\./, "").replace(/\$/g, ""), el }));
   const chave = itens.map((i) => i.id).join("|");
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const padrao = useMemo(() => chave.split("|"), [chave]);

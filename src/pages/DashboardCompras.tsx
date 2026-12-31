@@ -326,6 +326,15 @@ export default function DashboardCompras() {
     });
   }, [pedidos, filters]);
 
+  // Valor total das ordens de compra do período e do centro de custo filtrados (sem as canceladas).
+  const totalOrdensCompra = useMemo(() => {
+    const centroPorReq = new Map(requisicoes.map(r => [r.id, r.centroCusto]));
+    const lista = filters.clienteId === "todos"
+      ? pedidosFiltrados
+      : pedidosFiltrados.filter(p => centroPorReq.get(p.requisicaoId) === filters.clienteId);
+    return { qtd: lista.length, valor: lista.reduce((s, p) => s + (Number(p.valorTotal) || 0), 0) };
+  }, [pedidosFiltrados, requisicoes, filters.clienteId]);
+
   // Ranking materiais e serviços — volume (quantidade) e valor financeiro
   const { topMaterialVolume, topMaterialValor, topServicoVolume, topServicoValor } = useMemo(() => {
     const aggMat: Record<string, { descricao: string; quantidade: number; valor: number }> = {};
@@ -584,6 +593,7 @@ export default function DashboardCompras() {
         <GradientKpiCard icon={CheckCircle} label="Cost Avoidance" value={savingMetrics.avoidanceFmt} gradientIdx={2} subtitle="Preço mantido pós-vencimento" />
         <GradientKpiCard icon={AlertTriangle} label="Reajuste" value={savingMetrics.reajusteFmt} gradientIdx={3} subtitle="Aumento pós-aprovação" />
         <GradientKpiCard icon={DollarSign} label="Economia Líquida Gerada" value={savingMetrics.liquidoFmt} gradientIdx={3} tom={savingMetrics.liquido >= 0 ? "royal" : undefined} subtitle="Saving − Reajuste" />
+        <GradientKpiCard icon={ShoppingCart} label="Valor Total das Ordens de Compra" value={totalOrdensCompra.valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} gradientIdx={0} subtitle={`${totalOrdensCompra.qtd} ordem(ns) • sem canceladas`} />
         <GradientKpiCard icon={AlertTriangle} label="Impacto por Atraso de Aprovação" value={savingMetrics.impactoAtrasoFmt} tom="marrom" subtitle={`${savingMetrics.itensAtraso} item(ns) • ${savingMetrics.acimaAlcada} acima da alçada`} />
       </div>
 

@@ -1,3 +1,4 @@
+import GradeReordenavel from "@/components/dashboard/GradeReordenavel";
 import DashboardKpiCard from "@/components/dashboard/DashboardKpiCard";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import DashboardExportButtons from "@/components/dashboard/DashboardExportButtons";
@@ -22,7 +23,7 @@ import {
   BarChart, Bar, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer,
   PieChart, Pie, Cell, Legend, LineChart, Line,
 } from "recharts";
-import { FileText, ShoppingCart, Clock, AlertTriangle, CheckCircle, XCircle, Package, TrendingUp, LayoutDashboard, DollarSign, Search } from "lucide-react";
+import { FileText, ShoppingCart, Clock, AlertTriangle, CheckCircle, XCircle, Package, TrendingUp, LayoutDashboard, DollarSign, Search, Move } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
 import DashboardFilters, { type DashboardFiltersState, loadDashboardFilters } from "@/components/DashboardFilters";
@@ -115,6 +116,9 @@ export default function DashboardCompras() {
   const [filters, setFilters] = useState<DashboardFiltersState>(() => loadDashboardFilters("dashboard-compras:filters"));
   const [tipoFiltro, setTipoFiltro] = useState<"todos" | "Material" | "Serviço">("todos");
   const [relatoriosOpen, setRelatoriosOpen] = useState(false);
+  // Organização dos cartões e gráficos: só apresentação, guardada por usuário.
+  const [organizando, setOrganizando] = useState(false);
+  const [restaurar, setRestaurar] = useState(0);
   const { confirmacoes } = useConfirmacoesValores();
 
   const savingMetrics = useMemo(() => {
@@ -566,6 +570,12 @@ export default function DashboardCompras() {
               <SelectItem value="Serviço">Apenas Serviços</SelectItem>
             </SelectContent>
           </Select>
+          <Button variant={organizando ? "default" : "outline"} size="sm" className="h-9 text-xs gap-1.5" aria-pressed={organizando} onClick={() => setOrganizando(v => !v)}>
+            <Move className="h-3.5 w-3.5" />{organizando ? "Concluir organização" : "Organizar painel"}
+          </Button>
+          {organizando && (
+            <Button variant="outline" size="sm" className="h-9 text-xs" onClick={() => setRestaurar(n => n + 1)}>Restaurar ordem original</Button>
+          )}
           <Button variant="outline" size="sm" className="h-9 text-xs gap-1.5" onClick={() => setRelatoriosOpen(true)}>
             <FileText className="h-3.5 w-3.5" />Relatórios
           </Button>
@@ -576,28 +586,29 @@ export default function DashboardCompras() {
       </div>
 
       {/* KPI Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3">
-        <GradientKpiCard icon={ShoppingCart} label="Total" value={totalReqs} gradientIdx={0} />
-        <GradientKpiCard icon={Clock} label="Em Andamento" value={abertas} gradientIdx={1} />
-        <GradientKpiCard icon={CheckCircle} label="Concluídas" value={concluidas} gradientIdx={2} />
-        <GradientKpiCard icon={XCircle} label="Reprovadas" value={reprovadas} gradientIdx={3} />
-        <GradientKpiCard icon={Package} label="Itens" value={totalItens} gradientIdx={0} />
-        <GradientKpiCard icon={AlertTriangle} label="Urgentes" value={urgentes} gradientIdx={3} subtitle="Urgente + Alta" />
-        <GradientKpiCard icon={TrendingUp} label="Tempo Aprovação" value={timeMetrics.approvalCount > 0 ? formatHours(timeMetrics.avgApproval) : "N/A"} gradientIdx={4} subtitle="Média" />
-        <GradientKpiCard icon={DollarSign} label="Tempo Conclusão" value={timeMetrics.completionCount > 0 ? formatHours(timeMetrics.avgCompletion) : "N/A"} gradientIdx={5} subtitle="Média" />
-      </div>
+      <GradeReordenavel pageKey="dash_compras.indicadores" organizando={organizando} restaurar={restaurar} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 lg:grid-cols-8 gap-3">
+        <GradientKpiCard key="total" icon={ShoppingCart} label="Total" value={totalReqs} gradientIdx={0} />
+        <GradientKpiCard key="andamento" icon={Clock} label="Em Andamento" value={abertas} gradientIdx={1} />
+        <GradientKpiCard key="concluidas" icon={CheckCircle} label="Concluídas" value={concluidas} gradientIdx={2} />
+        <GradientKpiCard key="reprovadas" icon={XCircle} label="Reprovadas" value={reprovadas} gradientIdx={3} />
+        <GradientKpiCard key="itens" icon={Package} label="Itens" value={totalItens} gradientIdx={0} />
+        <GradientKpiCard key="urgentes" icon={AlertTriangle} label="Urgentes" value={urgentes} gradientIdx={3} subtitle="Urgente + Alta" />
+        <GradientKpiCard key="tempo_aprovacao" icon={TrendingUp} label="Tempo Aprovação" value={timeMetrics.approvalCount > 0 ? formatHours(timeMetrics.avgApproval) : "N/A"} gradientIdx={4} subtitle="Média" />
+        <GradientKpiCard key="tempo_conclusao" icon={DollarSign} label="Tempo Conclusão" value={timeMetrics.completionCount > 0 ? formatHours(timeMetrics.avgCompletion) : "N/A"} gradientIdx={5} subtitle="Média" />
+      </GradeReordenavel>
 
       {/* Confirmação de valores pós-aprovação */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
-        <GradientKpiCard icon={TrendingUp} label="Saving" value={savingMetrics.savingFmt} gradientIdx={1} subtitle="Economia real confirmada" />
-        <GradientKpiCard icon={CheckCircle} label="Cost Avoidance" value={savingMetrics.avoidanceFmt} gradientIdx={2} subtitle="Preço mantido pós-vencimento" />
-        <GradientKpiCard icon={AlertTriangle} label="Reajuste" value={savingMetrics.reajusteFmt} gradientIdx={3} subtitle="Aumento pós-aprovação" />
-        <GradientKpiCard icon={DollarSign} label="Economia Líquida Gerada" value={savingMetrics.liquidoFmt} gradientIdx={3} tom={savingMetrics.liquido >= 0 ? "royal" : undefined} subtitle="Saving − Reajuste" />
-        <GradientKpiCard icon={ShoppingCart} label="Valor Total das Ordens de Compra" value={totalOrdensCompra.valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} gradientIdx={0} subtitle={`${totalOrdensCompra.qtd} ordem(ns) • sem canceladas`} />
-        <GradientKpiCard icon={AlertTriangle} label="Impacto por Atraso de Aprovação" value={savingMetrics.impactoAtrasoFmt} tom="marrom" subtitle={`${savingMetrics.itensAtraso} item(ns) • ${savingMetrics.acimaAlcada} acima da alçada`} />
-      </div>
+      <GradeReordenavel pageKey="dash_compras.valores" organizando={organizando} restaurar={restaurar} className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3">
+        <GradientKpiCard key="saving" icon={TrendingUp} label="Saving" value={savingMetrics.savingFmt} gradientIdx={1} subtitle="Economia real confirmada" />
+        <GradientKpiCard key="avoidance" icon={CheckCircle} label="Cost Avoidance" value={savingMetrics.avoidanceFmt} gradientIdx={2} subtitle="Preço mantido pós-vencimento" />
+        <GradientKpiCard key="reajuste" icon={AlertTriangle} label="Reajuste" value={savingMetrics.reajusteFmt} gradientIdx={3} subtitle="Aumento pós-aprovação" />
+        <GradientKpiCard key="liquida" icon={DollarSign} label="Economia Líquida Gerada" value={savingMetrics.liquidoFmt} gradientIdx={3} tom={savingMetrics.liquido >= 0 ? "royal" : undefined} subtitle="Saving − Reajuste" />
+        <GradientKpiCard key="ordens" icon={ShoppingCart} label="Valor Total das Ordens de Compra" value={totalOrdensCompra.valor.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })} gradientIdx={0} subtitle={`${totalOrdensCompra.qtd} ordem(ns) • sem canceladas`} />
+        <GradientKpiCard key="atraso" icon={AlertTriangle} label="Impacto por Atraso de Aprovação" value={savingMetrics.impactoAtrasoFmt} tom="marrom" subtitle={`${savingMetrics.itensAtraso} item(ns) • ${savingMetrics.acimaAlcada} acima da alçada`} />
+      </GradeReordenavel>
 
-      <Card>
+      <GradeReordenavel pageKey="dash_compras.graficos" organizando={organizando} restaurar={restaurar} classes={{ confirmacao: "lg:col-span-2" }} className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+      <Card key="confirmacao">
         <CardHeader><CardTitle className="text-sm">Confirmação de Valores por Categoria</CardTitle></CardHeader>
         <CardContent>
           {savingMetrics.chart.every(c => c.value === 0) ? (
@@ -620,8 +631,7 @@ export default function DashboardCompras() {
 
 
       {/* Charts Row 1 */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
+        <Card key="status">
           <CardHeader><CardTitle className="text-sm">Processos por Status</CardTitle></CardHeader>
           <CardContent>
             {statusData.length === 0 ? (
@@ -642,7 +652,7 @@ export default function DashboardCompras() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card key="urgencia">
           <CardHeader><CardTitle className="text-sm">Distribuição por Urgência</CardTitle></CardHeader>
           <CardContent>
             {urgenciaData.length === 0 ? (
@@ -660,11 +670,9 @@ export default function DashboardCompras() {
             )}
           </CardContent>
         </Card>
-      </div>
 
       {/* Charts Row 2 */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
+        <Card key="centro">
           <CardHeader><CardTitle className="text-sm">Requisições por Centro de Custo</CardTitle></CardHeader>
           <CardContent>
             {centroCustoData.length === 0 ? (
@@ -675,7 +683,7 @@ export default function DashboardCompras() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card key="evolucao">
           <CardHeader><CardTitle className="text-sm">Evolução Mensal de Solicitações</CardTitle></CardHeader>
           <CardContent>
             {timelineData.length === 0 ? (
@@ -693,11 +701,9 @@ export default function DashboardCompras() {
             )}
           </CardContent>
         </Card>
-      </div>
 
       {/* Categories & Solicitante */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
+        <Card key="categorias">
           <CardHeader><CardTitle className="text-sm">Top Categorias (por qtd. itens)</CardTitle></CardHeader>
           <CardContent>
             {categoriaData.length === 0 ? (
@@ -708,7 +714,7 @@ export default function DashboardCompras() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card key="solicitantes">
           <CardHeader><CardTitle className="text-sm">Top Solicitantes</CardTitle></CardHeader>
           <CardContent>
             {solicitanteData.length === 0 ? (
@@ -718,11 +724,9 @@ export default function DashboardCompras() {
             )}
           </CardContent>
         </Card>
-      </div>
 
       {/* Ranking de Materiais */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
+        <Card key="mat_volume">
           <CardHeader>
             <CardTitle className="text-sm">Top 10 Materiais (Volume)</CardTitle>
             <p className="text-xs text-muted-foreground">Quantidade total adquirida via Ordens de Compra</p>
@@ -744,7 +748,7 @@ export default function DashboardCompras() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card key="mat_valor">
           <CardHeader>
             <CardTitle className="text-sm">Top 10 Materiais (Valor Financeiro)</CardTitle>
             <p className="text-xs text-muted-foreground">Maior gasto acumulado em Ordens de Compra</p>
@@ -765,11 +769,9 @@ export default function DashboardCompras() {
             )}
           </CardContent>
         </Card>
-      </div>
 
       {/* Ranking de Serviços */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
+        <Card key="serv_volume">
           <CardHeader>
             <CardTitle className="text-sm">Top 10 Serviços (Volume)</CardTitle>
             <p className="text-xs text-muted-foreground">Quantidade total contratada via Ordens de Compra</p>
@@ -791,7 +793,7 @@ export default function DashboardCompras() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card key="serv_valor">
           <CardHeader>
             <CardTitle className="text-sm">Top 10 Serviços (Valor Financeiro)</CardTitle>
             <p className="text-xs text-muted-foreground">Maior gasto acumulado em Ordens de Compra</p>
@@ -812,7 +814,7 @@ export default function DashboardCompras() {
             )}
           </CardContent>
         </Card>
-      </div>
+      </GradeReordenavel>
 
       {/* Tabs with tables */}
       <Tabs defaultValue="pendentes">

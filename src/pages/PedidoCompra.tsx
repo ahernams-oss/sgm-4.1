@@ -24,10 +24,9 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import BuscaSelect from "@/components/BuscaSelect";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { Search, Eye, Clock, ArrowRight, CheckSquare, FileDown, Mail, MessageCircle, Send, FilterX, Wallet, AlertTriangle, ArrowLeftRight } from "lucide-react";
+import { Search, Eye, Clock, ArrowRight, CheckSquare, FileDown, Mail, MessageCircle, Send, FilterX, AlertTriangle, ArrowLeftRight } from "lucide-react";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { itensRedirecionadosDaOrdem } from "@/lib/redirecionamentoOrdem";
-import { gerarContasPagarDePC } from "@/lib/financeiroFromPC";
 import { matchNumero } from "@/lib/matchNumero";
 import { format } from "date-fns";
 import { downloadPdfOrdemCompra, uploadPdfOrdemCompra } from "@/lib/gerarPdfOrdemCompra";
@@ -697,7 +696,6 @@ export default function PedidoCompraPage() {
                           <Button variant="ghost" size="icon" title="Histórico" onClick={() => setHistoricoPedido(p)}><Clock className="h-4 w-4" /></Button>
                           <Button variant="ghost" size="icon" title="Baixar PDF" onClick={() => handleDownloadPdf(p)}><FileDown className="h-4 w-4" /></Button>
                           <Button variant="ghost" size="icon" title="Enviar ao Fornecedor" onClick={() => openSendDialog(p)}><Send className="h-4 w-4" /></Button>
-                          <Button variant="ghost" size="icon" title="Gerar Financeiro (Contas a Pagar)" onClick={() => gerarContasPagarDePC(p)}><Wallet className="h-4 w-4" /></Button>
                           {assinatura ? (
                             <span title={`${aprovacaoDoPedido(p) ? `Aprovado por ${textoAprovacaoOrdem(aprovacaoDoPedido(p)!)}. ` : ""}Assinado por ${assinatura.signatario_nome} em ${format(new Date(assinatura.signed_at), "dd/MM/yyyy HH:mm")}`}>
                               <ShieldCheck className="h-4 w-4 text-green-600" />

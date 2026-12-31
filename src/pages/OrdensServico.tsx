@@ -16,6 +16,7 @@ import { bdiEventuaisDoContrato, resumoValoresOs, entraNoValorTotal, somaValorTo
 import { rotuloBarraBdiGeralOs } from "@/lib/layoutModeloOs";
 import { useOsModelos } from "@/contexts/OsModelosContext";
 import { SiglaBdi } from "@/components/os/SiglaBdi";
+import { SIGLA_BDI } from "@/lib/siglaBdi";
 import { useNavigate, useSearchParams, Link } from "@/lib/router-compat";
 import { useOrdensServico, OrdemServico, MaterialOS, ProfissionalOS, AnexoOS, FotoOS, ObservacaoOS, ObservacaoFiscalizacao, TIPOS_OS, TipoOS } from "@/contexts/OrdensServicoContext";
 import { correspondeTipoOs, FILTRO_TIPO_OS_TODOS } from "@/lib/filtroTipoOs";
@@ -973,7 +974,9 @@ export default function OrdensServicoPage() {
     const rotulo = rotuloBarraBdiGeralOs(modelosOs.find(m => m.id === (cli as any)?.modeloOsId)?.nome);
     if (!rotulo) return null;
     const b = totalGruposComBdiGeral([total], cli?.contratos as any);
-    return { rotulo: `${rotulo} (${b.bdiGeral.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%)`, percentual: b.bdiGeral, valorBdi: b.valorBdi, total: b.total };
+    const pct = `(${b.bdiGeral.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%)`;
+    // A sigla final do rótulo é desenhada à parte na tela, para virar "DCL" quando o percentual é negativo.
+    return { rotulo: `${rotulo} ${pct}`, rotuloSemSigla: rotulo.endsWith(SIGLA_BDI) ? rotulo.slice(0, -SIGLA_BDI.length) : null, pct, percentual: b.bdiGeral, valorBdi: b.valorBdi, total: b.total };
   };
   // Valor da O.S. na lista, na ordenação e nos totais da tela: nos modelos com a barra final, é o total já com o BDI Geral.
   const totalOs = (os: Parameters<typeof resumoOs>[0]) => {
@@ -2253,9 +2256,9 @@ export default function OrdensServicoPage() {
                   </>}
                   {(() => { const b = barraBdiGeral(clienteId, r.total); return b ? (
                     <div className="col-span-full flex flex-wrap items-baseline justify-between gap-2 border-t pt-3">
-                      <p className="text-xs font-semibold text-muted-foreground">{b.rotulo}</p>
+                      <p className="text-xs font-semibold text-muted-foreground">{b.rotuloSemSigla === null ? b.rotulo : <>{b.rotuloSemSigla}<SiglaBdi percentual={b.percentual} /> {b.pct}</>}</p>
                       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
-                        <p className="text-xs text-muted-foreground">Valor BDI ({b.percentual.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%): <span className="text-sm font-bold text-foreground">{brl(b.valorBdi)}</span></p>
+                        <p className="text-xs text-muted-foreground">Valor <SiglaBdi percentual={b.percentual} /> {b.pct}: <span className="text-sm font-bold text-foreground">{brl(b.valorBdi)}</span></p>
                         <p className="font-bold text-base text-primary">{brl(b.total)}</p>
                       </div>
                     </div>
@@ -3109,9 +3112,9 @@ export default function OrdensServicoPage() {
                       </>}
                   {(() => { const b = barraBdiGeral(viewOS.clienteId, r.total); return b ? (
                     <div className="col-span-full flex flex-wrap items-baseline justify-between gap-2 border-t pt-3">
-                      <p className="text-xs font-semibold text-muted-foreground">{b.rotulo}</p>
+                      <p className="text-xs font-semibold text-muted-foreground">{b.rotuloSemSigla === null ? b.rotulo : <>{b.rotuloSemSigla}<SiglaBdi percentual={b.percentual} /> {b.pct}</>}</p>
                       <div className="flex flex-wrap items-baseline gap-x-6 gap-y-1">
-                        <p className="text-xs text-muted-foreground">Valor BDI ({b.percentual.toLocaleString("pt-BR", { maximumFractionDigits: 2 })}%): <span className="text-sm font-bold text-foreground">{brl(b.valorBdi)}</span></p>
+                        <p className="text-xs text-muted-foreground">Valor <SiglaBdi percentual={b.percentual} /> {b.pct}: <span className="text-sm font-bold text-foreground">{brl(b.valorBdi)}</span></p>
                         <p className="font-bold text-base text-primary">{brl(b.total)}</p>
                       </div>
                     </div>

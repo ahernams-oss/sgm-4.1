@@ -10,7 +10,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { formatNumeroPS } from "./ProcessosSeletivos";
 import { enviarWhatsApp } from "@/lib/whatsapp";
 import { mensagemAgendamentoCandidato, mensagemAgendamentoEntrevistador } from "@/lib/agendamentoEntrevistador";
-import { naFila, situacaoEnvio, type ItemFila, type LinhaFila, type ResultadoDrenagem } from "@/lib/filaWhatsapp";
+import { entrevistadoresDoCargo, nomesEntrevistadores } from "@/lib/entrevistadoresCargo";
+import { naFila, situacaoEnvio, situacaoEnvioVarios, type ItemFila, type LinhaFila, type ResultadoDrenagem } from "@/lib/filaWhatsapp";
 import { enfileirarWhatsApp, iniciarEnvioDaFila, lerFilaWhatsApp } from "@/lib/filaWhatsappEnvio";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { TELEFONE_NOVO_CANDIDATO, telefoneNovoCandidato } from "@/lib/telefoneNovoCandidato";
@@ -238,23 +239,29 @@ const ProcessoSeletivoPage = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filaAtualizadaEm, retomarFila]);
   const filaPorId = (id?: string) => (id ? fila.find((l) => l.id === id) : undefined);
+  // Uma mensagem por entrevistador; agendamentos antigos guardam só um identificador.
+  const idsFilaEntrevistadores = (c: Candidato) =>
+    c.agendamentoFilaEntrevistadorIds?.length ? c.agendamentoFilaEntrevistadorIds : c.agendamentoFilaEntrevistadorId ? [c.agendamentoFilaEntrevistadorId] : [];
+  const situacaoEntrevistadores = (c: Candidato) =>
+    situacaoEnvioVarios(idsFilaEntrevistadores(c).flatMap((id) => filaPorId(id) ?? []), c.agendamentoEntrevistadorEnviadoEm);
   // Confirma no cadastro do candidato o que a fila registrou (relatórios e ficha leem de lá).
   const confirmadosRef = useRef<Set<string>>(new Set());
   useEffect(() => {
     if (!processoFila || !podeAvaliar) return;
     for (const c of processoFila.candidatos) {
       const cand = filaPorId(c.agendamentoFilaCandidatoId);
-      const ent = filaPorId(c.agendamentoFilaEntrevistadorId);
+      const ent = situacaoEntrevistadores(c);
+      const entChave = idsFilaEntrevistadores(c).join(",");
       const patch: Partial<Candidato> = {};
       const marca: string[] = [];
       if (cand?.status === "enviado" && cand.enviado_em && c.agendamentoEnviadoEm !== cand.enviado_em) {
         patch.agendamentoEnviadoEm = cand.enviado_em; marca.push(`${cand.id}:enviado`);
       }
-      if (ent?.status === "enviado" && ent.enviado_em && c.agendamentoEntrevistadorEnviadoEm !== ent.enviado_em) {
-        patch.agendamentoEntrevistadorEnviadoEm = ent.enviado_em; patch.agendamentoEntrevistadorErro = ""; marca.push(`${ent.id}:enviado`);
+      if (entChave && ent.tipo === "enviado" && c.agendamentoEntrevistadorEnviadoEm !== ent.em) {
+        patch.agendamentoEntrevistadorEnviadoEm = ent.em; patch.agendamentoEntrevistadorErro = ""; marca.push(`${entChave}:enviado`);
       }
-      if (ent && (ent.status === "falhou" || ent.status === "cancelado") && c.agendamentoEntrevistadorErro !== (ent.erro || "Envio não confirmado.")) {
-        patch.agendamentoEntrevistadorErro = ent.erro || "Envio não confirmado."; marca.push(`${ent.id}:falhou`);
+      if (entChave && ent.tipo === "falhou" && c.agendamentoEntrevistadorErro !== ent.erro) {
+        patch.agendamentoEntrevistadorErro = ent.erro; marca.push(`${entChave}:falhou:${ent.erro}`);
       }
       if (marca.length === 0 || marca.every((m) => confirmadosRef.current.has(m))) continue;
       marca.forEach((m) => confirmadosRef.current.add(m));
@@ -623,18 +630,23 @@ const ProcessoSeletivoPage = () => {
     await enviarMensagemLiberacao(candidato, "aprovacao", msg);
   };
 
-  const getEntrevistador = () => {
+  const getEntrevistadores = () => {
     const cargo = cargos.find((c) => c.id === requisicao?.cargoId) ||
       cargos.find((c) => (c.nome || "").trim().toLowerCase() === (requisicao?.cargoNome || "").trim().toLowerCase());
-    if (!cargo?.entrevistadorFuncionarioId) return null;
-    const f: any = funcionarios.find((x: any) => x.id === cargo.entrevistadorFuncionarioId);
-    const tel = [f?.telefoneWhatsapp, f?.telefone].map((t: string) => (t || "").replace(/\D/g, "")).find((t: string) => t.length > 4) || "";
-    return { nome: f?.nome || cargo.entrevistadorNome || "", telefone: tel };
+    return entrevistadoresDoCargo(cargo).map((e) => {
+      const f: any = funcionarios.find((x: any) => x.id === e.id);
+      const tel = [f?.telefoneWhatsapp, f?.telefone].map((t: string) => (t || "").replace(/\D/g, "")).find((t: string) => t.length > 4) || "";
+      return { nome: f?.nome || e.nome || "", telefone: tel };
+    });
   };
 
   const avisarEntrevistador = async (nomes: string[]) => {
-    const ent = getEntrevistador();
-    if (!ent) { toast.warning("Cargo sem \"Quem entrevista\" cadastrado — entrevistador não foi avisado."); return; }
+    const ents = getEntrevistadores();
+    if (ents.length === 0) { toast.warning("Cargo sem \"Quem entrevista\" cadastrado — entrevistador não foi avisado."); return; }
+    for (const ent of ents) await avisarUmEntrevistador(ent, nomes);
+  };
+
+  const avisarUmEntrevistador = async (ent: { nome: string; telefone: string }, nomes: string[]) => {
     if (!ent.telefone) { toast.warning(`${ent.nome} não tem telefone/WhatsApp cadastrado — não foi avisado.`); return; }
     const lista = nomes.map((n) => `• ${n}`).join("\n");
     const msg =
@@ -653,8 +665,9 @@ const ProcessoSeletivoPage = () => {
     setEnviandoAgenda(c.id);
     try {
       const referencia = `${processo!.id}:${c.id}`;
+      const ents = getEntrevistadores();
       const dadosAviso = {
-        entrevistador: getEntrevistador(), candidato: c.nome, processo: formatNumeroPS(processo!),
+        entrevistador: ents[0] ?? null, entrevistadores: ents.map((e) => e.nome), candidato: c.nome, processo: formatNumeroPS(processo!),
         rp: requisicao?.numero || "-", cargo: requisicao?.cargoNome || "",
         data: a.data, hora: a.hora, local: a.local,
       };
@@ -665,40 +678,46 @@ const ProcessoSeletivoPage = () => {
           origem: "agendamento_candidato", referencia,
         });
       }
-      const avisoEntrevistador = mensagemAgendamentoEntrevistador(dadosAviso);
-      if (!("erro" in avisoEntrevistador)) {
-        itens.push({ ...avisoEntrevistador, origem: "agendamento_entrevistador", referencia });
+      // Uma cópia por entrevistador; quem não tem telefone entra na lista de não avisados.
+      const errosEntrevistador: string[] = [];
+      const inicioEntrevistadores = itens.length;
+      if (ents.length === 0) errosEntrevistador.push('Cargo sem "Quem entrevista" cadastrado.');
+      for (const ent of ents) {
+        const aviso = mensagemAgendamentoEntrevistador({ ...dadosAviso, entrevistador: ent });
+        if ("erro" in aviso) errosEntrevistador.push(aviso.erro);
+        else itens.push({ ...aviso, origem: "agendamento_entrevistador", referencia });
       }
 
       // A mensagem entra na fila e a tela é liberada; o envio e a confirmação vêm depois.
       const resultados = await enfileirarWhatsApp(itens);
       const doCandidato = c.telefone ? resultados[0] : undefined;
-      const doEntrevistador = "erro" in avisoEntrevistador ? undefined : resultados[c.telefone ? 1 : 0];
-      const entrevistadorErro = "erro" in avisoEntrevistador
-        ? avisoEntrevistador.erro
-        : doEntrevistador?.success ? "" : doEntrevistador?.error || "Não foi possível colocar a mensagem na fila.";
+      const dosEntrevistadores = resultados.slice(inicioEntrevistadores);
+      for (const r of dosEntrevistadores) if (!r.success) errosEntrevistador.push(r.error || "Não foi possível colocar a mensagem na fila.");
+      const entrevistadorErro = Array.from(new Set(errosEntrevistador)).join("; ");
+      const naFilaEntrevistadores = dosEntrevistadores.filter((r) => r.success && r.id);
 
       const novas: LinhaFila[] = [];
       const incluir = (r: typeof doCandidato, origem: string) => {
         if (r?.success && r.id) novas.push({ id: r.id, origem, referencia, status: "pendente", previsto_para: r.previstoPara || new Date().toISOString(), enviado_em: null, erro: null });
       };
       incluir(doCandidato, "agendamento_candidato");
-      incluir(doEntrevistador, "agendamento_entrevistador");
+      dosEntrevistadores.forEach((r) => incluir(r, "agendamento_entrevistador"));
       queryClient.setQueryData<LinhaFila[]>(chaveFila, (atual = []) => [...novas, ...atual]);
 
       await updateCandidato(processo!.id, c.id, {
         agendamentoData: a.data, agendamentoHora: a.hora, agendamentoLocal: a.local.trim(), agendamentoEnviadoEm: "",
         agendamentoEntrevistadorEnviadoEm: "", agendamentoEntrevistadorErro: entrevistadorErro,
         agendamentoFilaCandidatoId: doCandidato?.success ? doCandidato.id || "" : "",
-        agendamentoFilaEntrevistadorId: doEntrevistador?.success ? doEntrevistador.id || "" : "",
+        agendamentoFilaEntrevistadorId: naFilaEntrevistadores[0]?.id || "",
+        agendamentoFilaEntrevistadorIds: naFilaEntrevistadores.map((r) => r.id!),
       });
 
       const hora = (iso?: string) => (iso ? new Date(iso).toLocaleString("pt-BR") : "em instantes");
       if (!c.telefone) toast.warning("Agendamento salvo, mas o candidato não tem telefone cadastrado.");
       else if (doCandidato?.success) toast.success(`Agendamento salvo. Mensagem de ${c.nome} na fila — previsão de envio: ${hora(doCandidato.previstoPara)}.`);
       else toast.error(`Agendamento salvo, mas a mensagem do candidato não entrou na fila: ${doCandidato?.error}`);
-      if (doEntrevistador?.success) toast.success(`Entrevistador na fila — previsão de envio: ${hora(doEntrevistador.previstoPara)}.`);
-      else toast.error(`Entrevistador não avisado: ${entrevistadorErro}`);
+      if (naFilaEntrevistadores.length) toast.success(`${naFilaEntrevistadores.length > 1 ? `${naFilaEntrevistadores.length} entrevistadores` : "Entrevistador"} na fila — previsão de envio: ${hora(naFilaEntrevistadores.at(-1)?.previstoPara)}.`);
+      if (entrevistadorErro) toast.error(`Entrevistador não avisado: ${entrevistadorErro}`);
 
       if (novas.length > 0) retomarFila();
     } finally {
@@ -1107,7 +1126,7 @@ const ProcessoSeletivoPage = () => {
           <TabsContent value="agendamento">
             <h2 className="text-lg font-semibold text-foreground mb-1">Agendamento da Entrevista Técnica</h2>
             <p className="text-sm text-muted-foreground mb-4">
-              Entrevistador: <strong>{getEntrevistador()?.nome || "não definido no cadastro do cargo"}</strong>. Ao salvar, as mensagens do candidato e do entrevistador entram na fila do WhatsApp com a previsão de envio, e a tela é liberada na hora. A confirmação aparece aqui quando cada mensagem sair.
+              {getEntrevistadores().length > 1 ? "Entrevistadores" : "Entrevistador"}: <strong>{nomesEntrevistadores(getEntrevistadores()) || "não definido no cadastro do cargo"}</strong>. Ao salvar, as mensagens do candidato e de cada entrevistador entram na fila do WhatsApp com a previsão de envio, e a tela é liberada na hora. A confirmação aparece aqui quando cada mensagem sair.
             </p>
             {(resultadoFila?.tipo === "interrompida" || erroLeituraFila) && (
               <p role="alert" className="text-sm text-destructive mb-3">
@@ -1128,7 +1147,7 @@ const ProcessoSeletivoPage = () => {
                   const a = agenda[c.id] || { data: c.agendamentoData || "", hora: c.agendamentoHora || "", local: c.agendamentoLocal || "" };
                   const set = (k: "data" | "hora" | "local", v: string) => setAgenda((p) => ({ ...p, [c.id]: { ...a, [k]: v } }));
                   const sitCandidato = situacaoEnvio(filaPorId(c.agendamentoFilaCandidatoId), c.agendamentoEnviadoEm);
-                  const sitEntrevistador = situacaoEnvio(filaPorId(c.agendamentoFilaEntrevistadorId), c.agendamentoEntrevistadorEnviadoEm);
+                  const sitEntrevistador = situacaoEntrevistadores(c);
                   return (
                     <Card key={c.id}>
                       <CardHeader className="pb-2">

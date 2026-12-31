@@ -482,6 +482,7 @@ export type Database = {
           descricao: string | null
           entrevistador_funcionario_id: string | null
           entrevistador_nome: string | null
+          entrevistadores: NonNullable<Json>
           epis_padrao: NonNullable<Json>
           id: string
           missao: string | null
@@ -503,6 +504,7 @@ export type Database = {
           descricao?: string | null
           entrevistador_funcionario_id?: string | null
           entrevistador_nome?: string | null
+          entrevistadores?: NonNullable<Json>
           epis_padrao?: NonNullable<Json>
           id?: string
           missao?: string | null
@@ -523,6 +525,7 @@ export type Database = {
           descricao?: string | null
           entrevistador_funcionario_id?: string | null
           entrevistador_nome?: string | null
+          entrevistadores?: NonNullable<Json>
           epis_padrao?: NonNullable<Json>
           id?: string
           missao?: string | null

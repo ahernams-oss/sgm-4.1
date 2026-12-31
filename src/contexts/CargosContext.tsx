@@ -1,4 +1,5 @@
 import { contextoEstavel } from "@/lib/contextoEstavel";
+import { entrevistadoresDoCargo, type EntrevistadorCargo } from "@/lib/entrevistadoresCargo";
 import { createContext, useContext, ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { fetchAll, insertRow, updateRow, deleteRow } from "@/lib/supabaseHelper";
@@ -15,6 +16,8 @@ export interface Cargo {
   missao: string; responsabilidades: string; perfilCompetencias: string;
   anexos: AnexoCargo[]; nrs: NrCargo[]; episPadrao: EpiPadraoCargo[];
   entrevistadorFuncionarioId?: string; entrevistadorNome?: string;
+  /** Todos os funcionários que entrevistam para o cargo; o primeiro espelha os dois campos acima. */
+  entrevistadores?: EntrevistadorCargo[];
   /** false = cargo desabilitado (fora das listas de escolha da Requisição de Pessoal). */
   ativo?: boolean;
 }
@@ -34,19 +37,21 @@ const rowToCargo = (r: any): Cargo => ({
   perfilCompetencias: r.perfil_competencias ?? "", anexos: r.anexos ?? [], nrs: r.nrs ?? [],
   episPadrao: r.epis_padrao ?? [],
   entrevistadorFuncionarioId: r.entrevistador_funcionario_id ?? "", entrevistadorNome: r.entrevistador_nome ?? "",
+  entrevistadores: entrevistadoresDoCargo({ entrevistadores: r.entrevistadores, entrevistadorFuncionarioId: r.entrevistador_funcionario_id, entrevistadorNome: r.entrevistador_nome }),
   ativo: r.ativo !== false,
 });
 
-const cargoToRow = (c: Omit<Cargo, "id">) => ({
+const cargoToRow = (c: Omit<Cargo, "id">) => { const ents = entrevistadoresDoCargo(c); return ({
   nome: c.nome, cbo: c.cbo, descricao: c.descricao, salario: c.salario,
   nivel: c.nivel, data_base_salario: c.dataBaseSalario, salarios: c.salarios as any,
   missao: c.missao, responsabilidades: c.responsabilidades,
   perfil_competencias: c.perfilCompetencias, anexos: c.anexos as any, nrs: c.nrs as any,
   epis_padrao: (c.episPadrao ?? []) as any,
-  entrevistador_funcionario_id: c.entrevistadorFuncionarioId || null,
-  entrevistador_nome: c.entrevistadorFuncionarioId ? (c.entrevistadorNome || null) : null,
+  entrevistador_funcionario_id: ents[0]?.id || null,
+  entrevistador_nome: ents[0]?.nome || null,
+  entrevistadores: ents as any,
   ativo: c.ativo !== false,
-});
+}); };
 
 const QK = ["cargos"] as const;
 

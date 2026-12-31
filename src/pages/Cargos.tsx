@@ -1,4 +1,6 @@
 import { useState, useMemo, useRef } from "react";
+import BuscaMultiSelect from "@/components/BuscaMultiSelect";
+import { entrevistadoresDoCargo, nomesEntrevistadores, type EntrevistadorCargo } from "@/lib/entrevistadoresCargo";
 import { DoubleConfirmDelete, useDoubleConfirmDelete } from "@/components/DoubleConfirmDelete";
 import PaginationControls, { paginate } from "@/components/PaginationControls";
 import { toast } from "sonner";
@@ -28,7 +30,7 @@ const getXLSX = async () => await import("xlsx");
 
 const niveis = ["I", "II", "III", "IV", "V"] as const;
 
-const emptyForm = { nome: "", descricao: "", nivel: "", missao: "", responsabilidades: "", perfilCompetencias: "", cbo: "", entrevistadorFuncionarioId: "", entrevistadorNome: "" };
+const emptyForm = { nome: "", descricao: "", nivel: "", missao: "", responsabilidades: "", perfilCompetencias: "", cbo: "", entrevistadorFuncionarioId: "", entrevistadorNome: "", entrevistadores: [] as EntrevistadorCargo[] };
 
 const Cargos = () => {
   const { cargos, addCargo, updateCargo, deleteCargo } = useCargos();
@@ -48,6 +50,11 @@ const Cargos = () => {
   const podeNrs = tem("cargos.gerenciar_nrs");
   const podeAnexos = tem("cargos.gerenciar_anexos");
   const [form, setForm] = useState(emptyForm);
+  // Funcionário já escolhido continua na lista mesmo depois de inativado.
+  const opcoesEntrevistadores = useMemo(() => [
+    ...form.entrevistadores.filter((e) => !funcionariosAtivos.some((f: any) => f.id === e.id)).map((e) => ({ id: e.id, descricao: e.nome || "Funcionário" })),
+    ...funcionariosAtivos.map((f: any) => ({ id: f.id, descricao: f.nome || "" })),
+  ], [form.entrevistadores, funcionariosAtivos]);
   const [formOpen, setFormOpen] = useState(true);
   const [editingId, setEditingId] = useState<string | null>(null);
   const [search, setSearch] = useState("");
@@ -112,6 +119,7 @@ const Cargos = () => {
       cbo: cargo.cbo || "",
       entrevistadorFuncionarioId: cargo.entrevistadorFuncionarioId || "",
       entrevistadorNome: cargo.entrevistadorNome || "",
+      entrevistadores: entrevistadoresDoCargo(cargo),
     });
     setFormOpen(true);
   };
@@ -411,24 +419,25 @@ const Cargos = () => {
             </div>
             <div className="md:col-span-2">
               <label className="field-label">Quem entrevista</label>
-              <Select
-                value={form.entrevistadorFuncionarioId || "__none"}
-                onValueChange={(v) => {
-                  const f: any = funcionarios.find((x: any) => x.id === v);
-                  setForm((prev) => ({ ...prev, entrevistadorFuncionarioId: v === "__none" ? "" : v, entrevistadorNome: v === "__none" ? "" : (f?.nome || "") }));
+              <BuscaMultiSelect
+                label="Quem entrevista"
+                values={form.entrevistadores.map((e) => e.id)}
+                onValuesChange={(ids) => {
+                  const lista = ids.map((id) => {
+                    const f: any = funcionarios.find((x: any) => x.id === id);
+                    return { id, nome: f?.nome || form.entrevistadores.find((e) => e.id === id)?.nome || "" };
+                  });
+                  // Os campos antigos espelham o primeiro; lista vazia limpa os dois.
+                  setForm((prev) => ({ ...prev, entrevistadores: lista, entrevistadorFuncionarioId: lista[0]?.id || "", entrevistadorNome: lista[0]?.nome || "" }));
                 }}
-              >
-                <SelectTrigger><SelectValue placeholder="Selecione o funcionário" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="__none">— Nenhum —</SelectItem>
-                  {form.entrevistadorFuncionarioId && !funcionariosAtivos.some((f: any) => f.id === form.entrevistadorFuncionarioId) && (
-                    <SelectItem value={form.entrevistadorFuncionarioId}>{form.entrevistadorNome || "Funcionário"}</SelectItem>
-                  )}
-                  {funcionariosAtivos.map((f: any) => (
-                    <SelectItem key={f.id} value={f.id}>{f.nome}</SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+                options={opcoesEntrevistadores}
+                placeholder="Selecione um ou mais funcionários"
+                placeholderBusca="Digite o nome do funcionário..."
+                rotuloSelecionados="entrevistadores selecionados"
+              />
+              {form.entrevistadores.length > 1 && (
+                <p className="mt-1 text-xs text-muted-foreground">{nomesEntrevistadores(form.entrevistadores)}</p>
+              )}
             </div>
             <div className="md:col-span-4">
               <label className="field-label">Descrição</label>

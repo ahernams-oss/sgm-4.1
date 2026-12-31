@@ -1,9 +1,13 @@
 import type { ResultadoEnvioWhatsapp } from "./confirmacaoEnvioWhatsapp";
+import { nomesEntrevistadores } from "./entrevistadoresCargo";
 
 export const TITULO_AGENDAMENTO_TECNICO = "Processo Seletivo - Agendamento Entrevista Técnica";
 
 interface AvisoAgendamento {
+  /** Destinatário desta cópia (um por entrevistador). */
   entrevistador: { nome: string; telefone: string } | null;
+  /** Nomes de todos os entrevistadores do cargo, citados no texto; sem a lista, usa o destinatário. */
+  entrevistadores?: string[];
   candidato: string;
   processo: string;
   rp: string | number;
@@ -14,14 +18,16 @@ interface AvisoAgendamento {
 }
 
 function detalhesAgendamento(dados: AvisoAgendamento): string {
-  const entrevistador = dados.entrevistador?.nome.trim() || "Não definido no cadastro do cargo";
+  const nomes = (dados.entrevistadores ?? []).map((nome) => ({ nome }));
+  const entrevistador = nomesEntrevistadores(nomes) || dados.entrevistador?.nome.trim() || "Não definido no cadastro do cargo";
+  const rotulo = nomes.filter((n) => n.nome.trim()).length > 1 ? "Entrevistadores" : "Entrevistador";
   return (
     `*${TITULO_AGENDAMENTO_TECNICO}*\n\n` +
     `RP Nº: ${dados.rp || "-"}\n` +
     `Processo seletivo: ${dados.processo}\n` +
     `Cargo: ${dados.cargo || "-"}\n` +
     `Candidato: ${dados.candidato}\n` +
-    `Entrevistador: ${entrevistador}\n\n` +
+    `${rotulo}: ${entrevistador}\n\n` +
     `📅 Dia: ${dados.data.split("-").reverse().join("/")}\n` +
     `🕒 Horário: ${dados.hora}\n` +
     `📍 Local: ${dados.local.trim()}`

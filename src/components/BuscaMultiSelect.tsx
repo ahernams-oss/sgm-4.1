@@ -6,7 +6,7 @@ import { Command, CommandEmpty, CommandGroup, CommandInput, CommandItem, Command
 import { cn } from "@/lib/utils";
 import { filtrarOpcoesBusca, type OpcaoBuscaSelect } from "@/components/BuscaSelect";
 
-export default function BuscaMultiSelect({ values, onValuesChange, options, placeholder = "Selecione...", placeholderBusca = "Digite para buscar...", disabled, label, className, contentClassName }: {
+export default function BuscaMultiSelect({ values, onValuesChange, options, placeholder = "Selecione...", placeholderBusca = "Digite para buscar...", disabled, label, className, contentClassName, rotuloSelecionados = "clientes selecionados" }: {
   values: string[];
   onValuesChange: (ids: string[]) => void;
   options: OpcaoBuscaSelect[];
@@ -16,6 +16,8 @@ export default function BuscaMultiSelect({ values, onValuesChange, options, plac
   label?: string;
   className?: string;
   contentClassName?: string;
+  /** Texto após a quantidade quando há mais de um item escolhido. */
+  rotuloSelecionados?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [busca, setBusca] = useState("");
@@ -26,7 +28,7 @@ export default function BuscaMultiSelect({ values, onValuesChange, options, plac
     ? placeholder
     : values.length === 1
       ? primeiroSelecionado?.descricao ?? "1 cliente selecionado"
-      : `${values.length} clientes selecionados`;
+      : `${values.length} ${rotuloSelecionados}`;
 
   function alternar(id: string) {
     if (!id) {

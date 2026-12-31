@@ -66,3 +66,5 @@
 - SS budgets of clients whose O.S. model prints the BDI Geral bar (orcamentoSegueCalculoOs) reuse the O.S. math in resumoBdiOrcamento: contract BDI/discount on items, BDI Serviços on eventuals, then BDI Geral; other clients keep BDI Material. Callers get contracts and model from useRegraOrcamentoCliente, PDF/Excel print linhasResumoOrcamento, and sgm_orcamento_total_com_bdi mirrors it for the approval limit; stored item sums never change.
 
 - Work-measurement launches (medicoes_servicos.medicoes JSON) start as "Aguardando Aprovação" and only approved ones count in valor_total_medido via totaisMedicao in aprovacaoMedicao; trigger medicao_exige_aprovacao enforces the medicoes.aprovar permission, so the browser never decides who can release a launch.
+
+- Cargo interviewers live in cargos.entrevistadores (list) read through entrevistadoresDoCargo; the legacy single-interviewer columns mirror the first entry so older rows and readers keep working. Scheduling queues one WhatsApp per interviewer and reports them together via situacaoEnvioVarios.

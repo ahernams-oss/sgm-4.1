@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { entrevistadoresDoCargo, nomesEntrevistadores } from "@/lib/entrevistadoresCargo";
 import { useFuncionarios } from "@/contexts/FuncionariosContext";
 import { useCargos } from "@/contexts/CargosContext";
 import { useClientes } from "@/contexts/ClientesContext";
@@ -112,7 +113,7 @@ export default function RelatoriosRH() {
           rp: req?.numero ?? "—",
           cargo: req?.cargoNome || "—",
           unidade: req?.unidade || "—",
-          entrevistador: cargo?.entrevistadorNome || "—",
+          entrevistador: nomesEntrevistadores(entrevistadoresDoCargo(cargo)) || "—",
           situacao,
           dataRef: c.dataContratacao || p.dataCriacao,
         });

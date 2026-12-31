@@ -7,6 +7,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { enviarNotificacaoRP } from "@/lib/notificacaoRP";
 import { eventosRecrutamento } from "@/lib/eventosRecrutamento";
 import { TITULO_AGENDAMENTO_TECNICO } from "@/lib/agendamentoEntrevistador";
+import { entrevistadoresDoCargo, nomesEntrevistadores } from "@/lib/entrevistadoresCargo";
 import { toast } from "sonner";
 import { useProviderGate, useActivateProvider } from "@/lib/providerGate";
 
@@ -21,16 +22,24 @@ async function notificarEtapaCandidato(requisicaoId: string, candidatoNome: stri
     if (!req) return;
     const agendamento = evento === "Agendamento atualizado";
     let entrevistadorNome = "Não definido no cadastro do cargo";
+    let rotuloEntrevistador = "Entrevistador";
     if (agendamento) {
       let consulta = (supabase as any).from("cargos")
-        .select("entrevistador_nome,entrevistador_funcionario_id");
+        .select("entrevistador_nome,entrevistador_funcionario_id,entrevistadores");
       consulta = req.cargo_id ? consulta.eq("id", req.cargo_id) : consulta.eq("nome", req.cargo_nome || "");
       const { data: cargo } = await consulta.maybeSingle();
-      if (cargo?.entrevistador_nome?.trim()) entrevistadorNome = cargo.entrevistador_nome.trim();
-      if (cargo?.entrevistador_funcionario_id) {
-        const { data: funcionario } = await (supabase as any).from("funcionarios")
-          .select("nome").eq("id", cargo.entrevistador_funcionario_id).maybeSingle();
-        if (funcionario?.nome?.trim()) entrevistadorNome = funcionario.nome.trim();
+      const lista = entrevistadoresDoCargo({
+        entrevistadores: cargo?.entrevistadores,
+        entrevistadorFuncionarioId: cargo?.entrevistador_funcionario_id, entrevistadorNome: cargo?.entrevistador_nome,
+      });
+      if (lista.length) {
+        // O nome atual do cadastro do funcionário prevalece sobre o guardado no cargo.
+        const { data: atuais } = await (supabase as any).from("funcionarios")
+          .select("id,nome").in("id", lista.map((e) => e.id));
+        const nomeAtual = new Map<string, string>((atuais || []).map((f: any) => [f.id, (f.nome || "").trim()]));
+        const nomes = nomesEntrevistadores(lista.map((e) => ({ nome: nomeAtual.get(e.id) || e.nome })));
+        if (nomes) entrevistadorNome = nomes;
+        rotuloEntrevistador = lista.length > 1 ? "Entrevistadores" : "Entrevistador";
       }
     }
     const msg =
@@ -38,7 +47,7 @@ async function notificarEtapaCandidato(requisicaoId: string, candidatoNome: stri
       `RP Nº: ${req.numero}\n` +
       `Cargo: ${req.cargo_nome || "-"}\n` +
       `Candidato: ${candidatoNome}\n` +
-      (agendamento ? `Entrevistador: ${entrevistadorNome}\n` : "") +
+      (agendamento ? `${rotuloEntrevistador}: ${entrevistadorNome}\n` : "") +
       (detalhes ? `${detalhes}\n` : "") +
       `Data: ${new Date().toLocaleString("pt-BR")}`;
     await enviarNotificacaoRP({ mensagem: msg, requisicaoId });
@@ -83,6 +92,8 @@ export interface Candidato {
   agendamentoEntrevistadorErro?: string;
   /** Registros da fila de WhatsApp do último agendamento salvo. */
   agendamentoFilaCandidatoId?: string; agendamentoFilaEntrevistadorId?: string;
+  /** Uma mensagem na fila por entrevistador do cargo. */
+  agendamentoFilaEntrevistadorIds?: string[];
 }
 
 export interface ProcessoSeletivo {

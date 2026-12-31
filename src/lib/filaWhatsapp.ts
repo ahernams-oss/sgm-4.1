@@ -81,4 +81,16 @@ export function situacaoEnvio(linha: LinhaFila | undefined, enviadoEmLegado?: st
   return enviadoEmLegado ? { tipo: "enviado", em: enviadoEmLegado } : { tipo: "nenhum" };
 }
 
+/** Situação conjunta de várias mensagens do mesmo aviso: falha aparece primeiro; "enviado" só com todas enviadas. */
+export function situacaoEnvioVarios(linhas: LinhaFila[], enviadoEmLegado?: string): SituacaoEnvio {
+  if (linhas.length === 0) return situacaoEnvio(undefined, enviadoEmLegado);
+  const sits = linhas.map((l) => situacaoEnvio(l));
+  const falhas = sits.flatMap((s) => (s.tipo === "falhou" ? [s.erro] : []));
+  if (falhas.length) return { tipo: "falhou", erro: Array.from(new Set(falhas)).join("; ") };
+  const previsoes = sits.flatMap((s) => (s.tipo === "fila" ? [s.previsao] : []));
+  if (previsoes.length) return { tipo: "fila", previsao: previsoes.sort().at(-1)! };
+  const envios = sits.flatMap((s) => (s.tipo === "enviado" ? [s.em] : []));
+  return envios.length ? { tipo: "enviado", em: envios.sort().at(-1)! } : { tipo: "nenhum" };
+}
+
 export const naFila = (linhas: LinhaFila[]) => linhas.some(l => l.status === "pendente" || l.status === "enviando");

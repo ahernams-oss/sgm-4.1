@@ -1,3 +1,4 @@
+import { cargoEhDiretorGeral } from "@/lib/permissoes";
 // Aprovação dos lançamentos da Medição de Serviços de Obras.
 // Todo lançamento nasce "Aguardando Aprovação" e só entra no valor medido depois de liberado
 // por quem tem a permissão no perfil; a mesma regra é imposta por gatilho no banco.
@@ -70,4 +71,25 @@ export function mensagemMedicaoLancada(d: DadosAvisoMedicao): string {
     "Aguardando aprovação no SGM.",
   ];
   return linhas.filter((l) => l !== null).join("\n");
+}
+
+/**
+ * Telefones dos usuários ativos com cargo Diretor Geral Lasant, avisados a cada medição
+ * lançada além do grupo do cliente. Telefones repetidos ou vazios não geram envio.
+ */
+export function telefonesDiretoresGerais(
+  usuarios: { cargoId: string; telefone: string; ativo?: boolean }[],
+  cargos: { id: string; nome: string }[],
+): string[] {
+  const diretores = new Set(cargos.filter((c) => cargoEhDiretorGeral(c.nome)).map((c) => c.id));
+  const vistos = new Set<string>();
+  const telefones: string[] = [];
+  for (const u of usuarios) {
+    if (u.ativo === false || !diretores.has(u.cargoId)) continue;
+    const digitos = (u.telefone || "").replace(/\D/g, "");
+    if (!digitos || vistos.has(digitos)) continue;
+    vistos.add(digitos);
+    telefones.push(u.telefone.trim());
+  }
+  return telefones;
 }

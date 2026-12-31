@@ -36,8 +36,10 @@ import { usePermissao } from "@/hooks/usePermissao";
 import { ContratosTerceirosProvider, useContratosTerceiros } from "@/contexts/ContratosTerceirosContext";
 import { formatNumeroAno } from "@/lib/formatNumero";
 import { useAuth } from "@/contexts/AuthContext";
+import { useUsuarios } from "@/contexts/UsuariosContext";
+import { useCargos } from "@/contexts/CargosContext";
 import { enviarWhatsApp } from "@/lib/whatsapp";
-import { LANC_AGUARDANDO, LANC_APROVADO, LANC_REPROVADO, PERMISSAO_APROVAR_MEDICAO, aguardaAprovacao, decidirLancamento, mensagemMedicaoLancada, totaisMedicao, valorComprometido } from "@/lib/aprovacaoMedicao";
+import { LANC_AGUARDANDO, LANC_APROVADO, LANC_REPROVADO, PERMISSAO_APROVAR_MEDICAO, aguardaAprovacao, decidirLancamento, mensagemMedicaoLancada, telefonesDiretoresGerais, totaisMedicao, valorComprometido } from "@/lib/aprovacaoMedicao";
 import { exibirData } from "@/lib/exibirData";
 
 const emptyItem = (): ItemServico => ({
@@ -62,6 +64,8 @@ const MedicoesServicos = () => {
   const podeExcluir = tem("medicoes.excluir");
   const podeAprovar = tem(PERMISSAO_APROVAR_MEDICAO);
   const { usuarioLogado } = useAuth();
+  const { usuarios } = useUsuarios();
+  const { cargos } = useCargos();
   const [reprovando, setReprovando] = useState<{ lancId: string; motivo: string } | null>(null);
   const [decidindo, setDecidindo] = useState(false);
 
@@ -342,9 +346,11 @@ const MedicoesServicos = () => {
     // Aviso ao grupo de WhatsApp do cliente; a falha do aviso não desfaz o lançamento.
     const cliente = clientes.find(c => c.id === med.cliente_id);
     const grupo = (cliente?.grupoWhatsapp || "").trim();
+    const diretores = telefonesDiretoresGerais(usuarios, cargos);
     if (!grupo) {
-      toast({ title: "Aviso não enviado", description: "O cliente não tem o Código do Grupo de WhatsApp (JID) cadastrado." });
-    } else {
+      toast({ title: "Grupo do cliente não avisado", description: "O cliente não tem o Código do Grupo de WhatsApp (JID) cadastrado." });
+    }
+    if (grupo || diretores.length) {
       const mensagem = mensagemMedicaoLancada({
         cliente: med.cliente_nome,
         numeroMedicao: med.numero,
@@ -358,10 +364,21 @@ const MedicoesServicos = () => {
         lancadoPor: usuarioLogado?.nome,
         observacao: lancObs,
       });
-      void enviarWhatsApp(grupo, mensagem).then(r => {
-        if (r.success) toast({ title: "Grupo do cliente avisado pelo WhatsApp" });
-        else toast({ title: "Medição lançada, mas o aviso pelo WhatsApp não foi enviado", variant: "destructive" });
-      });
+      // Um destino por vez, em segundo plano: cada envio respeita o intervalo do WhatsApp.
+      void (async () => {
+        if (grupo) {
+          const r = await enviarWhatsApp(grupo, mensagem);
+          if (r.success) toast({ title: "Grupo do cliente avisado pelo WhatsApp" });
+          else toast({ title: "Medição lançada, mas o aviso ao grupo do cliente não foi enviado", variant: "destructive" });
+        }
+        let falhas = 0;
+        for (const telefone of diretores) {
+          const r = await enviarWhatsApp(telefone, mensagem);
+          if (!r.success) falhas++;
+        }
+        if (diretores.length && !falhas) toast({ title: "Diretoria Geral avisada pelo WhatsApp" });
+        else if (falhas) toast({ title: `Aviso à Diretoria Geral não enviado para ${falhas} de ${diretores.length} destinatário(s)`, variant: "destructive" });
+      })();
     }
   };
 

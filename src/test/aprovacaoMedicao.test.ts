@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { LANC_AGUARDANDO, LANC_APROVADO, LANC_REPROVADO, decidirLancamento, mensagemMedicaoLancada, totaisMedicao, valorComprometido } from "@/lib/aprovacaoMedicao";
+import { LANC_AGUARDANDO, LANC_APROVADO, LANC_REPROVADO, decidirLancamento, mensagemMedicaoLancada, telefonesDiretoresGerais, totaisMedicao, valorComprometido } from "@/lib/aprovacaoMedicao";
 
 const lancs = [
   { id: "a", status: "Liberada", valor_total: 25005 },
@@ -45,5 +45,19 @@ describe("aprovação de medição", () => {
     expect(m).toContain("Cliente / Obra: UFF");
     expect(m).toContain("13,33% do contrato");
     expect(m).toContain("Lançado por: João");
+  });
+});
+
+describe("aviso de medição aos diretores", () => {
+  const cargos = [{ id: "dg", nome: "Diretor Geral Lasant" }, { id: "sup", nome: "Supervisor Lasant" }];
+  it("avisa somente usuários ativos com cargo Diretor Geral Lasant, sem repetir telefone", () => {
+    const usuarios = [
+      { cargoId: "dg", telefone: "(21) 99999-0001", ativo: true },
+      { cargoId: "dg", telefone: "21999990001" },
+      { cargoId: "dg", telefone: "21999990002", ativo: false },
+      { cargoId: "dg", telefone: "" },
+      { cargoId: "sup", telefone: "21999990003", ativo: true },
+    ];
+    expect(telefonesDiretoresGerais(usuarios, cargos)).toEqual(["(21) 99999-0001"]);
   });
 });
